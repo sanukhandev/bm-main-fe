@@ -1,12 +1,16 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   AccountsApiService,
   AccountDirection,
   AccountTransaction,
+  ManualAccountTransactionRequest,
+  PaymentMode,
 } from '../../core/api/accounts-api.service';
+import { CustomersApiService } from '../../core/api/customers-api.service';
+import { Customer } from '../../shared/models/customer.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
@@ -17,9 +21,18 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
 import { BmReceiptChequeModalComponent } from '../../shared/components/bm-receipt-cheque-modal/bm-receipt-cheque-modal.component';
+import { BmComboboxComponent, ComboboxOption } from '../../shared/components/bm-combobox/bm-combobox.component';
 import { ChequeAction, chequeActions, InFlightGuard } from '../../shared/models/payment.models';
 import { PaginationMeta } from '../../core/api/api.models';
-import { formatUaeDate } from '../../shared/utils/uae-formatters';
+import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
+
+type ManualTransactionForm = ManualAccountTransactionRequest & {
+  cheque_no: string;
+  cheque_date: string;
+  bank_name: string;
+  bank_reference: string;
+  transfer_date: string;
+};
 
 @Component({
   selector: 'bm-account-transactions-list',
@@ -37,14 +50,24 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmPaginationComponent,
     BmConfirmDialogComponent,
     BmReceiptChequeModalComponent,
+    BmComboboxComponent,
   ],
   template: `
     <bm-page-header
-      [title]="direction() === 'inward' ? 'Inward Receipts' : 'Outward Payments'"
+      [title]="direction() === 'inward' ? 'Receipt Vouchers' : 'Payment Vouchers'"
       subtitle="Branch-scoped financial documents"
-      ><a routerLink="/app/accounts/dashboard" class="bm-btn bm-btn-secondary text-xs"
-        >Accounts Dashboard</a
-      ></bm-page-header
+    >
+      @if (canPost()) {
+        <button
+          type="button"
+          class="bm-btn bm-btn-primary text-xs"
+          (click)="openManualForm()"
+        >
+          + Add New {{ direction() === 'inward' ? 'Receipt' : 'Payment' }} Voucher
+        </button>
+      }
+      <a routerLink="/app/accounts/dashboard" class="bm-btn bm-btn-secondary text-xs">Accounts Dashboard</a>
+    </bm-page-header
     >
     <div class="bm-card p-4 mb-4 flex flex-col md:flex-row items-center justify-between gap-4">
       <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
@@ -312,13 +335,70 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
         </form>
       </div>
     }
+
+    @if (manualFormOpen()) {
+      <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 bm-modal-backdrop" (click)="closeManualForm()">
+        <form class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-2xl max-h-[90vh] overflow-y-auto bm-modal-content" (ngSubmit)="submitManualTransaction()" (click)="$event.stopPropagation()">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Add New {{ direction() === 'inward' ? 'Receipt' : 'Payment' }} Voucher</h2>
+              <p class="text-xs text-slate-500 mt-1">Post a manual transaction to this branch ledger.</p>
+            </div>
+            <button type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-lg" aria-label="Close" (click)="closeManualForm()">×</button>
+          </div>
+          <div class="p-6 space-y-4 text-xs">
+            @if (manualError()) {
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{{ manualError() }}</div>
+            }
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="text-slate-600">Date<input type="date" name="transaction_date" [(ngModel)]="manualForm.transaction_date" required class="bm-input mt-1" /></label>
+              <div>
+                <label class="block text-slate-600 mb-1">Party <span class="text-slate-400">(optional)</span></label>
+                <bm-combobox
+                  name="party_customer_id"
+                  [(ngModel)]="manualForm.party_customer_id"
+                  [options]="manualCustomerOptions()"
+                  placeholder="Select a party..."
+                  [clearable]="true"
+                ></bm-combobox>
+              </div>
+              <label class="text-slate-600">Payment Mode
+                <select name="payment_mode" [(ngModel)]="manualForm.payment_mode" required class="bm-input mt-1">
+                  <option value="cash">Cash</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
+              </label>
+              <label class="text-slate-600">Amount (AED)<input type="number" name="amount" [(ngModel)]="manualForm.amount" min="0.01" step="0.01" required class="bm-input mt-1" /></label>
+              <label class="text-slate-600 sm:col-span-2">Particulars / Remarks<textarea name="remarks" [(ngModel)]="manualForm.remarks" rows="2" required maxlength="2000" class="bm-input mt-1 !h-auto p-3" placeholder="Describe this payment..."></textarea></label>
+              @if (manualForm.payment_mode === 'cheque') {
+                <label class="text-slate-600">Cheque Number<input name="cheque_no" [(ngModel)]="manualForm.cheque_no" required maxlength="100" class="bm-input mt-1" /></label>
+                <label class="text-slate-600">Cheque Date<input type="date" name="cheque_date" [(ngModel)]="manualForm.cheque_date" required class="bm-input mt-1" /></label>
+                <label class="text-slate-600">Bank Name<input name="bank_name" [(ngModel)]="manualForm.bank_name" class="bm-input mt-1" /></label>
+              }
+              @if (manualForm.payment_mode === 'bank_transfer') {
+                <label class="text-slate-600">Bank Reference<input name="bank_reference" [(ngModel)]="manualForm.bank_reference" required maxlength="255" class="bm-input mt-1" /></label>
+                <label class="text-slate-600">Transfer Date<input type="date" name="transfer_date" [(ngModel)]="manualForm.transfer_date" required class="bm-input mt-1" /></label>
+                <label class="text-slate-600">Bank Name<input name="bank_name" [(ngModel)]="manualForm.bank_name" class="bm-input mt-1" /></label>
+              }
+            </div>
+          </div>
+          <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-3">
+            <button type="button" class="bm-btn bm-btn-secondary text-xs rounded-xl" [disabled]="postingManual()" (click)="closeManualForm()">Cancel</button>
+            <button type="submit" class="bm-btn bm-btn-primary text-xs rounded-xl" [disabled]="postingManual()">{{ postingManual() ? 'Posting…' : 'Post Voucher' }}</button>
+          </div>
+        </form>
+      </div>
+    }
   `,
 })
 export class AccountTransactionsListComponent implements OnInit {
   formatDate = formatUaeDate;
   private api = inject(AccountsApiService);
+  private customersApi = inject(CustomersApiService);
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   direction = signal<AccountDirection>('inward');
   rows = signal<AccountTransaction[]>([]);
   selectedVoucherRow = signal<AccountTransaction | null>(null);
@@ -334,6 +414,19 @@ export class AccountTransactionsListComponent implements OnInit {
   confirmAction = signal<ChequeAction | null>(null);
   confirmRow = signal<AccountTransaction | null>(null);
   private requestGuard = new InFlightGuard();
+  manualFormOpen = signal(false);
+  manualError = signal<string | null>(null);
+  postingManual = signal(false);
+  manualCustomers = signal<Customer[]>([]);
+  manualCustomerOptions = computed<ComboboxOption[]>(() => this.manualCustomers().map((customer) => ({
+    id: customer.id,
+    label: customer.display_name,
+    code: customer.customer_code,
+    subtitle: customer.phone || customer.email || '',
+  })));
+  manualForm: ManualTransactionForm = this.emptyManualForm();
+  private manualCustomersLoaded = false;
+  private manualIdempotencyKey = '';
 
   selectedDocStatus = signal('');
   currentPage = signal(1);
@@ -419,9 +512,80 @@ export class AccountTransactionsListComponent implements OnInit {
     );
   }
   ngOnInit(): void {
-    this.direction.set(this.route.snapshot.data['direction']);
     this.searchQuery.set(this.route.snapshot.queryParamMap.get('search') || '');
-    this.load();
+    this.route.data.subscribe((data) => {
+      this.direction.set(data['direction'] === 'outward' ? 'outward' : 'inward');
+      this.load();
+    });
+    this.route.queryParamMap.subscribe((params) => {
+      if (params.get('new') === '1') {
+        this.openManualForm();
+        this.router.navigate([], { relativeTo: this.route, queryParams: { new: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    });
+  }
+
+  openManualForm(): void {
+    if (!this.canPost()) return;
+    this.manualForm = this.emptyManualForm();
+    this.manualForm.direction = this.direction();
+    this.manualIdempotencyKey = globalThis.crypto?.randomUUID?.() || `manual-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    this.manualError.set(null);
+    this.manualFormOpen.set(true);
+    if (!this.manualCustomersLoaded) {
+      this.customersApi.getCustomers({ per_page: 100, status: 'active' }).subscribe({
+        next: (res) => {
+          this.manualCustomers.set(res.data);
+          this.manualCustomersLoaded = true;
+        },
+        error: () => this.manualError.set('Parties could not be loaded. You can still post this voucher without selecting a party.'),
+      });
+    }
+  }
+
+  closeManualForm(): void {
+    if (!this.postingManual()) this.manualFormOpen.set(false);
+  }
+
+  submitManualTransaction(): void {
+    if (!this.canPost() || this.postingManual() || !this.manualForm.remarks.trim() || Number(this.manualForm.amount) <= 0) return;
+    this.postingManual.set(true);
+    this.manualError.set(null);
+    const payload: ManualAccountTransactionRequest = {
+      ...this.manualForm,
+      direction: this.direction(),
+      party_customer_id: this.manualForm.party_customer_id || null,
+      amount: Number(this.manualForm.amount),
+      remarks: this.manualForm.remarks.trim(),
+    };
+    this.api.postManualTransaction(payload, this.manualIdempotencyKey).subscribe({
+      next: () => {
+        this.postingManual.set(false);
+        this.manualFormOpen.set(false);
+        this.currentPage.set(1);
+        this.load();
+      },
+      error: (err) => {
+        this.postingManual.set(false);
+        this.manualError.set(err.error?.message || err.message || 'Unable to post voucher.');
+      },
+    });
+  }
+
+  private emptyManualForm(): ManualTransactionForm {
+    return {
+      direction: 'inward',
+      transaction_date: uaeDateInput(),
+      party_customer_id: null,
+      payment_mode: 'cash',
+      amount: 0,
+      remarks: '',
+      cheque_no: '',
+      cheque_date: '',
+      bank_name: '',
+      bank_reference: '',
+      transfer_date: '',
+    };
   }
   load(): void {
     this.loading.set(true);

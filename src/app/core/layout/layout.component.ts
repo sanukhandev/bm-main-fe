@@ -1249,7 +1249,7 @@ export interface PageSearchItem {
                   </div>
                   <div>
                     <div class="text-xs font-semibold text-[#0F172A] group-hover:text-[#047857]">
-                      Inward Receipts
+                      Receipt Vouchers
                     </div>
                     <div class="text-[10px] text-[#64748B]">
                       Collection vouchers & incoming money
@@ -1282,7 +1282,7 @@ export interface PageSearchItem {
                   </div>
                   <div>
                     <div class="text-xs font-semibold text-[#0F172A] group-hover:text-[#DC2626]">
-                      Outward Vouchers
+                      Payment Vouchers
                     </div>
                     <div class="text-[10px] text-[#64748B]">Disbursements & payment vouchers</div>
                   </div>
@@ -1745,13 +1745,13 @@ export interface PageSearchItem {
                 routerLink="/app/accounts/inward"
                 (click)="closeMobileDrawer()"
                 class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
-                >Inward Receipts</a
+                >Receipt Vouchers</a
               >
               <a
                 routerLink="/app/accounts/outward"
                 (click)="closeMobileDrawer()"
                 class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
-                >Outward Vouchers</a
+                >Payment Vouchers</a
               >
               <a
                 routerLink="/app/accounts/petty-cash"
@@ -2392,32 +2392,32 @@ export class LayoutComponent {
       keywords: ['accounts', 'finance', 'ledger', 'cash flow', 'balance', 'accounting'],
     },
     {
-      title: 'Inward Receipts',
+      title: 'Receipt Vouchers',
       subtitle: 'Collection vouchers & incoming money',
       category: 'Financials',
       url: '/app/accounts/inward',
       keywords: ['inward', 'receipt', 'rent payment', 'income', 'cash in', 'collection'],
     },
     {
-      title: 'Post Inward Receipt',
-      subtitle: 'Record an incoming rent or fee payment voucher',
+      title: 'Add Receipt Voucher',
+      subtitle: 'Post a manual incoming payment',
       category: 'Actions',
-      url: '/app/accounts/inward',
+      url: '/app/accounts/inward?new=1',
       keywords: ['new receipt', 'issue inward', 'collect rent', 'post receipt', '+receipt'],
       badge: 'New Action',
     },
     {
-      title: 'Outward Vouchers',
+      title: 'Payment Vouchers',
       subtitle: 'Payment vouchers & expense disbursements',
       category: 'Financials',
       url: '/app/accounts/outward',
       keywords: ['outward', 'voucher', 'expense', 'payout', 'disbursement', 'payment voucher'],
     },
     {
-      title: 'Post Outward Voucher',
-      subtitle: 'Record an outgoing payment voucher or disbursement',
+      title: 'Add Payment Voucher',
+      subtitle: 'Post a manual outgoing payment',
       category: 'Actions',
-      url: '/app/accounts/outward',
+      url: '/app/accounts/outward?new=1',
       keywords: ['new voucher', 'issue outward', 'make payment', 'post voucher', '+voucher'],
       badge: 'New Action',
     },

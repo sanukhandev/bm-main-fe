@@ -45,15 +45,17 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
         <div class="flex items-center gap-2 shrink-0">
           <a
             routerLink="/app/accounts/inward"
+            [queryParams]="{ new: 1 }"
             class="h-9 px-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]/80 text-[#047857] hover:bg-[#D1FAE5] text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs"
           >
-            <span class="text-base leading-none font-light">+</span> Inward Receipt
+            <span class="text-base leading-none font-light">+</span> Receipt Voucher
           </a>
           <a
             routerLink="/app/accounts/outward"
+            [queryParams]="{ new: 1 }"
             class="h-9 px-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA]/80 text-[#DC2626] hover:bg-[#FEE2E2] text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs"
           >
-            <span class="text-base leading-none font-light">+</span> Outward Voucher
+            <span class="text-base leading-none font-light">+</span> Payment Voucher
           </a>
           <a
             routerLink="/app/accounts/petty-cash"
@@ -293,6 +295,7 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
               <div class="space-y-2">
                 <a
                   routerLink="/app/accounts/inward"
+                  [queryParams]="{ new: 1 }"
                   class="w-full p-2.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-between transition border border-emerald-200/60 shadow-2xs"
                 >
                   <div class="flex items-center gap-2">
@@ -300,7 +303,7 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
                       class="w-5 h-5 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs"
                       >+</span
                     >
-                    <span>Inward Receipt</span>
+                    <span>Receipt Voucher</span>
                   </div>
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -314,6 +317,7 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
 
                 <a
                   routerLink="/app/accounts/outward"
+                  [queryParams]="{ new: 1 }"
                   class="w-full p-2.5 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-800 text-xs font-bold flex items-center justify-between transition border border-rose-200/60 shadow-2xs"
                 >
                   <div class="flex items-center gap-2">
@@ -321,7 +325,7 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
                       class="w-5 h-5 rounded-lg bg-rose-600 text-white flex items-center justify-center font-bold text-xs"
                       >+</span
                     >
-                    <span>Outward Voucher</span>
+                    <span>Payment Voucher</span>
                   </div>
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -463,9 +467,10 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
 
             <a
               routerLink="/app/accounts/inward"
+              [queryParams]="{ new: 1 }"
               class="relative z-10 text-xs font-semibold text-[#047857] hover:underline inline-flex items-center gap-1 pt-1"
             >
-              Issue New Collection Receipt →
+              Add New Receipt Voucher →
             </a>
           </div>
 
@@ -703,16 +708,18 @@ import { formatUaeDate, formatMoney } from '../../shared/utils/uae-formatters';
             <div class="flex items-center gap-2">
               <a
                 routerLink="/app/accounts/inward"
+                [queryParams]="{ new: 1 }"
                 class="text-xs font-semibold text-[#047857] hover:underline"
               >
-                + Inward Receipt
+                + Receipt Voucher
               </a>
               <span class="text-slate-300">•</span>
               <a
                 routerLink="/app/accounts/outward"
+                [queryParams]="{ new: 1 }"
                 class="text-xs font-semibold text-[#DC2626] hover:underline"
               >
-                + Outward Voucher
+                + Payment Voucher
               </a>
             </div>
           </div>

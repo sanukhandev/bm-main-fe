@@ -16,11 +16,13 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { Property } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 import { PaginationMeta } from '../../core/api/api.models';
+import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
 type PropertyListDetailFilters = {
   usage: string;
   owner_customer_id: string;
   city: string;
+  landmark: string;
   state_or_emirate: string;
   country_code: string;
   utilities_paid_by: string;
@@ -30,7 +32,7 @@ type PropertyListDetailFilters = {
 };
 
 const emptyDetailFilters = (): PropertyListDetailFilters => ({
-  usage: '', owner_customer_id: '', city: '', state_or_emirate: '', country_code: '',
+  usage: '', owner_customer_id: '', city: '', landmark: '', state_or_emirate: '', country_code: '',
   utilities_paid_by: '', occupancy_status: '', area_min: '', area_max: '',
 });
 
@@ -239,6 +241,9 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           <label class="text-[11px] font-semibold text-slate-600">City
             <input [value]="detailFilters().city" (change)="onDetailFilterChange('city', $event)" class="bm-input mt-1 text-xs" placeholder="Filter by city" />
           </label>
+          <label class="text-[11px] font-semibold text-slate-600">Landmark
+            <input [value]="detailFilters().landmark" (change)="onDetailFilterChange('landmark', $event)" class="bm-input mt-1 text-xs" placeholder="Filter by landmark" />
+          </label>
           <label class="text-[11px] font-semibold text-slate-600">Emirate / State
             <input [value]="detailFilters().state_or_emirate" (change)="onDetailFilterChange('state_or_emirate', $event)" class="bm-input mt-1 text-xs" placeholder="Filter by emirate" />
           </label>
@@ -340,7 +345,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
                     @for (agreement of (prop.active_tenant_agreements || []); track agreement.id) {
                       <div class="mt-1 text-[10px] leading-4">
                         <a [routerLink]="['/app/tenant-agreements', agreement.id]" class="font-semibold text-emerald-800 hover:underline">{{ agreement.agreement_no }}</a>
-                        <span class="text-slate-600"> · {{ agreement.tenant_name }} · {{ agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit' }}</span>
+                        <span class="text-slate-600"> · {{ agreement.tenant_name }} · {{ agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit' }} · {{ formatDate(agreement.start_date) }}–{{ formatDate(agreement.end_date) }}</span>
                       </div>
                     }
                   </td>
@@ -483,6 +488,7 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
   );
 
   private branchSub?: Subscription;
+  formatDate = formatUaeDate;
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((queryParams) => {

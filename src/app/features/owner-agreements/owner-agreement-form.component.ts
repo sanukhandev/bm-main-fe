@@ -442,6 +442,7 @@ type OwnerAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
                       <th class="py-2 px-3">Due Date</th>
                       <th class="py-2 px-3">Particulars & Category</th>
                       <th class="py-2 px-3 text-right">Amount (AED)</th>
+                      <th class="w-10"></th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 font-medium">
@@ -455,8 +456,8 @@ type OwnerAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
                             [value]="item.due_date"
                             (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { due_date: $any($event.target).value }) : updateScheduleDate(item.installment_number, $event)"
                             type="date"
-                            [min]="agreementForm.value.start_date || null"
-                            [max]="agreementForm.value.end_date || null"
+                            [min]="item.category === 'rent' ? agreementForm.value.start_date || null : null"
+                            [max]="item.category === 'rent' ? agreementForm.value.end_date || null : null"
                             class="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs tabular-nums"
                             required
                           />
@@ -501,6 +502,21 @@ type OwnerAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
                               required
                             />
                           </div>
+                        </td>
+                        <td class="py-2 px-2 text-center">
+                          @if (item.manualLineId) {
+                            <button
+                              type="button"
+                              (click)="removeManualPaymentLine(item.manualLineId)"
+                              aria-label="Remove payment line"
+                              title="Remove payment line"
+                              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12m-10 0V5h8v2m-7 0 1 13h4l1-13M10 11v5m4-5v5" />
+                              </svg>
+                            </button>
+                          }
                         </td>
                       </tr>
                     }
@@ -781,6 +797,19 @@ export class OwnerAgreementFormComponent implements OnInit {
     ));
   }
 
+  removeManualPaymentLine(id: number): void {
+    const line = this.manualPaymentLines().find((item) => item.id === id);
+    if (!line) return;
+    this.manualPaymentLines.update((lines) => lines.filter((item) => item.id !== id));
+    if (line.category === 'rent') {
+      this.agreementForm.patchValue({
+        payment_count: Math.max(1, (Number(this.agreementForm.value.payment_count) || 1) - 1),
+      }, { emitEvent: false });
+    }
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
   private resetScheduleOverrides(): void {
     this.scheduleDetails.update((details) =>
       Object.fromEntries(
@@ -983,6 +1012,10 @@ export class OwnerAgreementFormComponent implements OnInit {
       this.serverError.set(
         'Particulars are required for every installment in the schedule preview.',
       );
+      return;
+    }
+    if (this.installmentPreview().some((item) => !item.due_date || Number(item.amount) <= 0)) {
+      this.serverError.set('Every payment line needs a due date and an amount above zero.');
       return;
     }
     if (!this.scheduleMatchesTotal()) {

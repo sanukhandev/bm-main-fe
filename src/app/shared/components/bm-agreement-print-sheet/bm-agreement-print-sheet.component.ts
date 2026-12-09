@@ -150,11 +150,11 @@ const AGREEMENT_PRINT_STYLES = `
                   <strong>{{ partyName(firstParty, firstPartyName) }}</strong>
                 </td>
                 <td>
-                  <strong>{{ business.name }}</strong>
+                  <strong>{{ ownerLeaserName() }}</strong>
                 </td>
                 <td>{{ partyAddress(firstParty, !isOwnerAgreement) }}</td>
-                <td>{{ partyIdentity(firstParty, !isOwnerAgreement) }}</td>
-                <td>{{ partyContact(firstParty, !isOwnerAgreement) }}</td>
+                <td>{{ ownerRepresentativeIdentity() }}</td>
+                <td>{{ ownerRepresentativePhone() }}</td>
               </tr>
             </tbody>
           </table>
@@ -642,6 +642,29 @@ export class BmAgreementPrintSheetComponent {
 
   partyCustomer(party: PrintableParty | null): Customer | null {
     return party?.customer || null;
+  }
+
+  ownerLeaserName(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representative = customer?.representative;
+    if (!representative?.name) return this.partyName(this.firstParty, this.firstPartyName);
+    return `${representative.name}${representative.relationship ? ` (${representative.relationship})` : ''}`;
+  }
+
+  ownerRepresentativeIdentity(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representativeIdentity = customer?.representative?.identity_no;
+    return representativeIdentity
+      ? `${representativeIdentity} (L)`
+      : `${this.display(customer?.identity_no)} (O)`;
+  }
+
+  ownerRepresentativePhone(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representativePhone = customer?.representative?.phone;
+    return representativePhone
+      ? `${representativePhone} (L)`
+      : `${this.display(customer?.phone)} (O)`;
   }
 
   partyIdentity(party: PrintableParty | null, useBusiness: boolean): string {

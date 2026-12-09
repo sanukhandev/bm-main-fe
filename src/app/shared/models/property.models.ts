@@ -34,6 +34,7 @@ export interface Property {
   utilities_paid_by?: 'owner' | 'tenant' | null;
   rooms?: PropertyRoom[];
   rooms_count?: number;
+  available_room_ids?: number[];
   status: PropertyStatus;
   notes?: string | null;
   created_at?: string;

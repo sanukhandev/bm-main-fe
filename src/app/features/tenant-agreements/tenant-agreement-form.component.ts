@@ -9,7 +9,6 @@ import { TenantAgreementsApiService } from '../../core/api/tenant-agreements-api
 import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
-import { AuthService } from '../../core/auth/auth.service';
 import { Customer } from '../../shared/models/customer.models';
 import { Property } from '../../shared/models/property.models';
 import { InstallmentItem, OwnerAgreement, PaymentMode } from '../../shared/models/agreement.models';
@@ -272,20 +271,10 @@ import {
                     <strong class="text-slate-900">{{
                       ownerName(selectedOwnerAgreement())
                     }}</strong>
-                    · Valid: {{ formatDate(selectedOwnerAgreement()?.start_date) }} to
+                    · Contract period: {{ formatDate(selectedOwnerAgreement()?.start_date) }} to
                     {{ formatDate(selectedOwnerAgreement()?.end_date) }}
                   </div>
                 </div>
-              </div>
-            }
-
-            @if (isCoverageOutsideOwnerAgreement()) {
-              <div
-                class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900"
-              >
-                The selected tenant dates extend beyond the source owner agreement. The property
-                remains selectable, but an authorized coverage override and reason are required when
-                creating this tenant agreement.
               </div>
             }
 
@@ -350,37 +339,34 @@ import {
                   class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-72 overflow-y-auto p-1"
                 >
                   @for (prop of filteredAvailableProperties(); track prop.id) {
-                    <label
-                      class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-600 hover:shadow-2xs cursor-pointer transition-all duration-150 relative"
-                      [class.border-emerald-600]="isPropertySelected(prop.id)"
-                      [class.bg-emerald-50/20]="isPropertySelected(prop.id)"
-                      [class.ring-2]="isPropertySelected(prop.id)"
-                      [class.ring-emerald-500/10]="isPropertySelected(prop.id)"
-                    >
-                      <input
-                        type="checkbox"
-                        [checked]="isPropertySelected(prop.id)"
-                        (change)="toggleProperty(prop.id, $event)"
-                        class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300 mt-0.5 shrink-0 cursor-pointer"
-                      />
-                      <div class="text-xs overflow-hidden flex-1">
-                        <div class="flex items-center justify-between gap-1 mb-0.5">
-                          <span class="font-extrabold text-slate-900 truncate"
-                            >Unit {{ prop.unit_number }}</span
-                          >
-                          <span
-                            class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0"
-                          >
-                            {{ prop.property_code }}
-                          </span>
+                    <div class="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-emerald-600 transition-all">
+                      <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" [checked]="isPropertySelected(prop.id)" (change)="toggleProperty(prop.id, $event)" class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300 mt-0.5 shrink-0 cursor-pointer" />
+                        <div class="text-xs overflow-hidden flex-1">
+                          <div class="flex items-center justify-between gap-1 mb-0.5"><span class="font-extrabold text-slate-900 truncate">Unit {{ prop.unit_number }}</span><span class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">{{ prop.property_code }}</span></div>
+                          <div class="text-slate-700 font-semibold truncate">{{ prop.name }}</div>
+                          <div class="text-slate-500 text-[11px] truncate mt-0.5">{{ prop.building_name || 'Building Asset' }} · <span class="capitalize">{{ prop.property_type }}</span></div>
                         </div>
-                        <div class="text-slate-700 font-semibold truncate">{{ prop.name }}</div>
-                        <div class="text-slate-500 text-[11px] truncate mt-0.5">
-                          {{ prop.building_name || 'Building Asset' }} ·
-                          <span class="capitalize">{{ prop.property_type }}</span>
+                      </label>
+                      @if (isPropertySelected(prop.id) && prop.rooms?.length) {
+                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                          <div class="text-[11px] font-semibold text-slate-600">Available rooms · select one or more</div>
+                          <div class="flex flex-wrap gap-2">
+                            @for (room of prop.rooms; track room.id) {
+                              @if (isRoomAvailable(prop, room.id!)) {
+                                <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-[11px] text-slate-700 cursor-pointer">
+                                  <input type="checkbox" [checked]="isRoomSelected(prop.id, room.id!)" (change)="toggleRoom(prop.id, room.id!, $event)" class="rounded text-emerald-700 focus:ring-emerald-600 h-3.5 w-3.5 border-slate-300" />
+                                  Room {{ room.room_number }}
+                                </label>
+                              }
+                            }
+                          </div>
+                          @if (isPropertySelected(prop.id) && !selectedRoomIds()[prop.id]?.length) {
+                            <div class="text-[11px] text-rose-600">Select at least one available room.</div>
+                          }
                         </div>
-                      </div>
-                    </label>
+                      }
+                    </div>
                   }
                 </div>
 
@@ -664,52 +650,6 @@ import {
           </div>
         </form>
 
-        @if (coverageOverrideDialogOpen()) {
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="coverage-override-title"
-          >
-            <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-              <h2 id="coverage-override-title" class="text-lg font-extrabold text-slate-900">
-                Confirm Owner Coverage Override
-              </h2>
-              <p class="mt-2 text-sm leading-6 text-slate-600">
-                The tenant agreement dates exceed the selected owner agreement period. This action
-                is authorized and will be recorded in the audit log.
-              </p>
-              <label class="block mt-4 text-sm font-semibold text-slate-800">
-                Reason <span class="text-rose-600">*</span>
-                <textarea
-                  [value]="coverageOverrideReason"
-                  (input)="onCoverageOverrideReasonInput($event)"
-                  rows="4"
-                  maxlength="2000"
-                  class="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
-                  placeholder="Explain why the tenant agreement extends beyond owner coverage..."
-                ></textarea>
-              </label>
-              <div class="mt-5 flex justify-end gap-3">
-                <button
-                  type="button"
-                  (click)="cancelCoverageOverride()"
-                  class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  (click)="confirmCoverageOverride()"
-                  [disabled]="!coverageOverrideReason.trim()"
-                  class="px-4 py-2.5 rounded-xl bg-emerald-800 text-white text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Authorize & Create
-                </button>
-              </div>
-            </div>
-          </div>
-        }
       }
     </div>
   `,
@@ -721,7 +661,6 @@ export class TenantAgreementFormComponent implements OnInit {
   private ownerAgreementsApi = inject(OwnerAgreementsApiService);
   private customersApi = inject(CustomersApiService);
   private propertiesApi = inject(PropertiesApiService);
-  private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
@@ -732,6 +671,7 @@ export class TenantAgreementFormComponent implements OnInit {
   tenants = signal<Customer[]>([]);
   ownerAgreements = signal<OwnerAgreement[]>([]);
   availableProperties = signal<Property[]>([]);
+  selectedRoomIds = signal<Record<number, number[]>>({});
   propertySearch = signal('');
 
   filteredAvailableProperties = computed(() => {
@@ -776,7 +716,7 @@ export class TenantAgreementFormComponent implements OnInit {
       id: oa.id,
       label: `${oa.agreement_no} (${this.ownerName(oa)} · ${this.formatDate(oa.start_date)} – ${this.formatDate(oa.end_date)})`,
       code: oa.agreement_no,
-      subtitle: `Valid ${this.formatDate(oa.start_date)} to ${this.formatDate(oa.end_date)}`,
+      subtitle: `Contract period ${this.formatDate(oa.start_date)} to ${this.formatDate(oa.end_date)}`,
     }));
   });
 
@@ -784,9 +724,6 @@ export class TenantAgreementFormComponent implements OnInit {
   isSubmitting = signal(false);
   error = signal<string | null>(null);
   serverError = signal<string | null>(null);
-  coverageOverrideDialogOpen = signal(false);
-  coverageOverrideConfirmed = signal(false);
-  coverageOverrideReason = '';
   private availabilityRequest = 0;
   scheduleDetails = signal<
     Record<
@@ -981,6 +918,7 @@ export class TenantAgreementFormComponent implements OnInit {
         } else if (properties.length === 1) {
           this.agreementForm.get('selected_property_ids')?.setValue([properties[0].id]);
         }
+        this.loadAvailableProperties();
       },
     });
   }
@@ -1115,6 +1053,7 @@ export class TenantAgreementFormComponent implements OnInit {
           payment_mode: agr.payment_mode || 'cheque',
           notes: agr.notes || '',
         });
+        this.selectedRoomIds.set(Object.fromEntries((agr.properties || []).map((item) => [item.property_id, item.room_ids || []])));
         this.scheduleDetails.set(
           Object.fromEntries(
             (agr.installments || [])
@@ -1145,9 +1084,6 @@ export class TenantAgreementFormComponent implements OnInit {
   }
 
   onAvailabilityInputsChange(): void {
-    this.coverageOverrideDialogOpen.set(false);
-    this.coverageOverrideConfirmed.set(false);
-    this.coverageOverrideReason = '';
     const oaId = Number(this.agreementForm.value.source_owner_agreement_id);
     if (oaId) {
       const oa = this.ownerAgreements().find((item) => item.id === oaId);
@@ -1159,12 +1095,26 @@ export class TenantAgreementFormComponent implements OnInit {
       }
     }
     this.agreementForm.get('selected_property_ids')?.setValue([]);
+    this.selectedRoomIds.set({});
     this.loadAvailableProperties();
   }
 
   isPropertySelected(id: number): boolean {
     const selected = (this.agreementForm.get('selected_property_ids')?.value || []) as number[];
     return selected.map(Number).includes(Number(id));
+  }
+
+  isRoomAvailable(property: Property, roomId: number): boolean {
+    return !property.available_room_ids || property.available_room_ids.includes(Number(roomId));
+  }
+
+  isRoomSelected(propertyId: number, roomId: number): boolean {
+    return this.selectedRoomIds()[propertyId]?.includes(Number(roomId)) || false;
+  }
+
+  toggleRoom(propertyId: number, roomId: number, event: Event): void {
+    const ids = this.selectedRoomIds()[propertyId] || [];
+    this.selectedRoomIds.update((all) => ({ ...all, [propertyId]: (event.target as HTMLInputElement).checked ? [...new Set([...ids, roomId])] : ids.filter((id) => id !== roomId) }));
   }
 
   toggleProperty(id: number, event: Event): void {
@@ -1177,6 +1127,7 @@ export class TenantAgreementFormComponent implements OnInit {
       updated = current.includes(id) ? current : [...current, id];
     } else {
       updated = current.filter((pId) => pId !== id);
+      this.selectedRoomIds.update((all) => { const copy = { ...all }; delete copy[id]; return copy; });
     }
     this.agreementForm.get('selected_property_ids')?.setValue(updated);
     this.agreementForm.get('selected_property_ids')?.markAsTouched();
@@ -1185,41 +1136,6 @@ export class TenantAgreementFormComponent implements OnInit {
 
   onPropertySearch(event: Event): void {
     this.propertySearch.set((event.target as HTMLInputElement).value);
-  }
-
-  isCoverageOutsideOwnerAgreement(): boolean {
-    if (this.isEditMode()) return false;
-    const ownerAgreement = this.selectedOwnerAgreementForForm();
-    const { start_date: startDate, end_date: endDate } = this.agreementForm.getRawValue();
-    return !!(
-      ownerAgreement &&
-      startDate &&
-      endDate &&
-      (startDate < ownerAgreement.start_date || endDate > ownerAgreement.end_date)
-    );
-  }
-
-  onCoverageOverrideReasonInput(event: Event): void {
-    this.coverageOverrideReason = (event.target as HTMLTextAreaElement).value;
-  }
-
-  cancelCoverageOverride(): void {
-    this.coverageOverrideDialogOpen.set(false);
-    this.coverageOverrideConfirmed.set(false);
-    this.coverageOverrideReason = '';
-  }
-
-  confirmCoverageOverride(): void {
-    if (!this.coverageOverrideReason.trim()) return;
-    this.coverageOverrideReason = this.coverageOverrideReason.trim();
-    this.coverageOverrideConfirmed.set(true);
-    this.coverageOverrideDialogOpen.set(false);
-    this.onSubmit();
-  }
-
-  private selectedOwnerAgreementForForm(): OwnerAgreement | null {
-    const id = Number(this.agreementForm.getRawValue().source_owner_agreement_id);
-    return id ? this.ownerAgreements().find((agreement) => agreement.id === id) || null : null;
   }
 
   isFieldInvalid(field: string): boolean {
@@ -1243,24 +1159,20 @@ export class TenantAgreementFormComponent implements OnInit {
       return;
     }
 
-    const coverageOverride = this.isCoverageOutsideOwnerAgreement();
-    if (coverageOverride && !this.coverageOverrideConfirmed()) {
-      if (!this.authService.hasPermission('agreements.override_coverage')) {
-        this.serverError.set(
-          'The tenant dates exceed the owner agreement period. An authorized user must create this agreement or adjust the dates.',
-        );
-        return;
-      }
-      this.serverError.set(null);
-      this.coverageOverrideDialogOpen.set(true);
-      return;
-    }
-
     this.isSubmitting.set(true);
     this.serverError.set(null);
 
     const val = this.agreementForm.value;
     const selectedPropertyIds = (val.selected_property_ids as number[]).map(Number);
+    const roomSelectionMissing = selectedPropertyIds.some((id) => {
+      const property = this.availableProperties().find((item) => item.id === id);
+      return !!property?.rooms?.length && !this.selectedRoomIds()[id]?.length;
+    });
+    if (roomSelectionMissing) {
+      this.serverError.set('Select at least one available room for every selected property.');
+      this.isSubmitting.set(false);
+      return;
+    }
 
     const dto = {
       tenant_customer_id: Number(val.tenant_customer_id),
@@ -1281,14 +1193,9 @@ export class TenantAgreementFormComponent implements OnInit {
       properties: selectedPropertyIds.map((propertyId) => ({
         property_id: propertyId,
         source_owner_agreement_id: Number(val.source_owner_agreement_id),
+        ...(this.availableProperties().find((property) => property.id === propertyId)?.rooms?.length ? { room_ids: this.selectedRoomIds()[propertyId] || [] } : {}),
       })),
       notes: val.notes || null,
-      ...(coverageOverride
-        ? {
-            coverage_override: true,
-            coverage_override_reason: this.coverageOverrideReason,
-          }
-        : {}),
     };
 
     if (this.isEditMode()) {

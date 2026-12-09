@@ -74,6 +74,7 @@ export interface TenantAgreementPropertyItem {
   property_id: number;
   source_owner_agreement_id?: number | null;
   property?: Property;
+  room_ids?: number[];
 }
 
 export interface TenantAgreement {

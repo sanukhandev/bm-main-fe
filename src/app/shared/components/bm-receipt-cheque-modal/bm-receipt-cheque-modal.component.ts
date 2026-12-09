@@ -1,7 +1,32 @@
-import { Component, input, output, computed } from '@angular/core';
+import { Component, ElementRef, input, output, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AccountTransaction } from '../../../core/api/accounts-api.service';
+import { BranchContextService } from '../../../core/branch-context/branch-context.service';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
+
+const VOUCHER_PRINT_STYLES = `
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; color: #111; background: #fff; font-family: Arial, Tahoma, sans-serif; }
+  body { font-size: 9pt; line-height: 1.35; }
+  .voucher-print-sheet { display: none; width: 100%; color: #111; }
+  body.print-voucher .voucher-print-sheet { display: block; }
+  .voucher-print-header { display: flex; align-items: center; gap: 5mm; padding-bottom: 3mm; border-bottom: 1px solid #222; }
+  .voucher-print-logo { width: 25mm; height: 25mm; object-fit: contain; }
+  .voucher-print-company { flex: 1; }
+  .voucher-print-company-ar { font-size: 15pt; font-weight: 700; direction: rtl; text-align: left; }
+  .voucher-print-company-en { font-size: 16pt; font-weight: 700; letter-spacing: .2px; }
+  .voucher-print-contact { margin-top: 1mm; font-size: 8pt; }
+  .voucher-print-title { margin: 3mm 0 1.5mm; text-align: center; font-size: 13pt; font-weight: 700; }
+  .voucher-print-subtitle { text-align: center; font-size: 11pt; font-weight: 700; margin-bottom: 2mm; }
+  .voucher-print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .voucher-print-table td { border: 1px solid #888; padding: 1.8mm 2mm; vertical-align: middle; overflow-wrap: anywhere; }
+  .voucher-print-label { font-weight: 400; }
+  .voucher-print-value { font-weight: 700; }
+  .voucher-print-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 25mm; margin: 17mm 10mm 0; text-align: center; font-weight: 700; }
+  .voucher-print-signature-line { height: 13mm; border-bottom: 1px solid #222; margin-bottom: 2mm; }
+  .voucher-print-void { margin-top: 2mm; padding: 2mm; border: 1px solid #900; color: #900; text-align: center; font-weight: 700; }
+  @page { size: letter landscape; margin: 10mm; }
+`;
 
 @Component({
   selector: 'bm-receipt-cheque-modal',
@@ -455,10 +480,74 @@ import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
           </div>
         </div>
       </div>
+
+      <article class="voucher-print-sheet" aria-label="Printable receipt or payment voucher">
+        <header class="voucher-print-header">
+          <img class="voucher-print-logo" src="/bm-logo-black.png" alt="Baithul Madeena logo" />
+          <div class="voucher-print-company">
+            <div class="voucher-print-company-ar">بيت المدينة للعقارات</div>
+            <div class="voucher-print-company-en">{{ printCompanyName() }}</div>
+            <div class="voucher-print-contact">
+              {{ printAddress() }}
+              @if (printPhone()) { · Tel: {{ printPhone() }} }
+              @if (printEmail()) { · Email: {{ printEmail() }} }
+            </div>
+          </div>
+        </header>
+
+        <h1 class="voucher-print-title">
+          {{ transaction()!.direction === 'inward' ? 'Receipt Voucher / سند قبض' : 'Payment Voucher / سند صرف' }}
+          <span> #{{ transaction()!.document_no }}</span>
+        </h1>
+
+        @if (transaction()!.status === 'void' || transaction()!.status === 'voided') {
+          <div class="voucher-print-void">VOID / ملغي · {{ transaction()!.void_reason || 'Transaction voided' }}</div>
+        }
+
+        <table class="voucher-print-table">
+          <tbody>
+            <tr>
+              <td style="width: 14%"><span class="voucher-print-label">Date / التاريخ</span></td>
+              <td class="voucher-print-value" style="width: 24%">{{ formatDate(transaction()!.transaction_date) }}</td>
+              <td style="width: 18%"><span class="voucher-print-label">Issued on / تاريخ الإصدار</span></td>
+              <td class="voucher-print-value" style="width: 44%">{{ formatDate(transaction()!.transaction_date) }}</td>
+            </tr>
+            <tr>
+              <td colspan="1"><span class="voucher-print-label">{{ transaction()!.direction === 'inward' ? 'Received from / استلمنا من' : 'Paid to / دفعنا إلى' }}</span></td>
+              <td colspan="3" class="voucher-print-value">{{ partyDisplayName() }}</td>
+            </tr>
+            <tr>
+              <td><span class="voucher-print-label">The Sum of Dhs. / مبلغ وقدره</span></td>
+              <td class="voucher-print-value">AED {{ formatAmount(transaction()!.amount) }}</td>
+              <td colspan="2" class="voucher-print-value">{{ amountInWords() }}</td>
+            </tr>
+            <tr>
+              <td><span class="voucher-print-label">By Cash/Cheque No. / نقداً / شيك رقم</span></td>
+              <td colspan="3" class="voucher-print-value">{{ paymentMethodLine() }}</td>
+            </tr>
+            <tr>
+              <td><span class="voucher-print-label">Being / وذلك عن</span></td>
+              <td colspan="3" class="voucher-print-value">{{ transaction()!.remarks || '—' }}</td>
+            </tr>
+            <tr>
+              <td><span class="voucher-print-label">Remarks / ملاحظات</span></td>
+              <td colspan="3">&nbsp;</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <footer class="voucher-print-signatures">
+          <div><div class="voucher-print-signature-line"></div>Receiver's Signature / توقيع المستلم</div>
+          <div><div class="voucher-print-signature-line"></div>Accountant's Signature / التوقيع المحاسب</div>
+        </footer>
+      </article>
     }
   `,
+  styles: [VOUCHER_PRINT_STYLES],
 })
 export class BmReceiptChequeModalComponent {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly branchContext = inject(BranchContextService);
   formatDate = formatUaeDate;
   isOpen = input<boolean>(false);
   transaction = input<AccountTransaction | null>(null);
@@ -477,6 +566,16 @@ export class BmReceiptChequeModalComponent {
     const t = this.transaction();
     return t ? numberToWords(t.amount) : 'Zero Dirhams Only';
   });
+
+  printCompanyName = computed(() => this.branchContext.activeBranch()?.legal_name || 'BAITHUL MADEENA REAL ESTATE');
+  printAddress = computed(() => {
+    const branch = this.branchContext.activeBranch();
+    return [branch?.address_line_1, branch?.address_line_2, branch?.city, branch?.state_or_emirate]
+      .filter(Boolean)
+      .join(', ') || 'United Arab Emirates';
+  });
+  printPhone = computed(() => this.branchContext.activeBranch()?.phone || '');
+  printEmail = computed(() => this.branchContext.activeBranch()?.email || '');
 
   formatAmount(val: string | number | undefined | null): string {
     if (!val) return '0.00';
@@ -498,7 +597,39 @@ export class BmReceiptChequeModalComponent {
   }
 
   printVoucher(): void {
-    window.print();
+    const source = this.host.nativeElement.querySelector('.voucher-print-sheet') as HTMLElement | null;
+    if (!source) return;
+
+    const printWindow = window.open('', '_blank', 'popup');
+    if (!printWindow) return;
+
+    const print = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    const direction = this.transaction()?.direction === 'inward' ? 'Receipt Voucher' : 'Payment Voucher';
+    printWindow.addEventListener('load', print, { once: true });
+    printWindow.document.open();
+    printWindow.document.write(
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${direction}</title><style>${VOUCHER_PRINT_STYLES}</style></head><body class="print-voucher">${source.outerHTML}</body></html>`,
+    );
+    printWindow.document.close();
+  }
+
+  paymentMethodLine(): string {
+    const transaction = this.transaction();
+    if (!transaction) return '—';
+    if (transaction.payment_mode === 'cheque') {
+      const chequeDate = transaction.cheque_date ? ` · ${this.formatDate(transaction.cheque_date)}` : '';
+      const bank = transaction.bank_name ? ` · ${transaction.bank_name}` : '';
+      return `Cheque No. ${transaction.cheque_no || '—'}${chequeDate}${bank}`;
+    }
+    if (transaction.payment_mode === 'bank_transfer') {
+      const transferDate = transaction.transfer_date ? ` · ${this.formatDate(transaction.transfer_date)}` : '';
+      const bank = transaction.bank_name ? ` · ${transaction.bank_name}` : '';
+      return `Bank Transfer · Ref ${transaction.bank_reference || '—'}${transferDate}${bank}`;
+    }
+    return 'Cash';
   }
 
   closeModal(): void {

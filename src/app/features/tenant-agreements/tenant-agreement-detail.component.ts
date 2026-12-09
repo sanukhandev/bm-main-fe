@@ -21,6 +21,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { TenantAgreementsApiService } from '../../core/api/tenant-agreements-api.service';
 import { AccountTransaction } from '../../core/api/accounts-api.service';
 import { TenantAgreement, AgreementInstallment } from '../../shared/models/agreement.models';
+import type { PaymentReceipt } from '../../shared/models/payment.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 
 @Component({
@@ -646,6 +647,21 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                           item.notes ||
                           'Rent installment'
                       }}
+                      @if (item.receipts?.length) {
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                          @for (receipt of item.receipts; track receipt.id) {
+                            <button
+                              type="button"
+                              (click)="openVoucherModal(item, receipt)"
+                              [attr.aria-label]="'View and print voucher ' + receipt.document_no"
+                              class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 inline-flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
+                            >
+                              <span>View / Print</span>
+                              <span class="font-mono">{{ receipt.document_no }}</span>
+                            </button>
+                          }
+                        </div>
+                      }
                     </td>
                     <td class="py-3.5 px-4">
                       <span
@@ -682,7 +698,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                     @if (canPostPayments()) {
                       <td class="py-3.5 px-4 text-right whitespace-nowrap">
                         <div class="flex items-center justify-end gap-1.5">
-                          @if (isPaidOrVoid(item)) {
+                          @if (isPaidOrVoid(item) && !item.receipts?.length) {
                             <button
                               type="button"
                               (click)="openVoucherModal(item)"
@@ -719,7 +735,8 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                                 </span>
                               }
                             </button>
-                          } @else if (canPostPayments()) {
+                          }
+                          @if (canPostPayments() && !isPaidOrVoid(item)) {
                             <button
                               type="button"
                               [disabled]="installmentProcessingId() === item.id"
@@ -848,10 +865,24 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                       >
                     </div>
                   </div>
+                  @if (item.receipts?.length) {
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      @for (receipt of item.receipts; track receipt.id) {
+                        <button
+                          type="button"
+                          (click)="openVoucherModal(item, receipt)"
+                          [attr.aria-label]="'View and print voucher ' + receipt.document_no"
+                          class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-semibold cursor-pointer"
+                        >
+                          View / Print {{ receipt.document_no }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
                 @if (canPostPayments()) {
                   <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
-                    @if (isPaidOrVoid(item)) {
+                    @if (isPaidOrVoid(item) && !item.receipts?.length) {
                       <button
                         type="button"
                         (click)="openVoucherModal(item)"
@@ -884,7 +915,8 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                           </span>
                         }
                       </button>
-                    } @else if (canPostPayments()) {
+                    }
+                    @if (canPostPayments() && !isPaidOrVoid(item)) {
                       <button
                         type="button"
                         [disabled]="installmentProcessingId() === item.id"
@@ -2098,31 +2130,30 @@ export class TenantAgreementDetailComponent implements OnInit {
     return direction === 'inward' ? '/app/accounts/inward' : '/app/accounts/outward';
   }
 
-  openVoucherModal(item: AgreementInstallment): void {
+  openVoucherModal(item: AgreementInstallment, voucher?: PaymentReceipt): void {
     const agr = this.agreement();
     if (!agr || !item) return;
     const partyName = this.tenantName();
     const customerCode = this.tenantCustomer()?.customer_code || '';
 
-    const receiptObj = item.receipt || (item as any).payment_receipt || null;
+    const receiptObj = voucher || item.receipt || (item as any).payment_receipt || null;
     const docNo =
       receiptObj?.document_no ||
       (item as any).document_no ||
       `REC-${agr.agreement_no}-${item.installment_no || 1}`;
-    const amountVal =
-      item.paid_amount && Number(item.paid_amount) > 0 ? item.paid_amount : item.amount;
+    const amountVal = voucher?.amount ?? (item.paid_amount && Number(item.paid_amount) > 0 ? item.paid_amount : item.amount);
 
     const tx: AccountTransaction = {
-      id: typeof item.id === 'number' ? item.id : 1,
+      id: voucher?.id || (typeof item.id === 'number' ? item.id : 1),
       document_no: docNo,
-      direction: item.direction || 'inward',
+      direction: voucher?.direction || item.direction || 'inward',
       transaction_date: receiptObj?.created_at
         ? receiptObj.created_at.slice(0, 10)
         : receiptObj?.transaction_date || item.due_date || uaeDateInput(),
-      payment_mode: item.payment_mode || agr.payment_mode || 'cash',
+      payment_mode: voucher?.payment_mode || item.payment_mode || agr.payment_mode || 'cash',
       amount: String(amountVal || 0),
       remarks:
-        item.transaction_reference ||
+        voucher?.remarks || item.transaction_reference ||
         item.particulars ||
         item.notes ||
         `Installment #${item.installment_no} for Tenant Agreement ${agr.agreement_no}`,

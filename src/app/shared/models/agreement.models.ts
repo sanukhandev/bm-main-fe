@@ -146,6 +146,7 @@ export interface AgreementInstallment {
   notes?: string | null;
   is_extra?: boolean;
   receipt?: PaymentReceipt | null;
+  receipts?: PaymentReceipt[];
 }
 
 export interface AgreementScheduleInput {

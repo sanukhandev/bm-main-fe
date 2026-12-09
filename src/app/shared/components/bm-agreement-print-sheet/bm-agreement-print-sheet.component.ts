@@ -3,7 +3,7 @@ import { Component, ElementRef, Input, inject } from '@angular/core';
 import { Branch } from '../../../core/branch-context/branch.models';
 import { Customer } from '../../models/customer.models';
 import { OwnerAgreement, TenantAgreement } from '../../models/agreement.models';
-import { Property, PropertyUtility } from '../../models/property.models';
+import { Property } from '../../models/property.models';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
 type PrintableAgreement = OwnerAgreement | TenantAgreement;
@@ -25,16 +25,6 @@ export type PrintableProperty = Partial<Property> & {
 interface PrintableClause {
   en: string;
   ar: string;
-}
-
-export interface PrintableAmenityRow {
-  name: string;
-  nameAr: string;
-  identifier: string;
-  provider: string;
-  mode: string;
-  payableBy: string;
-  payableByAr: string;
 }
 
 const AGREEMENT_PRINT_STYLES = `
@@ -283,30 +273,24 @@ const AGREEMENT_PRINT_STYLES = `
       </section>
 
       <section class="print-section">
-        <h2>ELECTRICITY, WATER, SEWAGE, AC AND FURNITURE</h2>
+        <h2>PROPERTY ROOMS AND PROVIDED UTILITIES</h2>
         <table
           class="print-table services-table"
           [ngClass]="isOwnerAgreement ? 'owner-services-table' : 'tenant-services-table'"
         >
           <thead>
             <tr>
-              <th>Etihad W&amp;E Account No / Premise ID</th>
-              <th>Payed By ({{ isOwnerAgreement ? 'Leaser / Tenant' : 'Tenant / Leaser' }})</th>
-              <th>
-                Furniture ({{ isOwnerAgreement ? 'Include / Exclude' : 'Including / Excluding' }})
-              </th>
-              <th>Aircondition (With / Without)</th>
+              <th>Room No.</th>
+              <th>Additional Details</th>
+              <th>Provided Utilities</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>{{ utilityAccountNumbers }}</td>
-              <td>{{ paidBy }}</td>
-              <td>{{ furnitureValue }}</td>
-              <td>{{ airConditionValue }}</td>
+              <td colspan="3">{{ roomDetailsText }}</td>
             </tr>
             <tr *ngIf="amenityNotes" class="amenity-notes-row">
-              <td colspan="4"><strong>Remarks:</strong> {{ amenityNotes }}</td>
+              <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
             </tr>
           </tbody>
         </table>
@@ -585,47 +569,14 @@ export class BmAgreementPrintSheetComponent {
     return this.display(terms);
   }
 
-  get paidBy(): string {
-    if (this.isOwnerAgreement) return '—';
-    return ['electricity', 'water', 'gas', 'cooling'].some((type) =>
-      this.isUtilityIncluded(type as 'electricity' | 'water' | 'gas' | 'cooling'),
-    )
-      ? 'Leaser / المؤجر'
-      : 'Tenant / المستأجر';
-  }
-
-  get furnitureValue(): string {
-    const values = this.getCommaSeparatedValues(
-      (property) =>
-        (this.propertyValue(property).utility_details || [])
-          .filter((utility) => utility.type === 'furniture')
-          .map((utility) => utility.details)
-          .filter(Boolean) as string[],
-    );
-    return values;
-  }
-
-  get airConditionValue(): string {
-    const values = this.getCommaSeparatedValues((property) => {
+  get roomDetailsText(): string {
+    const rows = this.properties.flatMap((property) => {
       const value = this.propertyValue(property);
-      const utilityValues = (value.utility_details || [])
-        .filter((utility) => utility.type === 'cooling')
-        .flatMap((utility) => [utility.details, utility.provider, utility.connection_type])
-        .filter(Boolean) as string[];
-      return [value.cooling_provider, ...utilityValues].filter(Boolean) as string[];
-    });
-    return values;
-  }
-
-  get utilityAccountNumbers(): string {
-    const values = this.amenityRows
-      .filter((row) => row.name !== 'Furniture')
-      .map((row) =>
-        row.identifier === '—'
-          ? `${row.name}: ${row.provider}`
-          : `${row.name}: ${row.identifier} (${row.provider})`,
+      return (value.rooms || []).map((room) =>
+        `${value.name || value.property_code || 'Property'} — Room ${room.room_number}: ${room.details || '—'}; Utilities: ${room.utilities || '—'}`,
       );
-    return values.length > 0 ? values.join(' / ') : '—';
+    });
+    return rows.join(' / ') || '—';
   }
 
   get depositAmount(): string {
@@ -635,260 +586,11 @@ export class BmAgreementPrintSheetComponent {
     return payment ? this.money(payment.amount) : 'NIL';
   }
 
-  get hasRecordedUtilities(): boolean {
-    if (!this.properties?.length) return false;
-    return this.amenityRows.length > 0 || Boolean(this.amenityNotes);
-  }
-
   get amenityNotes(): string {
     const propertyNotes = this.properties.map((p) => this.propertyValue(p).notes).filter(Boolean);
     const agreementNotes = [this.agreement?.notes].filter(Boolean);
-    const all = Array.from(new Set([...propertyNotes, ...agreementNotes]));
-    return all.join(' · ');
+    return Array.from(new Set([...propertyNotes, ...agreementNotes])).join(' · ');
   }
-
-  get amenityRows(): PrintableAmenityRow[] {
-    if (!this.properties?.length) return [];
-
-    const rows: PrintableAmenityRow[] = [];
-
-    // 1. Electricity
-    const electricityIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const acc = val.electricity_account_number;
-      const utilAcc = (val.utility_details || [])
-        .filter((u) => u.type === 'electricity')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean);
-      return [acc, ...utilAcc].filter(Boolean) as string[];
-    });
-    const electricityProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = val.electricity_provider;
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'electricity')
-        .map((u) => u.provider)
-        .filter(Boolean);
-      return [prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (electricityIds !== '—' || electricityProviders !== '—') {
-      const electricityIncluded = this.isUtilityIncluded('electricity');
-      const electricityPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : electricityIncluded
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Electricity',
-        nameAr: 'الكهرباء',
-        identifier: electricityIds,
-        provider: electricityProviders !== '—' ? electricityProviders : 'EtihadWE / DEWA / SEWA',
-        mode: '',
-        payableBy: electricityPayable.en,
-        payableByAr: electricityPayable.ar,
-      });
-    }
-
-    // 2. Water
-    const waterIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'water')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean) as string[];
-    });
-    const waterProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'water')
-        .map((u) => u.provider)
-        .filter(Boolean) as string[];
-    });
-    if (waterIds !== '—' || waterProviders !== '—') {
-      const waterIncluded = this.isUtilityIncluded('water');
-      const waterPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : waterIncluded
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Water',
-        nameAr: 'المياه',
-        identifier: waterIds,
-        provider: waterProviders !== '—' ? waterProviders : 'Municipality / DEWA',
-        mode: '',
-        payableBy: waterPayable.en,
-        payableByAr: waterPayable.ar,
-      });
-    }
-
-    // 3. Sewage
-    const sewageIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'sewage')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean) as string[];
-    });
-    const sewageProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'sewage')
-        .map((u) => u.provider)
-        .filter(Boolean) as string[];
-    });
-    if (sewageIds !== '—' || sewageProviders !== '—') {
-      const sewagePayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Sewage',
-        nameAr: 'الصرف الصحي',
-        identifier: sewageIds,
-        provider: sewageProviders !== '—' ? sewageProviders : 'Municipality',
-        mode: '',
-        payableBy: sewagePayable.en,
-        payableByAr: sewagePayable.ar,
-      });
-    }
-
-    // 4. Gas
-    const gasIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const conn = val.gas_connection_number;
-      const utilConn = (val.utility_details || [])
-        .filter((u) => u.type === 'gas')
-        .map((u) => u.connection_number || u.account_number)
-        .filter(Boolean);
-      return [conn, ...utilConn].filter(Boolean) as string[];
-    });
-    const gasProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = [val.gas_provider, val.gas_connection_type].filter(Boolean);
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'gas')
-        .map((u) => [u.provider, u.connection_type].filter(Boolean).join(' '))
-        .filter(Boolean);
-      return [...prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (gasIds !== '—' || gasProviders !== '—') {
-      const gasPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : this.isUtilityIncluded('gas')
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Gas',
-        nameAr: 'الغاز',
-        identifier: gasIds,
-        provider: gasProviders !== '—' ? gasProviders : 'Central / Cylinder',
-        mode: '',
-        payableBy: gasPayable.en,
-        payableByAr: gasPayable.ar,
-      });
-    }
-
-    // 5. Cooling / AC
-    const coolingIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const acc = val.cooling_account_number;
-      const utilAcc = (val.utility_details || [])
-        .filter((u) => u.type === 'cooling')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean);
-      return [acc, ...utilAcc].filter(Boolean) as string[];
-    });
-    const coolingProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = val.cooling_provider;
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'cooling')
-        .map((u) => u.provider)
-        .filter(Boolean);
-      return [prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (coolingIds !== '—' || coolingProviders !== '—') {
-      const coolingPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : this.isUtilityIncluded('cooling')
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Cooling / AC',
-        nameAr: 'التبريد والتكييف',
-        identifier: coolingIds,
-        provider: coolingProviders !== '—' ? coolingProviders : 'Split / Central AC',
-        mode: '',
-        payableBy: coolingPayable.en,
-        payableByAr: coolingPayable.ar,
-      });
-    }
-
-    // 6. Furniture
-    const furnitureDetails = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'furniture')
-        .map((u) => u.details)
-        .filter(Boolean) as string[];
-    });
-    if (furnitureDetails !== '—') {
-      const furniturePayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : { en: 'Leaser', ar: 'المؤجر' };
-
-      rows.push({
-        name: 'Furniture',
-        nameAr: 'الأثاث',
-        identifier: '—',
-        provider: furnitureDetails,
-        mode: '',
-        payableBy: furniturePayable.en,
-        payableByAr: furniturePayable.ar,
-      });
-    }
-
-    return rows;
-  }
-
-  isUtilityIncluded(type: 'electricity' | 'water' | 'gas' | 'cooling'): boolean {
-    const text = `${this.agreement?.notes || ''} ${this.agreement?.terms_text || ''}`.toLowerCase();
-    if (type === 'electricity' || type === 'water') {
-      return (
-        text.includes('electricity') || text.includes('water') || text.includes('all utilities')
-      );
-    }
-    if (type === 'cooling') {
-      return (
-        text.includes('cooling') || text.includes('chiller free') || text.includes('ac included')
-      );
-    }
-    if (type === 'gas') {
-      return text.includes('gas included') || text.includes('all utilities');
-    }
-    return false;
-  }
-
-  getCommaSeparatedValues(extractor: (p: PrintableProperty) => string[]): string {
-    const values: string[] = [];
-    for (const prop of this.properties) {
-      const items = extractor(prop)
-        .map((v) => String(v).trim())
-        .filter(Boolean);
-      for (const item of items) {
-        if (!values.includes(item)) {
-          values.push(item);
-        }
-      }
-    }
-    return values.length > 0 ? values.join(', ') : '—';
-  }
-
   propertyUnitsInside(property: PrintableProperty): string {
     const name = this.getPropertyField(property, 'name');
     const building = this.getPropertyField(property, 'building_name');

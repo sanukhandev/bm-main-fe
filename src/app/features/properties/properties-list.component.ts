@@ -219,6 +219,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                 <th class="py-3.5 px-4">Owner</th>
                 <th class="py-3.5 px-4">Location</th>
                 <th class="py-3.5 px-4">Area (sq ft)</th>
+                <th class="py-3.5 px-4">Rooms</th>
                 <th class="py-3.5 px-4">Status</th>
                 <th class="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -257,6 +258,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                   <td class="py-3.5 px-4 tabular-nums text-[#1B1E1C] font-medium">
                     {{ prop.area ? prop.area : '—' }}
                   </td>
+                  <td class="py-3.5 px-4 tabular-nums text-[#1B1E1C] font-medium">{{ prop.rooms_count ?? 0 }}</td>
                   <td class="py-3.5 px-4">
                     <bm-status-badge [status]="prop.status"></bm-status-badge>
                   </td>

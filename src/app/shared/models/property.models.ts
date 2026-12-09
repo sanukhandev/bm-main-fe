@@ -5,21 +5,11 @@ export type PropertyType =
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'others';
-export type PropertyUtilityType =
-  | 'electricity'
-  | 'cooling'
-  | 'gas'
-  | 'furniture'
-  | 'water'
-  | 'sewage';
-
-export interface PropertyUtility {
-  type: PropertyUtilityType;
-  provider?: string | null;
-  account_number?: string | null;
-  connection_type?: string | null;
-  connection_number?: string | null;
+export interface PropertyRoom {
+  id?: number;
+  room_number: string;
   details?: string | null;
+  utilities?: string | null;
 }
 
 export interface Property {
@@ -41,14 +31,8 @@ export interface Property {
   state_or_emirate?: string | null;
   country_code?: string | null;
   area?: string | number | null;
-  electricity_provider?: string | null;
-  electricity_account_number?: string | null;
-  cooling_provider?: string | null;
-  cooling_account_number?: string | null;
-  gas_provider?: string | null;
-  gas_connection_type?: string | null;
-  gas_connection_number?: string | null;
-  utility_details?: PropertyUtility[] | null;
+  rooms?: PropertyRoom[];
+  rooms_count?: number;
   status: PropertyStatus;
   notes?: string | null;
   created_at?: string;
@@ -71,14 +55,7 @@ export interface CreatePropertyDto {
   state_or_emirate?: string | null;
   country_code?: string | null;
   area?: string | number | null;
-  electricity_provider?: string | null;
-  electricity_account_number?: string | null;
-  cooling_provider?: string | null;
-  cooling_account_number?: string | null;
-  gas_provider?: string | null;
-  gas_connection_type?: string | null;
-  gas_connection_number?: string | null;
-  utility_details?: PropertyUtility[] | null;
+  rooms: PropertyRoom[];
   notes?: string | null;
 }
 

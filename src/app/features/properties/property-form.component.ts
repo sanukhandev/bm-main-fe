@@ -7,7 +7,7 @@ import { BmLoadingStateComponent } from '../../shared/components/bm-loading-stat
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
-import { Property, PropertyType, PropertyUsage, PropertyUtility, PropertyUtilityType } from '../../shared/models/property.models';
+import { Property, PropertyType, PropertyUsage, PropertyRoom } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 
 import {
@@ -422,69 +422,38 @@ import {
             </div>
           </div>
 
-          <!-- SECTION 4: Utility Details -->
+          <!-- SECTION 4: Rooms -->
           <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                <span class="text-sm font-extrabold">U</span>
+                <span class="text-sm font-extrabold">R</span>
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Utility Details</h3>
-                <p class="text-xs text-slate-500 font-normal">Add optional utility connections and included furniture</p>
+                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Rooms</h3>
+                <p class="text-xs text-slate-500 font-normal">Enter the room count, then add room details and provided utilities.</p>
               </div>
             </div>
-            <div formArrayName="utility_details" class="space-y-4">
-              @for (utility of utilityRows().controls; track $index) {
-                <div [formGroupName]="$index" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-                  <div class="flex items-center justify-between gap-3">
-                    <label class="text-[13px] font-semibold text-[#26312C]">Utility Type</label>
-                    <button type="button" (click)="removeUtilityRow($index)" class="text-xs font-semibold text-rose-600 hover:text-rose-800">Remove</button>
-                  </div>
-                  <select formControlName="type" (change)="onUtilityTypeChange($index)" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10">
-                    <option value="electricity">Electricity</option>
-                    <option value="cooling">Cooling</option>
-                    <option value="gas">Gas connection</option>
-                    <option value="furniture">Furniture</option>
-                  </select>
-                  @if (utility.get('type')?.value === 'furniture') {
-                    <div>
-                      <label class="block text-[13px] font-semibold text-[#26312C] mb-2">Included furniture</label>
-                      <textarea formControlName="details" rows="3" placeholder="e.g. Sofa, dining table, beds, curtains..." class="w-full p-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10"></textarea>
-                    </div>
-                  } @else {
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label class="block text-[13px] font-semibold text-[#26312C] mb-2">Provider</label>
-                        <select formControlName="provider" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10">
-                          <option value="">Not specified</option>
-                          @for (provider of providerOptions(utility.get('type')?.value); track provider.value) {
-                            <option [value]="provider.value">{{ provider.label }}</option>
-                          }
-                        </select>
-                      </div>
-                      @if (utility.get('type')?.value === 'gas') {
-                        <div>
-                          <label class="block text-[13px] font-semibold text-[#26312C] mb-2">Connection type</label>
-                          <select formControlName="connection_type" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10">
-                            <option value="">Not specified</option><option value="piped_gas">Piped gas</option><option value="lpg_cylinder">LPG cylinder</option><option value="bulk_lpg">Bulk LPG</option><option value="other">Other</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label class="block text-[13px] font-semibold text-[#26312C] mb-2">Connection number</label>
-                          <input type="text" formControlName="connection_number" placeholder="Gas account or connection number" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10" />
-                        </div>
-                      } @else {
-                        <div>
-                          <label class="block text-[13px] font-semibold text-[#26312C] mb-2">Account number</label>
-                          <input type="text" formControlName="account_number" placeholder="Utility account number" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10" />
-                        </div>
-                      }
-                    </div>
+            <label class="block max-w-xs text-xs font-semibold text-slate-700">Number of rooms
+              <input type="number" min="0" max="500" formControlName="room_count" (change)="syncRoomCount()" class="mt-2 w-full h-11 px-3 rounded-xl border border-slate-300" />
+            </label>
+            @if (roomRows().length > 0) {
+              <div formArrayName="rooms" class="mt-5 overflow-x-auto">
+                <table class="w-full text-sm border-collapse">
+                <thead><tr class="text-left bg-slate-50"><th class="p-3 border">Si #</th><th class="p-3 border">Room No</th><th class="p-3 border">Additional Details</th><th class="p-3 border">Provided Utilities</th><th class="p-3 border"></th></tr></thead>
+                <tbody>
+                  @for (room of roomRows().controls; track $index) {
+                    <tr [formGroupName]="$index"><td class="p-3 border">{{ $index + 1 }}</td>
+                      <td class="p-2 border"><input formControlName="room_number" aria-label="Room number" class="w-full p-2 border-b" /></td>
+                      <td class="p-2 border"><input formControlName="details" aria-label="Additional details" class="w-full p-2 border-b" /></td>
+                      <td class="p-2 border"><input formControlName="utilities" aria-label="Provided utilities" class="w-full p-2 border-b" placeholder="e.g. Water, electricity" /></td>
+                      <td class="p-2 border"><button type="button" (click)="removeRoom($index)" class="text-rose-600">Remove</button></td>
+                    </tr>
                   }
-                </div>
-              }
-            </div>
-            <button type="button" (click)="addUtilityRow()" class="mt-4 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">+ Add utility</button>
+                </tbody>
+                </table>
+              </div>
+            }
+            <button type="button" (click)="addRoom()" class="mt-4 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold">+ Add room</button>
           </div>
 
           <!-- SECTION 5: Notes & Specifications -->
@@ -622,7 +591,8 @@ export class PropertyFormComponent implements OnInit {
     state_or_emirate: ['Dubai'],
     country_code: ['AE'],
     area: [''],
-    utility_details: this.fb.array([]),
+    room_count: [0],
+    rooms: this.fb.array([]),
     notes: [''],
   });
 
@@ -706,7 +676,7 @@ export class PropertyFormComponent implements OnInit {
           area: p.area !== null && p.area !== undefined ? String(p.area) : '',
           notes: p.notes || '',
         });
-        this.setUtilityRows(p);
+        this.setRooms(p.rooms || []);
         this.isLoading.set(false);
       },
       error: (err) => {
@@ -745,7 +715,7 @@ export class PropertyFormComponent implements OnInit {
       state_or_emirate: val.state_or_emirate || null,
       country_code: val.country_code || 'AE',
       area: val.area || null,
-      utility_details: ((val.utility_details || []) as PropertyUtility[]).filter((utility) => this.hasUtilityValue(utility)),
+      rooms: ((val.rooms || []) as PropertyRoom[]).map(({ room_number, details, utilities }) => ({ room_number, details: details || null, utilities: utilities || null })),
       notes: val.notes || null,
     };
 
@@ -784,54 +754,28 @@ export class PropertyFormComponent implements OnInit {
     }
   }
 
-  utilityRows(): FormArray {
-    return this.propertyForm.get('utility_details') as FormArray;
+  roomRows(): FormArray { return this.propertyForm.get('rooms') as FormArray; }
+
+  addRoom(room: Partial<PropertyRoom> = {}): void {
+    this.roomRows().push(this.fb.group({ room_number: [room.room_number || String(this.roomRows().length + 1), Validators.required], details: [room.details || ''], utilities: [room.utilities || ''] }));
+    this.propertyForm.patchValue({ room_count: this.roomRows().length }, { emitEvent: false });
   }
 
-  addUtilityRow(type?: PropertyUtilityType, utility: Partial<PropertyUtility> = {}): void {
-    const selectedType = type || (['electricity', 'cooling', 'gas', 'furniture'] as PropertyUtilityType[]).find((candidate) =>
-      !this.utilityRows().value.some((row: PropertyUtility) => row.type === candidate),
-    );
-    if (!selectedType) return;
-
-    this.utilityRows().push(this.fb.group({
-      type: [selectedType, Validators.required],
-      provider: [utility.provider || ''],
-      account_number: [utility.account_number || ''],
-      connection_type: [utility.connection_type || ''],
-      connection_number: [utility.connection_number || ''],
-      details: [utility.details || ''],
-    }));
+  removeRoom(index: number): void {
+    this.roomRows().removeAt(index);
+    this.propertyForm.patchValue({ room_count: this.roomRows().length }, { emitEvent: false });
   }
 
-  removeUtilityRow(index: number): void { this.utilityRows().removeAt(index); }
-
-  onUtilityTypeChange(index: number): void {
-    const row = this.utilityRows().at(index);
-    row.patchValue({ provider: '', account_number: '', connection_type: '', connection_number: '', details: '' }, { emitEvent: false });
+  syncRoomCount(): void {
+    const count = Math.max(0, Math.min(500, Number(this.propertyForm.get('room_count')?.value) || 0));
+    while (this.roomRows().length > count) this.roomRows().removeAt(this.roomRows().length - 1);
+    while (this.roomRows().length < count) this.addRoom();
+    this.propertyForm.patchValue({ room_count: count }, { emitEvent: false });
   }
 
-  providerOptions(type: string | null | undefined): { value: string; label: string }[] {
-    if (type === 'electricity') return [{ value: 'dewa', label: 'DEWA' }, { value: 'addc', label: 'ADDC' }, { value: 'aadc', label: 'AADC' }, { value: 'sewa', label: 'SEWA' }, { value: 'etihadwe', label: 'EtihadWE (formerly FEWA)' }, { value: 'other', label: 'Other' }];
-    if (type === 'cooling') return [{ value: 'empower', label: 'Empower' }, { value: 'emicool', label: 'Emicool' }, { value: 'tabreed', label: 'Tabreed' }, { value: 'nakheel', label: 'Nakheel / Palm Utilities' }, { value: 'other', label: 'Other' }];
-    return [{ value: 'emirates_gas', label: 'Emirates Gas' }, { value: 'enoc', label: 'ENOC' }, { value: 'adnoc', label: 'ADNOC Distribution' }, { value: 'lootah_gas', label: 'Lootah Gas' }, { value: 'dubai_gas', label: 'Dubai Gas' }, { value: 'other', label: 'Other' }];
-  }
-
-  private setUtilityRows(property: Property): void {
-    this.utilityRows().clear();
-    const utilities = property.utility_details?.length ? property.utility_details : this.legacyUtilities(property);
-    utilities.forEach((utility) => this.addUtilityRow(utility.type, utility));
-  }
-
-  private legacyUtilities(property: Property): PropertyUtility[] {
-    const utilities: PropertyUtility[] = [];
-    if (property.electricity_provider || property.electricity_account_number) utilities.push({ type: 'electricity', provider: property.electricity_provider, account_number: property.electricity_account_number });
-    if (property.cooling_provider || property.cooling_account_number) utilities.push({ type: 'cooling', provider: property.cooling_provider, account_number: property.cooling_account_number });
-    if (property.gas_provider || property.gas_connection_type || property.gas_connection_number) utilities.push({ type: 'gas', provider: property.gas_provider, connection_type: property.gas_connection_type, connection_number: property.gas_connection_number });
-    return utilities;
-  }
-
-  private hasUtilityValue(utility: any): boolean {
-    return Object.entries(utility || {}).some(([key, value]) => key !== 'type' && String(value || '').trim() !== '');
+  private setRooms(rooms: PropertyRoom[]): void {
+    this.roomRows().clear();
+    rooms.forEach((room) => this.addRoom(room));
+    this.propertyForm.patchValue({ room_count: rooms.length }, { emitEvent: false });
   }
 }

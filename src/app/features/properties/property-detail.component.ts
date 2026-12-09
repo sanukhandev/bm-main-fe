@@ -415,20 +415,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <!-- Utilities Quick Pills -->
             <div class="pt-2 border-t border-slate-100">
               <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">
-                Utility Accounts Connected
+                Rooms
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-                @for (utility of utilityDetails(); track $index) {
-                  <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-medium"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    <span class="capitalize">{{ utility.type }}</span>
-                  </span>
-                } @empty {
-                  <span class="text-[11px] text-slate-400 italic">No utility details logged.</span>
-                }
-              </div>
+              <span class="text-sm font-semibold text-slate-700">{{ property()?.rooms?.length ?? property()?.rooms_count ?? 0 }}</span>
             </div>
           </div>
         </div>
@@ -627,42 +616,18 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     />
                   </svg>
                 </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Utility Accounts</h3>
+                <h3 class="text-sm font-extrabold text-slate-900">Rooms & Provided Utilities</h3>
               </div>
 
               <div class="space-y-2 text-xs">
-                @for (utility of utilityDetails(); track $index) {
+                @for (room of property()?.rooms || []; track room.id || $index) {
                   <div
                     class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2"
                   >
                     <div>
-                      <span
-                        class="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider block"
-                        >{{ formatType(utility.type) }}</span
-                      >
-                      @if (utility.type === 'furniture') {
-                        <div
-                          class="text-slate-900 font-medium text-[11px] mt-0.5 whitespace-pre-line"
-                        >
-                          {{ utility.details || '—' }}
-                        </div>
-                      } @else {
-                        <div class="text-slate-900 font-bold text-[11px] mt-0.5">
-                          {{ formatType(utility.provider || '') || 'Provider Unspecified' }}
-                        </div>
-                        @if (utility.type === 'gas') {
-                          <div class="text-slate-500 text-[10px]">
-                            {{ formatType(utility.connection_type || '') }}
-                          </div>
-                          <div class="text-slate-600 font-mono text-[10px] font-semibold">
-                            {{ utility.connection_number || 'No conn #' }}
-                          </div>
-                        } @else {
-                          <div class="text-slate-600 font-mono text-[10px] font-semibold">
-                            {{ utility.account_number || 'No acct #' }}
-                          </div>
-                        }
-                      }
+                      <span class="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider block">Room {{ room.room_number }}</span>
+                      <div class="text-slate-900 font-medium text-[11px] mt-0.5">{{ room.details || '—' }}</div>
+                      <div class="text-slate-600 text-[11px] mt-1">Utilities: {{ room.utilities || '—' }}</div>
                     </div>
                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1"></span>
                   </div>
@@ -670,7 +635,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   <div
                     class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-400 text-[11px] text-center"
                   >
-                    No utility details recorded.
+                    No rooms recorded.
                   </div>
                 }
               </div>
@@ -1060,34 +1025,6 @@ export class PropertyDetailComponent implements OnInit {
 
   formatType(val: string): string {
     return (val || '').replace(/_/g, ' ');
-  }
-
-  utilityDetails(): Property['utility_details'] {
-    const property = this.property();
-    if (!property) return [];
-    if (property.utility_details?.length) return property.utility_details;
-
-    const utilities: NonNullable<Property['utility_details']> = [];
-    if (property.electricity_provider || property.electricity_account_number)
-      utilities.push({
-        type: 'electricity',
-        provider: property.electricity_provider,
-        account_number: property.electricity_account_number,
-      });
-    if (property.cooling_provider || property.cooling_account_number)
-      utilities.push({
-        type: 'cooling',
-        provider: property.cooling_provider,
-        account_number: property.cooling_account_number,
-      });
-    if (property.gas_provider || property.gas_connection_type || property.gas_connection_number)
-      utilities.push({
-        type: 'gas',
-        provider: property.gas_provider,
-        connection_type: property.gas_connection_type,
-        connection_number: property.gas_connection_number,
-      });
-    return utilities;
   }
 
   money(value: number | string | undefined): string {

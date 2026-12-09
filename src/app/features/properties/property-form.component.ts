@@ -158,7 +158,7 @@ import {
                   Asset Details & Classification
                 </h3>
                 <p class="text-xs text-slate-500 font-normal">
-                  Property identification, classification, and area
+                  Property identification and classification
                 </p>
               </div>
             </div>
@@ -211,26 +211,21 @@ import {
                 }
               </div>
 
-              <!-- Property Name -->
+              <!-- Building / Complex Name -->
               <div>
                 <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Property Name <span class="text-rose-600 font-bold ml-0.5">*</span>
+                  Building / Complex Name <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
                 <input
                   type="text"
-                  formControlName="name"
-                  placeholder="e.g. Flat 101 Al Marina"
-                  [attr.aria-invalid]="isFieldInvalid('name')"
-                  aria-describedby="name-error"
+                  formControlName="building_name"
+                  placeholder="Building A / Al Madeena Tower"
+                  [attr.aria-invalid]="isFieldInvalid('building_name')"
+                  aria-describedby="building_name-error"
                   class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
                 />
-                @if (isFieldInvalid('name')) {
-                  <span
-                    id="name-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                  >
-                    Property name is required.
-                  </span>
+                @if (isFieldInvalid('building_name')) {
+                  <span id="building_name-error" class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">Building name is required.</span>
                 }
               </div>
 
@@ -284,34 +279,6 @@ import {
                 </select>
               </div>
 
-              <!-- Building / Complex Name -->
-              <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Building / Complex Name
-                </label>
-                <input
-                  type="text"
-                  formControlName="building_name"
-                  placeholder="Building A / Al Madeena Tower"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                />
-              </div>
-
-              <!-- Area Size -->
-              <div>
-                <label
-                  class="block text-[13px] font-semibold text-[#26312C] mb-2 flex items-center justify-between"
-                >
-                  <span>Area Size</span>
-                  <span class="text-[11px] text-slate-400 font-normal">sq ft / sq m</span>
-                </label>
-                <input
-                  type="text"
-                  formControlName="area"
-                  placeholder="85.50"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium tabular-nums shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                />
-              </div>
             </div>
           </div>
 
@@ -433,27 +400,47 @@ import {
                 <p class="text-xs text-slate-500 font-normal">Enter the room count, then add room details and provided utilities.</p>
               </div>
             </div>
-            <label class="block max-w-xs text-xs font-semibold text-slate-700">Number of rooms
-              <input type="number" min="0" max="500" formControlName="room_count" (change)="syncRoomCount()" class="mt-2 w-full h-11 px-3 rounded-xl border border-slate-300" />
-            </label>
+            <div class="flex flex-wrap items-end gap-3">
+              <label class="block w-full max-w-[180px] text-xs font-semibold text-slate-700">Number of rooms
+                <input type="number" min="0" max="500" formControlName="room_count" (change)="syncRoomCount()" class="mt-2 w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" />
+              </label>
+              <label class="block w-full max-w-[220px] text-xs font-semibold text-slate-700">Utilities paid by
+                <select formControlName="utilities_paid_by" class="mt-2 w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150">
+                  <option value="">Select payer</option>
+                  <option value="owner">Owner</option>
+                  <option value="tenant">Tenant</option>
+                </select>
+              </label>
+              <button type="button" (click)="addRoom()" class="h-11 shrink-0 px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">+ Add room</button>
+            </div>
             @if (roomRows().length > 0) {
               <div formArrayName="rooms" class="mt-5 overflow-x-auto">
-                <table class="w-full text-sm border-collapse">
-                <thead><tr class="text-left bg-slate-50"><th class="p-3 border">Si #</th><th class="p-3 border">Room No</th><th class="p-3 border">Additional Details</th><th class="p-3 border">Provided Utilities</th><th class="p-3 border"></th></tr></thead>
-                <tbody>
-                  @for (room of roomRows().controls; track $index) {
-                    <tr [formGroupName]="$index"><td class="p-3 border">{{ $index + 1 }}</td>
-                      <td class="p-2 border"><input formControlName="room_number" aria-label="Room number" class="w-full p-2 border-b" /></td>
-                      <td class="p-2 border"><input formControlName="details" aria-label="Additional details" class="w-full p-2 border-b" /></td>
-                      <td class="p-2 border"><input formControlName="utilities" aria-label="Provided utilities" class="w-full p-2 border-b" placeholder="e.g. Water, electricity" /></td>
-                      <td class="p-2 border"><button type="button" (click)="removeRoom($index)" class="text-rose-600">Remove</button></td>
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[#F2EFE9] border-b border-[#E5E0D8] text-[#1B1E1C]/60 font-semibold uppercase tracking-[0.08em] text-[10px]">
+                      <th class="py-3.5 px-4">Si #</th><th class="py-3.5 px-4">Room No</th><th class="py-3.5 px-4">Additional Details</th><th class="py-3.5 px-4">Provided Utilities</th><th class="py-3.5 px-4 text-right">Actions</th>
                     </tr>
-                  }
-                </tbody>
+                  </thead>
+                  <tbody class="divide-y divide-[#E5E0D8]">
+                    @for (room of roomRows().controls; track $index) {
+                      <tr [formGroupName]="$index" class="hover:bg-[#F2EFE9]/40 transition-colors">
+                        <td class="py-3 px-4 font-semibold text-[#1B1E1C] tabular-nums">{{ $index + 1 }}</td>
+                        <td class="py-2 px-2"><input formControlName="room_number" aria-label="Room number" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
+                        <td class="py-2 px-2"><input formControlName="details" aria-label="Additional details" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
+                        <td class="py-2 px-2"><input formControlName="utilities" aria-label="Provided utilities" placeholder="e.g. Water, electricity" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
+                        <td class="py-2 px-4 text-right">
+                          <button type="button" (click)="removeRoom($index)" title="Remove room" aria-label="Remove room" class="w-7 h-7 rounded-lg bg-[#B98D91]/15 text-[#B98D91] hover:bg-[#B98D91] hover:text-white border border-[#B98D91]/30 inline-flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B98D91]/40">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
                 </table>
               </div>
             }
-            <button type="button" (click)="addRoom()" class="mt-4 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold">+ Add room</button>
           </div>
 
           <!-- SECTION 5: Notes & Specifications -->
@@ -582,15 +569,14 @@ export class PropertyFormComponent implements OnInit {
     unit_number: ['', Validators.required],
     plot_number: [''],
     usage: ['' as PropertyUsage | ''],
-    name: ['', Validators.required],
     property_type: ['apartment' as PropertyType, Validators.required],
-    building_name: [''],
+    building_name: ['', Validators.required],
     landmark: [''],
     address_line_1: [''],
     city: ['Dubai'],
     state_or_emirate: ['Dubai'],
     country_code: ['AE'],
-    area: [''],
+    utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
     room_count: [0],
     rooms: this.fb.array([]),
     notes: [''],
@@ -665,7 +651,6 @@ export class PropertyFormComponent implements OnInit {
           unit_number: p.unit_number,
           plot_number: p.plot_number || '',
           usage: p.usage || '',
-          name: p.name,
           property_type: p.property_type,
           building_name: p.building_name || '',
           landmark: p.landmark || '',
@@ -673,7 +658,7 @@ export class PropertyFormComponent implements OnInit {
           city: p.city || 'Dubai',
           state_or_emirate: p.state_or_emirate || 'Dubai',
           country_code: p.country_code || 'AE',
-          area: p.area !== null && p.area !== undefined ? String(p.area) : '',
+          utilities_paid_by: p.utilities_paid_by || '',
           notes: p.notes || '',
         });
         this.setRooms(p.rooms || []);
@@ -706,7 +691,7 @@ export class PropertyFormComponent implements OnInit {
       unit_number: val.unit_number!,
       plot_number: val.plot_number || null,
       usage: (val.usage || null) as PropertyUsage | null,
-      name: val.name!,
+      name: [val.building_name, val.unit_number].filter(Boolean).join(' - '),
       property_type: val.property_type as PropertyType,
       building_name: val.building_name || null,
       landmark: val.landmark || null,
@@ -714,7 +699,7 @@ export class PropertyFormComponent implements OnInit {
       city: val.city || null,
       state_or_emirate: val.state_or_emirate || null,
       country_code: val.country_code || 'AE',
-      area: val.area || null,
+      utilities_paid_by: (val.utilities_paid_by || null) as 'owner' | 'tenant' | null,
       rooms: ((val.rooms || []) as PropertyRoom[]).map(({ room_number, details, utilities }) => ({ room_number, details: details || null, utilities: utilities || null })),
       notes: val.notes || null,
     };

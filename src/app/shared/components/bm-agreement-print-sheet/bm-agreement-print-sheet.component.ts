@@ -74,6 +74,7 @@ const AGREEMENT_PRINT_STYLES = `
   .print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .print-table th, .print-table td { border: 1px solid #000; padding: 1.25mm 1.5mm; vertical-align: middle; overflow-wrap: anywhere; font-size: 7.6pt; line-height: 1.25; }
   .capitalize-text { text-transform: capitalize; }
+  .room-subtext { font-size: 6.8pt; font-weight: 400; }
   .party-table th, .party-table td { width: 25%; }
   .owner-party-table th, .owner-party-table td { width: 20%; }
   .property-table th:nth-child(1), .property-table td:nth-child(1) { width: 19%; }
@@ -85,10 +86,9 @@ const AGREEMENT_PRINT_STYLES = `
   .property-table th:nth-child(7), .property-table td:nth-child(7) { width: 10%; }
   .property-table th:nth-child(8), .property-table td:nth-child(8) { width: 20%; }
   .property-table .empty-row td { text-align: center; }
-  .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 28%; }
-  .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 25%; }
-  .services-table th:nth-child(3), .services-table td:nth-child(3) { width: 24%; }
-  .services-table th:nth-child(4), .services-table td:nth-child(4) { width: 23%; }
+  .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 23%; }
+  .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 44%; }
+  .services-table th:nth-child(3), .services-table td:nth-child(3) { width: 33%; }
   .payment-table th:nth-child(1), .payment-table td:nth-child(1) { width: 14%; }
   .payment-table th:nth-child(2), .payment-table td:nth-child(2) { width: 22%; }
   .payment-table th:nth-child(3), .payment-table td:nth-child(3) { width: 18%; }
@@ -286,8 +286,19 @@ const AGREEMENT_PRINT_STYLES = `
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td colspan="3">{{ roomDetailsText }}</td>
+            <tr *ngFor="let room of printableRooms">
+              <td>
+                <strong>{{ room.room_number }}</strong>
+                <div class="room-subtext">{{ room.property_label }}</div>
+              </td>
+              <td>{{ room.details }}</td>
+              <td>
+                {{ room.utilities }}
+                <div class="room-subtext">Paid by: {{ room.paid_by }}</div>
+              </td>
+            </tr>
+            <tr *ngIf="printableRooms.length === 0" class="empty-row">
+              <td colspan="3">No room details recorded</td>
             </tr>
             <tr *ngIf="amenityNotes" class="amenity-notes-row">
               <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
@@ -329,9 +340,9 @@ const AGREEMENT_PRINT_STYLES = `
             <tr>
               <th>Total Rent</th>
               <th>In Words</th>
-              <th>Mode of Pay<br />(Cash / Cheque)</th>
-              <th>No of Pay<br />(1,2,4,6,8,10,12)</th>
-              <th>Deposit (Cash, Dated Cheque, Undated Cheque)</th>
+              <th>Mode of Pay</th>
+              <th>No of Pay</th>
+              <th>Security Deposit</th>
             </tr>
           </thead>
           <tbody>
@@ -569,21 +580,31 @@ export class BmAgreementPrintSheetComponent {
     return this.display(terms);
   }
 
-  get roomDetailsText(): string {
-    const rows = this.properties.flatMap((property) => {
+  get printableRooms(): Array<{ room_number: string; property_label: string; details: string; utilities: string; paid_by: string }> {
+    return this.properties.flatMap((property) => {
       const value = this.propertyValue(property);
-      return (value.rooms || []).map((room) =>
-        `${value.name || value.property_code || 'Property'} — Room ${room.room_number}: ${room.details || '—'}; Utilities: ${room.utilities || '—'}`,
-      );
+      const propertyName = value.building_name || value.name || value.property_code || 'Property';
+      const unitNumber = value.unit_number;
+      const propertyLabel = unitNumber && !propertyName.endsWith(` - ${unitNumber}`)
+        ? `${propertyName} - ${unitNumber}`
+        : propertyName;
+      return (value.rooms || []).map((room) => ({
+        room_number: room.room_number,
+        property_label: propertyLabel,
+        details: room.details || '—',
+        utilities: room.utilities || '—',
+        paid_by: value.utilities_paid_by ? this.formatStatus(value.utilities_paid_by) : '—',
+      }));
     });
-    return rows.join(' / ') || '—';
   }
 
   get depositAmount(): string {
-    const payment = this.agreement?.additional_payments?.find(
-      (item) => item.category === 'security',
-    );
-    return payment ? this.money(payment.amount) : 'NIL';
+    const lines = [
+      ...(this.agreement?.installments || []).filter((line) => line.category === 'security'),
+      ...(this.agreement?.additional_payments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
+    ];
+    const total = lines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
+    return total > 0 ? this.money(total.toFixed(2)) : 'NIL';
   }
 
   get amenityNotes(): string {

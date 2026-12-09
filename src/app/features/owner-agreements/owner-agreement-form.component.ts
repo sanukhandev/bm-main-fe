@@ -19,6 +19,16 @@ import {
   ComboboxOption,
 } from '../../shared/components/bm-combobox/bm-combobox.component';
 
+interface ManualOwnerAgreementPaymentLine {
+  id: number;
+  category: InstallmentItem['category'];
+  particulars: string;
+  due_date: string;
+  amount: number;
+}
+
+type OwnerAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
+
 @Component({
   selector: 'bm-owner-agreement-form',
   standalone: true,
@@ -269,7 +279,7 @@ import {
                           [{{ prop.property_code }}] {{ prop.name }}
                         </div>
                         <div class="text-slate-500 text-[10px] truncate">
-                          Unit {{ prop.unit_number }} · {{ prop.property_type }}
+                          Unit {{ prop.unit_number }} · {{ prop.property_type }} · Rooms: {{ prop.rooms_count ?? 0 }}
                         </div>
                       </div>
                     </label>
@@ -299,7 +309,7 @@ import {
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Total Amount (AED) <span class="text-rose-600 ml-0.5">*</span>
+                    Total Rent (AED) <span class="text-rose-600 ml-0.5">*</span>
                   </label>
                   <input
                     type="number"
@@ -317,7 +327,7 @@ import {
 
                 <div>
                   <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Installment Count <span class="text-rose-600 ml-0.5">*</span>
+                    Rent Payment Count <span class="text-rose-600 ml-0.5">*</span>
                   </label>
                   <input
                     type="number"
@@ -394,20 +404,29 @@ import {
               </div>
 
               @if (installmentPreview().length > 0) {
-                <div class="text-xs flex items-center gap-2">
-                  <span class="text-slate-500">Schedule Total:</span>
-                  <span
-                    class="font-extrabold tabular-nums px-2.5 py-0.5 rounded text-[11px] border"
-                    [class.bg-emerald-50]="scheduleMatchesTotal()"
-                    [class.text-emerald-800]="scheduleMatchesTotal()"
-                    [class.border-emerald-200]="scheduleMatchesTotal()"
-                    [class.bg-rose-50]="!scheduleMatchesTotal()"
-                    [class.text-rose-800]="!scheduleMatchesTotal()"
-                    [class.border-rose-200]="!scheduleMatchesTotal()"
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <div class="text-xs flex items-center gap-2">
+                    <span class="text-slate-500">Rent Total:</span>
+                    <span
+                      class="font-extrabold tabular-nums px-2.5 py-0.5 rounded text-[11px] border"
+                      [class.bg-emerald-50]="scheduleMatchesTotal()"
+                      [class.text-emerald-800]="scheduleMatchesTotal()"
+                      [class.border-emerald-200]="scheduleMatchesTotal()"
+                      [class.bg-rose-50]="!scheduleMatchesTotal()"
+                      [class.text-rose-800]="!scheduleMatchesTotal()"
+                      [class.border-rose-200]="!scheduleMatchesTotal()"
+                    >
+                      AED {{ scheduleTotal() | number: '1.2-2' }} /
+                      {{ agreementForm.value.total_amount || 0 | number: '1.2-2' }}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="addPaymentLine()"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 text-[11px] font-semibold transition"
                   >
-                    AED {{ scheduleTotal() | number: '1.2-2' }} /
-                    {{ agreementForm.value.total_amount || 0 | number: '1.2-2' }}
-                  </span>
+                    + Add payment line
+                  </button>
                 </div>
               }
             </div>
@@ -434,7 +453,7 @@ import {
                         <td class="py-2 px-3">
                           <input
                             [value]="item.due_date"
-                            (input)="updateScheduleDate(item.installment_number, $event)"
+                            (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { due_date: $any($event.target).value }) : updateScheduleDate(item.installment_number, $event)"
                             type="date"
                             [min]="agreementForm.value.start_date || null"
                             [max]="agreementForm.value.end_date || null"
@@ -447,18 +466,22 @@ import {
                             {{ scheduleReference(item) }}
                           </div>
                           <div class="flex gap-1.5">
-                            <select
-                              [value]="item.category"
-                              (change)="updateScheduleCategory(item.installment_number, $event)"
-                              class="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
-                            >
-                              <option value="rent">Rent</option>
-                              <option value="security">Security</option>
-                              <option value="commission">Commission</option>
-                            </select>
+                            @if (item.manualLineId) {
+                              <select
+                                [value]="item.category"
+                                (change)="updateManualPaymentCategory(item.manualLineId, $event)"
+                                class="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
+                              >
+                                <option value="rent" [disabled]="item.category !== 'rent' && (agreementForm.value.payment_count || 0) >= 36">Rent</option>
+                                <option value="security">Security</option>
+                                <option value="commission">Commission</option>
+                              </select>
+                            } @else {
+                              <span class="inline-flex h-8 items-center rounded-md bg-slate-50 px-2 text-[11px] font-bold text-slate-600">Rent</span>
+                            }
                             <input
                               [value]="item.particulars"
-                              (input)="updateScheduleParticulars(item.installment_number, $event)"
+                              (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { particulars: $any($event.target).value }) : updateScheduleParticulars(item.installment_number, $event)"
                               placeholder="Enter particulars..."
                               required
                               class="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2 text-xs"
@@ -470,7 +493,7 @@ import {
                             <span class="text-slate-400 text-[10px]">AED</span>
                             <input
                               [value]="item.amount"
-                              (input)="updateScheduleAmount(item.installment_number, $event)"
+                              (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { amount: +$any($event.target).value || 0 }) : updateScheduleAmount(item.installment_number, $event)"
                               type="number"
                               min="0.01"
                               step="0.01"
@@ -565,6 +588,8 @@ export class OwnerAgreementFormComponent implements OnInit {
   owners = signal<Customer[]>([]);
   allOwnerProperties = signal<Property[]>([]);
   selectedPropertyIds = signal<number[]>([]);
+  manualPaymentLines = signal<ManualOwnerAgreementPaymentLine[]>([]);
+  private nextManualPaymentLineId = 1;
   scheduleDetails = signal<
     Record<
       number,
@@ -612,7 +637,7 @@ export class OwnerAgreementFormComponent implements OnInit {
     return this.allOwnerProperties().filter((p) => Number(p.owner_customer_id) === ownerId);
   });
 
-  installmentPreview = computed<InstallmentItem[]>(() => {
+  installmentPreview = computed<OwnerAgreementScheduleLine[]>(() => {
     this.formVersion();
     const total = Number(this.agreementForm.value.total_amount) || 0;
     const count = Number(this.agreementForm.value.payment_count) || 1;
@@ -622,27 +647,44 @@ export class OwnerAgreementFormComponent implements OnInit {
 
     if (total <= 0 || count <= 0) return [];
 
-    const generated = generateInstallmentSchedule({
+    const manualLines = this.manualPaymentLines();
+    const manualRentCount = manualLines.filter((line) => line.category === 'rent').length;
+    const scheduledCount = Math.max(0, count - manualRentCount);
+    const generated = scheduledCount > 0 ? generateInstallmentSchedule({
       totalAmount: total,
       startDate: startDateStr,
       endDate: endDateStr,
-      paymentCount: count,
+      paymentCount: scheduledCount,
       paymentFrequency: frequency,
       paymentMode: this.agreementForm.value.payment_mode || 'bank_transfer',
-    });
-
-    return generated.map((line) => ({
+    }) : [];
+    const schedule = generated.map((line) => ({
       installment_number: line.installment_no,
       due_date: this.scheduleDetails()[line.installment_no]?.due_date || line.due_date,
       amount: this.scheduleDetails()[line.installment_no]?.amount ?? line.amount,
-      category: this.scheduleDetails()[line.installment_no]?.category || 'rent',
+      category: 'rent' as const,
       particulars: this.scheduleDetails()[line.installment_no]?.particulars || '',
       status: 'pending',
     }));
+    const manualSchedule = manualLines.map((line, index) => {
+      const installmentNumber = scheduledCount + index + 1;
+      return {
+        installment_number: installmentNumber,
+        due_date: line.due_date || startDateStr,
+        amount: line.amount,
+        category: line.category,
+        particulars: line.particulars,
+        status: 'pending' as const,
+        manualLineId: line.id,
+      };
+    });
+
+    return [...schedule, ...manualSchedule];
   });
 
   scheduleTotal = computed(() =>
-    this.installmentPreview().reduce((total, item) => total + Number(item.amount || 0), 0),
+    this.installmentPreview().filter((item) => item.category === 'rent')
+      .reduce((total, item) => total + Number(item.amount || 0), 0),
   );
 
   scheduleMatchesTotal = computed(
@@ -701,6 +743,44 @@ export class OwnerAgreementFormComponent implements OnInit {
     }));
   }
 
+  addPaymentLine(): void {
+    const count = Number(this.agreementForm.value.payment_count) || 0;
+    const category: InstallmentItem['category'] = count >= 36 ? 'security' : 'rent';
+    this.manualPaymentLines.update((lines) => [...lines, {
+      id: this.nextManualPaymentLineId++,
+      category,
+      particulars: '',
+      due_date: this.agreementForm.value.start_date || uaeDateInput(),
+      amount: 0.01,
+    }]);
+    if (category === 'rent') {
+      this.agreementForm.patchValue({ payment_count: count + 1 }, { emitEvent: false });
+    }
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
+  updateManualPaymentCategory(id: number, event: Event): void {
+    const category = (event.target as HTMLSelectElement).value as InstallmentItem['category'];
+    const current = this.manualPaymentLines().find((line) => line.id === id);
+    if (!current || current.category === category) return;
+
+    const paymentCount = Number(this.agreementForm.value.payment_count) || 0;
+    const nextCount = paymentCount + Number(category === 'rent') - Number(current.category === 'rent');
+    if (nextCount > 36) return;
+
+    this.updateManualPaymentLine(id, { category });
+    this.agreementForm.patchValue({ payment_count: nextCount }, { emitEvent: false });
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
+  updateManualPaymentLine(id: number, changes: Partial<ManualOwnerAgreementPaymentLine>): void {
+    this.manualPaymentLines.update((lines) => lines.map((line) =>
+      line.id === id ? { ...line, ...changes } : line,
+    ));
+  }
+
   private resetScheduleOverrides(): void {
     this.scheduleDetails.update((details) =>
       Object.fromEntries(
@@ -726,6 +806,10 @@ export class OwnerAgreementFormComponent implements OnInit {
   ngOnInit(): void {
     this.scheduleInputSignature = this.scheduleSignature();
     this.agreementForm.valueChanges.subscribe(() => {
+      const manualRentCount = this.manualPaymentLines().filter((line) => line.category === 'rent').length;
+      if ((Number(this.agreementForm.value.payment_count) || 0) < manualRentCount) {
+        this.agreementForm.patchValue({ payment_count: manualRentCount }, { emitEvent: false });
+      }
       const signature = this.scheduleSignature();
       if (signature !== this.scheduleInputSignature) this.resetScheduleOverrides();
       this.scheduleInputSignature = signature;
@@ -807,6 +891,15 @@ export class OwnerAgreementFormComponent implements OnInit {
     this.api.getAgreement(id).subscribe({
       next: (res) => {
         const agr = res.data;
+        const savedLines = (agr.installments || []).filter((line) => !line.is_extra);
+        const rentLines = savedLines.filter((line) => line.category === 'rent');
+        this.manualPaymentLines.set(savedLines.filter((line) => line.category !== 'rent').map((line) => ({
+          id: this.nextManualPaymentLineId++,
+          category: line.category as InstallmentItem['category'],
+          particulars: line.particulars || '',
+          due_date: line.due_date,
+          amount: Number(line.amount),
+        })));
         const propIds: number[] = [];
         if (agr.properties) {
           if (Array.isArray(agr.properties)) {
@@ -824,19 +917,18 @@ export class OwnerAgreementFormComponent implements OnInit {
           start_date: agr.start_date,
           end_date: agr.end_date,
           total_amount: Number(agr.total_amount),
-          payment_count: agr.payment_count || 1,
+          payment_count: rentLines.length || agr.payment_count || 1,
           payment_frequency: agr.payment_frequency || 'monthly',
           payment_mode: agr.payment_mode || 'bank_transfer',
           notes: agr.notes || '',
         });
         this.scheduleDetails.set(
           Object.fromEntries(
-            (agr.installments || [])
-              .filter((line) => !line.is_extra)
+            rentLines
               .map((line) => [
                 Number(line.installment_no),
                 {
-                  category: line.category,
+                  category: 'rent',
                   particulars: line.particulars,
                   due_date: line.due_date,
                   amount: Number(line.amount),

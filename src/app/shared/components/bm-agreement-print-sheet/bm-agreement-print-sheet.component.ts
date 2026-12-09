@@ -20,6 +20,7 @@ export interface PrintableParty {
 export type PrintableProperty = Partial<Property> & {
   property?: Partial<Property> | null;
   property_id?: number | null;
+  room_ids?: number[];
 };
 
 interface PrintableClause {
@@ -583,12 +584,14 @@ export class BmAgreementPrintSheetComponent {
   get printableRooms(): Array<{ room_number: string; property_label: string; details: string; utilities: string; paid_by: string }> {
     return this.properties.flatMap((property) => {
       const value = this.propertyValue(property);
+      const selectedRoomIds = new Set((property.room_ids || []).map(Number));
+      const rooms = (value.rooms || []).filter((room) => this.isOwnerAgreement || (room.id != null && selectedRoomIds.has(Number(room.id))));
       const propertyName = value.building_name || value.name || value.property_code || 'Property';
       const unitNumber = value.unit_number;
       const propertyLabel = unitNumber && !propertyName.endsWith(` - ${unitNumber}`)
         ? `${propertyName} - ${unitNumber}`
         : propertyName;
-      return (value.rooms || []).map((room) => ({
+      return rooms.map((room) => ({
         room_number: room.room_number,
         property_label: propertyLabel,
         details: room.details || '—',
@@ -600,7 +603,7 @@ export class BmAgreementPrintSheetComponent {
 
   get depositAmount(): string {
     const lines = [
-      ...(this.agreement?.installments || []).filter((line) => line.category === 'security'),
+      ...(this.agreement?.installments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
       ...(this.agreement?.additional_payments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
     ];
     const total = lines.reduce((sum, line) => sum + Number(line.amount || 0), 0);

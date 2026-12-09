@@ -20,6 +20,16 @@ import {
   ComboboxOption,
 } from '../../shared/components/bm-combobox/bm-combobox.component';
 
+interface ManualTenantAgreementPaymentLine {
+  id: number;
+  category: InstallmentItem['category'];
+  particulars: string;
+  due_date: string;
+  amount: number;
+}
+
+type TenantAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
+
 @Component({
   selector: 'bm-tenant-agreement-form',
   standalone: true,
@@ -485,7 +495,8 @@ import {
           <div
             class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
           >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-3">
               <div
                 class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
@@ -499,10 +510,22 @@ import {
                   Informative schedule breakdown generated based on commercial terms
                 </p>
               </div>
+              </div>
+              @if (installmentPreview().length > 0) {
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <div class="text-xs flex items-center gap-2">
+                    <span class="text-slate-500">Rent Total:</span>
+                    <span class="font-extrabold tabular-nums px-2.5 py-0.5 rounded text-[11px] border" [class.bg-emerald-50]="scheduleMatchesTotal()" [class.text-emerald-800]="scheduleMatchesTotal()" [class.border-emerald-200]="scheduleMatchesTotal()" [class.bg-rose-50]="!scheduleMatchesTotal()" [class.text-rose-800]="!scheduleMatchesTotal()" [class.border-rose-200]="!scheduleMatchesTotal()">
+                      AED {{ scheduleTotal() | number: '1.2-2' }} / {{ agreementForm.value.total_amount || 0 | number: '1.2-2' }}
+                    </span>
+                  </div>
+                  <button type="button" (click)="addPaymentLine()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 text-[11px] font-semibold transition">+ Add payment line</button>
+                </div>
+              }
             </div>
 
             @if (installmentPreview().length > 0) {
-              <div class="border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
+              <div class="border border-slate-200/80 rounded-xl overflow-x-auto shadow-2xs">
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr
@@ -513,22 +536,21 @@ import {
                       <th class="py-3 px-4">
                         Reference / Particulars <span class="text-rose-600">*</span>
                       </th>
-                      <th class="py-3 px-4 text-right">Rent Installment Amount</th>
+                      <th class="py-3 px-4 text-right">Amount (AED)</th>
+                      <th class="w-10"></th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 font-medium">
                     @for (item of installmentPreview(); track item.installment_number) {
                       <tr class="hover:bg-slate-50/50 transition-colors">
-                        <td class="py-3 px-4 font-bold text-slate-800">
-                          Payment {{ item.installment_number }}
-                        </td>
+                        <td class="py-3 px-4 font-bold text-slate-800">Payment {{ item.installment_number }}</td>
                         <td class="py-3 px-4">
                           <input
                             [value]="item.due_date"
-                            (input)="updateScheduleDate(item.installment_number, $event)"
+                            (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { due_date: $any($event.target).value }) : updateScheduleDate(item.installment_number, $event)"
                             type="date"
-                            [min]="agreementForm.value.start_date || null"
-                            [max]="agreementForm.value.end_date || null"
+                            [min]="item.category === 'rent' ? agreementForm.value.start_date || null : null"
+                            [max]="item.category === 'rent' ? agreementForm.value.end_date || null : null"
                             class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs tabular-nums"
                             required
                           />
@@ -538,18 +560,18 @@ import {
                             {{ scheduleReference(item) }}
                           </div>
                           <div class="flex gap-2">
-                            <select
-                              [value]="item.category"
-                              (change)="updateScheduleCategory(item.installment_number, $event)"
-                              class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                            >
-                              <option value="rent">Rent</option>
-                              <option value="security">Security</option>
-                              <option value="commission">Commission</option>
-                            </select>
+                            @if (item.manualLineId) {
+                              <select [value]="item.category" (change)="updateManualPaymentCategory(item.manualLineId, $event)" class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs">
+                                <option value="rent" [disabled]="item.category !== 'rent' && (agreementForm.value.payment_count || 0) >= 36">Rent</option>
+                                <option value="security">Security</option>
+                                <option value="commission">Commission</option>
+                              </select>
+                            } @else {
+                              <span class="inline-flex h-9 items-center rounded-lg bg-slate-50 px-2 text-[11px] font-bold text-slate-600">Rent</span>
+                            }
                             <input
                               [value]="item.particulars"
-                              (input)="updateScheduleParticulars(item.installment_number, $event)"
+                              (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { particulars: $any($event.target).value }) : updateScheduleParticulars(item.installment_number, $event)"
                               placeholder="Enter particulars"
                               required
                               class="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs"
@@ -565,7 +587,7 @@ import {
                             ></dirham-symbol>
                             <input
                               [value]="item.amount"
-                              (input)="updateScheduleAmount(item.installment_number, $event)"
+                              (input)="item.manualLineId ? updateManualPaymentLine(item.manualLineId, { amount: +$any($event.target).value || 0 }) : updateScheduleAmount(item.installment_number, $event)"
                               type="number"
                               min="0.01"
                               step="0.01"
@@ -573,6 +595,13 @@ import {
                               required
                             />
                           </div>
+                        </td>
+                        <td class="py-2 px-2 text-center">
+                          @if (item.manualLineId) {
+                            <button type="button" (click)="removeManualPaymentLine(item.manualLineId)" aria-label="Remove payment line" title="Remove payment line" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500">
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12m-10 0V5h8v2m-7 0 1 13h4l1-13M10 11v5m4-5v5" /></svg>
+                            </button>
+                          }
                         </td>
                       </tr>
                     }
@@ -724,6 +753,8 @@ export class TenantAgreementFormComponent implements OnInit {
   isSubmitting = signal(false);
   error = signal<string | null>(null);
   serverError = signal<string | null>(null);
+  manualPaymentLines = signal<ManualTenantAgreementPaymentLine[]>([]);
+  private nextManualPaymentLineId = 1;
   private availabilityRequest = 0;
   scheduleDetails = signal<
     Record<
@@ -754,7 +785,7 @@ export class TenantAgreementFormComponent implements OnInit {
     notes: [''],
   });
 
-  installmentPreview = computed<InstallmentItem[]>(() => {
+  installmentPreview = computed<TenantAgreementScheduleLine[]>(() => {
     this.formVersion();
     const total = Number(this.agreementForm.value.total_amount) || 0;
     const count = Number(this.agreementForm.value.payment_count) || 1;
@@ -764,27 +795,39 @@ export class TenantAgreementFormComponent implements OnInit {
 
     if (total <= 0 || count <= 0) return [];
 
-    const generated = generateInstallmentSchedule({
+    const manualLines = this.manualPaymentLines();
+    const manualRentCount = manualLines.filter((line) => line.category === 'rent').length;
+    const scheduledCount = Math.max(0, count - manualRentCount);
+    const generated = scheduledCount > 0 ? generateInstallmentSchedule({
       totalAmount: total,
       startDate: startDateStr,
       endDate: endDateStr,
-      paymentCount: count,
+      paymentCount: scheduledCount,
       paymentFrequency: frequency,
       paymentMode: this.agreementForm.value.payment_mode || 'cheque',
-    });
-
-    return generated.map((line) => ({
+    }) : [];
+    const scheduledLines = generated.map((line) => ({
       installment_number: line.installment_no,
       due_date: this.scheduleDetails()[line.installment_no]?.due_date || line.due_date,
       amount: this.scheduleDetails()[line.installment_no]?.amount ?? line.amount,
-      category: this.scheduleDetails()[line.installment_no]?.category || 'rent',
+      category: 'rent' as const,
       particulars: this.scheduleDetails()[line.installment_no]?.particulars || '',
       status: 'pending',
     }));
+    const manualSchedule = manualLines.map((line, index) => ({
+      installment_number: scheduledCount + index + 1,
+      due_date: line.due_date || startDateStr,
+      amount: line.amount,
+      category: line.category,
+      particulars: line.particulars,
+      status: 'pending',
+      manualLineId: line.id,
+    }));
+    return [...scheduledLines, ...manualSchedule];
   });
 
   scheduleTotal = computed(() =>
-    this.installmentPreview().reduce((total, item) => total + Number(item.amount || 0), 0),
+    this.installmentPreview().filter((item) => item.category === 'rent').reduce((total, item) => total + Number(item.amount || 0), 0),
   );
 
   scheduleMatchesTotal = computed(
@@ -843,6 +886,41 @@ export class TenantAgreementFormComponent implements OnInit {
     }));
   }
 
+  addPaymentLine(): void {
+    const count = Number(this.agreementForm.value.payment_count) || 0;
+    const category: InstallmentItem['category'] = count >= 36 ? 'security' : 'rent';
+    this.manualPaymentLines.update((lines) => [...lines, { id: this.nextManualPaymentLineId++, category, particulars: '', due_date: this.agreementForm.value.start_date || uaeDateInput(), amount: 0.01 }]);
+    if (category === 'rent') this.agreementForm.patchValue({ payment_count: count + 1 }, { emitEvent: false });
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
+  updateManualPaymentCategory(id: number, event: Event): void {
+    const category = (event.target as HTMLSelectElement).value as InstallmentItem['category'];
+    const current = this.manualPaymentLines().find((line) => line.id === id);
+    if (!current || current.category === category) return;
+    const count = Number(this.agreementForm.value.payment_count) || 0;
+    const nextCount = count + Number(category === 'rent') - Number(current.category === 'rent');
+    if (nextCount > 36) return;
+    this.updateManualPaymentLine(id, { category });
+    this.agreementForm.patchValue({ payment_count: nextCount }, { emitEvent: false });
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
+  updateManualPaymentLine(id: number, changes: Partial<ManualTenantAgreementPaymentLine>): void {
+    this.manualPaymentLines.update((lines) => lines.map((line) => line.id === id ? { ...line, ...changes } : line));
+  }
+
+  removeManualPaymentLine(id: number): void {
+    const line = this.manualPaymentLines().find((item) => item.id === id);
+    if (!line) return;
+    this.manualPaymentLines.update((lines) => lines.filter((item) => item.id !== id));
+    if (line.category === 'rent') this.agreementForm.patchValue({ payment_count: Math.max(1, (Number(this.agreementForm.value.payment_count) || 1) - 1) }, { emitEvent: false });
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+  }
+
   private resetScheduleOverrides(): void {
     this.scheduleDetails.update((details) =>
       Object.fromEntries(
@@ -868,6 +946,8 @@ export class TenantAgreementFormComponent implements OnInit {
   ngOnInit(): void {
     this.scheduleInputSignature = this.scheduleSignature();
     this.agreementForm.valueChanges.subscribe(() => {
+      const manualRentCount = this.manualPaymentLines().filter((line) => line.category === 'rent').length;
+      if ((Number(this.agreementForm.value.payment_count) || 0) < manualRentCount) this.agreementForm.patchValue({ payment_count: manualRentCount }, { emitEvent: false });
       const signature = this.scheduleSignature();
       if (signature !== this.scheduleInputSignature) this.resetScheduleOverrides();
       this.scheduleInputSignature = signature;
@@ -1037,6 +1117,15 @@ export class TenantAgreementFormComponent implements OnInit {
     this.api.getAgreement(id).subscribe({
       next: (res) => {
         const agr = res.data;
+        const savedLines = (agr.installments || []).filter((line) => !line.is_extra);
+        const rentLines = savedLines.filter((line) => line.category === 'rent');
+        this.manualPaymentLines.set(savedLines.filter((line) => line.category !== 'rent').map((line) => ({
+          id: this.nextManualPaymentLineId++,
+          category: line.category,
+          particulars: line.particulars || '',
+          due_date: line.due_date,
+          amount: Number(line.amount),
+        })));
         this.agreementForm.patchValue({
           agreement_no: agr.agreement_no,
           file_no: agr.file_no || '',
@@ -1048,7 +1137,7 @@ export class TenantAgreementFormComponent implements OnInit {
           start_date: agr.start_date,
           end_date: agr.end_date,
           total_amount: Number(agr.total_amount),
-          payment_count: agr.payment_count || 1,
+          payment_count: rentLines.length || agr.payment_count || 1,
           payment_frequency: agr.payment_frequency || 'monthly',
           payment_mode: agr.payment_mode || 'cheque',
           notes: agr.notes || '',
@@ -1056,8 +1145,7 @@ export class TenantAgreementFormComponent implements OnInit {
         this.selectedRoomIds.set(Object.fromEntries((agr.properties || []).map((item) => [item.property_id, item.room_ids || []])));
         this.scheduleDetails.set(
           Object.fromEntries(
-            (agr.installments || [])
-              .filter((line) => !line.is_extra)
+            rentLines
               .map((line) => [
                 Number(line.installment_no),
                 {
@@ -1152,6 +1240,10 @@ export class TenantAgreementFormComponent implements OnInit {
       this.serverError.set(
         'Particulars are required for every installment in the schedule preview.',
       );
+      return;
+    }
+    if (this.installmentPreview().some((item) => !item.due_date || Number(item.amount) <= 0)) {
+      this.serverError.set('Every payment line needs a due date and an amount above zero.');
       return;
     }
     if (!this.scheduleMatchesTotal()) {

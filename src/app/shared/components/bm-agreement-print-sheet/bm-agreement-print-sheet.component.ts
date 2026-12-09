@@ -243,8 +243,8 @@ const AGREEMENT_PRINT_STYLES = `
           <thead>
             <tr>
               <th>Category</th>
-              <th>Unit</th>
-              <th>UNIT NO:</th>
+              <th>Unit No:</th>
+              <th>Number of Units</th>
               <th>PLOT NO:</th>
               <th>{{ isOwnerAgreement ? 'File no' : 'FILE NO' }}</th>
               <th>Usage</th>
@@ -257,8 +257,8 @@ const AGREEMENT_PRINT_STYLES = `
               <td class="capitalize-text">
                 {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
               </td>
-              <td>{{ propertyUnitsInside(property) }}</td>
               <td>{{ getPropertyField(property, 'unit_number') }}</td>
+              <td>{{ propertyUnitsCount(property) }}</td>
               <td>{{ getPropertyField(property, 'plot_number') }}</td>
               <td>{{ display(agreement.file_no) }}</td>
               <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
@@ -591,11 +591,9 @@ export class BmAgreementPrintSheetComponent {
     const agreementNotes = [this.agreement?.notes].filter(Boolean);
     return Array.from(new Set([...propertyNotes, ...agreementNotes])).join(' · ');
   }
-  propertyUnitsInside(property: PrintableProperty): string {
-    const name = this.getPropertyField(property, 'name');
-    const building = this.getPropertyField(property, 'building_name');
-    const code = this.getPropertyField(property, 'property_code');
-    return building !== '—' ? building : name !== '—' ? name : code;
+  propertyUnitsCount(property: PrintableProperty): string {
+    const value = this.propertyValue(property);
+    return String(value.rooms_count ?? value.rooms?.length ?? '—');
   }
 
   propertyFileAndCode(property: PrintableProperty): string {

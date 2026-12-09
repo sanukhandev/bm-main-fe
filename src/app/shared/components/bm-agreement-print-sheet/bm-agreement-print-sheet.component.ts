@@ -175,11 +175,11 @@ const AGREEMENT_PRINT_STYLES = `
             <tbody>
               <tr>
                 <td>
-                  <strong>{{ business.name }}</strong>
+                  <strong>{{ branchBusinessName() }}</strong>
                 </td>
-                <td>{{ partyAddress(firstParty, true) }}</td>
-                <td>{{ partyIdentity(firstParty, true) }}</td>
-                <td>{{ partyContact(firstParty, true) }}</td>
+                <td>{{ branchBusinessAddress() }}</td>
+                <td>{{ branchBusinessLicense() }}</td>
+                <td>{{ branchBusinessContact() }}</td>
               </tr>
             </tbody>
           </table>

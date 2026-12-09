@@ -5,6 +5,15 @@ export type PropertyType =
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'others';
+export type PropertyOccupancyStatus = 'vacant' | 'partially_occupied' | 'occupied';
+export interface ActivePropertyTenantAgreement {
+  id: number;
+  agreement_no: string;
+  tenant_name: string;
+  start_date: string;
+  end_date: string;
+  room_count: number;
+}
 export interface PropertyRoom {
   id?: number;
   room_number: string;
@@ -35,6 +44,9 @@ export interface Property {
   rooms?: PropertyRoom[];
   rooms_count?: number;
   available_room_ids?: number[];
+  occupancy_status?: PropertyOccupancyStatus;
+  occupied_rooms_count?: number;
+  active_tenant_agreements?: ActivePropertyTenantAgreement[];
   status: PropertyStatus;
   notes?: string | null;
   created_at?: string;

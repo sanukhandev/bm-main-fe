@@ -11,9 +11,28 @@ import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
+import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Property } from '../../shared/models/property.models';
+import { Customer } from '../../shared/models/customer.models';
 import { PaginationMeta } from '../../core/api/api.models';
+
+type PropertyListDetailFilters = {
+  usage: string;
+  owner_customer_id: string;
+  city: string;
+  state_or_emirate: string;
+  country_code: string;
+  utilities_paid_by: string;
+  occupancy_status: string;
+  area_min: string;
+  area_max: string;
+};
+
+const emptyDetailFilters = (): PropertyListDetailFilters => ({
+  usage: '', owner_customer_id: '', city: '', state_or_emirate: '', country_code: '',
+  utilities_paid_by: '', occupancy_status: '', area_min: '', area_max: '',
+});
 
 @Component({
   selector: 'bm-properties-list',
@@ -38,7 +57,7 @@ import { PaginationMeta } from '../../core/api/api.models';
     <!-- Top Bento KPI Summary Strip -->
     <div class="rounded-2xl border border-slate-200/90 bg-white p-5 mb-6 shadow-xs">
       <div
-        class="grid grid-cols-2 md:grid-cols-4 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100"
+        class="grid grid-cols-2 md:grid-cols-5 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100"
       >
         <div class="space-y-1">
           <div
@@ -116,6 +135,13 @@ import { PaginationMeta } from '../../core/api/api.models';
         </div>
 
         <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <span>Vacant Units</span>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-700 tabular-nums">{{ vacantCount() }}</div>
+        </div>
+
+        <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
           <div
             class="flex items-center gap-1.5 text-xs font-semibold text-amber-700 uppercase tracking-wider"
           >
@@ -143,9 +169,7 @@ import { PaginationMeta } from '../../core/api/api.models';
     </div>
 
     <!-- Bento Toolbar Filters -->
-    <div
-      class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs"
-    >
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-3 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
       <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
         <bm-search-input
           [value]="searchQuery()"
@@ -180,6 +204,11 @@ import { PaginationMeta } from '../../core/api/api.models';
           <option value="inactive">Inactive</option>
           <option value="archived">Archived</option>
         </select>
+
+        <button type="button" (click)="filtersExpanded.update((value) => !value)" [attr.aria-expanded]="filtersExpanded()" class="bm-btn bm-btn-secondary text-xs whitespace-nowrap">
+          {{ filtersExpanded() ? 'Hide filters' : 'More filters' }}
+          <span class="ml-1 text-slate-500">{{ activeDetailFilterCount() || '' }}</span>
+        </button>
       </div>
 
       @if (hasActiveFilters()) {
@@ -192,6 +221,49 @@ import { PaginationMeta } from '../../core/api/api.models';
         </button>
       }
     </div>
+
+    @if (filtersExpanded()) {
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-6 shadow-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <label class="text-[11px] font-semibold text-slate-600">Usage
+            <select [value]="detailFilters().usage" (change)="onDetailFilterChange('usage', $event)" class="bm-input mt-1 text-xs">
+              <option value="">All usages</option><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="others">Others</option>
+            </select>
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">Owner
+            <select [value]="detailFilters().owner_customer_id" (change)="onDetailFilterChange('owner_customer_id', $event)" class="bm-input mt-1 text-xs">
+              <option value="">All owners</option>
+              @for (owner of owners(); track owner.id) { <option [value]="owner.id">{{ owner.display_name }}</option> }
+            </select>
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">City
+            <input [value]="detailFilters().city" (change)="onDetailFilterChange('city', $event)" class="bm-input mt-1 text-xs" placeholder="Filter by city" />
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">Emirate / State
+            <input [value]="detailFilters().state_or_emirate" (change)="onDetailFilterChange('state_or_emirate', $event)" class="bm-input mt-1 text-xs" placeholder="Filter by emirate" />
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">Country code
+            <input [value]="detailFilters().country_code" (change)="onDetailFilterChange('country_code', $event)" maxlength="2" class="bm-input mt-1 text-xs uppercase" placeholder="e.g. AE" />
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">Utilities paid by
+            <select [value]="detailFilters().utilities_paid_by" (change)="onDetailFilterChange('utilities_paid_by', $event)" class="bm-input mt-1 text-xs">
+              <option value="">Any payer</option><option value="owner">Owner</option><option value="tenant">Tenant</option>
+            </select>
+          </label>
+          <label class="text-[11px] font-semibold text-slate-600">Occupancy
+            <select [value]="detailFilters().occupancy_status" (change)="onDetailFilterChange('occupancy_status', $event)" class="bm-input mt-1 text-xs">
+              <option value="">Any occupancy</option><option value="vacant">Vacant</option><option value="partially_occupied">Partially occupied</option><option value="occupied">Occupied</option>
+            </select>
+          </label>
+          <div class="text-[11px] font-semibold text-slate-600">Area (sq ft)
+            <div class="mt-1 flex gap-2">
+              <input type="number" min="0" [value]="detailFilters().area_min" (change)="onDetailFilterChange('area_min', $event)" class="bm-input text-xs" placeholder="Min" aria-label="Minimum area" />
+              <input type="number" min="0" [value]="detailFilters().area_max" (change)="onDetailFilterChange('area_max', $event)" class="bm-input text-xs" placeholder="Max" aria-label="Maximum area" />
+            </div>
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Data Table Container -->
     @if (isLoading()) {
@@ -220,6 +292,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                 <th class="py-3.5 px-4">Location</th>
                 <th class="py-3.5 px-4">Area (sq ft)</th>
                 <th class="py-3.5 px-4">Rooms</th>
+                <th class="py-3.5 px-4">Occupancy / Current Agreements</th>
                 <th class="py-3.5 px-4">Status</th>
                 <th class="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -259,6 +332,18 @@ import { PaginationMeta } from '../../core/api/api.models';
                     {{ prop.area ? prop.area : '—' }}
                   </td>
                   <td class="py-3.5 px-4 tabular-nums text-[#1B1E1C] font-medium">{{ prop.rooms_count ?? 0 }}</td>
+                  <td class="py-3.5 px-4 min-w-[220px]">
+                    <span class="inline-flex rounded-full px-2 py-1 text-[10px] font-bold" [class.bg-slate-100]="prop.occupancy_status === 'vacant'" [class.text-slate-700]="prop.occupancy_status === 'vacant'" [class.bg-amber-50]="prop.occupancy_status === 'partially_occupied'" [class.text-amber-800]="prop.occupancy_status === 'partially_occupied'" [class.bg-emerald-50]="prop.occupancy_status === 'occupied'" [class.text-emerald-800]="prop.occupancy_status === 'occupied'">{{ occupancyLabel(prop.occupancy_status) }}</span>
+                    @if ((prop.rooms_count || 0) > 0) {
+                      <div class="text-[10px] text-slate-500 mt-1">{{ prop.occupied_rooms_count || 0 }} / {{ prop.rooms_count }} rooms leased</div>
+                    }
+                    @for (agreement of (prop.active_tenant_agreements || []); track agreement.id) {
+                      <div class="mt-1 text-[10px] leading-4">
+                        <a [routerLink]="['/app/tenant-agreements', agreement.id]" class="font-semibold text-emerald-800 hover:underline">{{ agreement.agreement_no }}</a>
+                        <span class="text-slate-600"> · {{ agreement.tenant_name }} · {{ agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit' }}</span>
+                      </div>
+                    }
+                  </td>
                   <td class="py-3.5 px-4">
                     <bm-status-badge [status]="prop.status"></bm-status-badge>
                   </td>
@@ -363,6 +448,7 @@ import { PaginationMeta } from '../../core/api/api.models';
 })
 export class PropertiesListComponent implements OnInit, OnDestroy {
   private api = inject(PropertiesApiService);
+  private customersApi = inject(CustomersApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private branchContext = inject(BranchContextService);
@@ -375,6 +461,9 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
   searchQuery = signal('');
   selectedType = signal('');
   selectedStatus = signal('');
+  detailFilters = signal<PropertyListDetailFilters>(emptyDetailFilters());
+  filtersExpanded = signal(false);
+  owners = signal<Customer[]>([]);
   currentPage = signal(1);
 
   archiveDialogOpen = signal(false);
@@ -385,13 +474,10 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
     () => this.properties().filter((p) => (p.status || 'active').toLowerCase() === 'active').length,
   );
   readonly occupiedCount = computed(
-    () =>
-      this.properties().filter(
-        (p) =>
-          (p.status || '').toLowerCase() === 'occupied' ||
-          (p.status || '').toLowerCase() === 'rented',
-      ).length,
+    () => this.properties().filter((property) => property.occupancy_status === 'occupied' || property.occupancy_status === 'partially_occupied').length,
   );
+  readonly vacantCount = computed(() => this.properties().filter((property) => property.occupancy_status === 'vacant').length);
+  readonly activeDetailFilterCount = computed(() => Object.values(this.detailFilters()).filter(Boolean).length);
   readonly totalArea = computed(() =>
     this.properties().reduce((acc, p) => acc + (Number(p.area) || 0), 0),
   );
@@ -403,9 +489,12 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
       this.searchQuery.set(queryParams['search'] || '');
       this.selectedType.set(queryParams['property_type'] || '');
       this.selectedStatus.set(queryParams['status'] || '');
+      this.detailFilters.set(Object.fromEntries(Object.keys(emptyDetailFilters()).map((key) => [key, queryParams[key] || ''])) as PropertyListDetailFilters);
       this.currentPage.set(Number(queryParams['page']) || 1);
       this.loadProperties();
     });
+
+    this.customersApi.getCustomers({ per_page: 100, role: 'owner' }).subscribe({ next: (response) => this.owners.set(response.data) });
 
     this.branchSub = this.branchContext.branchChanged$.subscribe(() => {
       this.loadProperties();
@@ -425,6 +514,7 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
         search: this.searchQuery(),
         property_type: this.selectedType(),
         status: this.selectedStatus(),
+        ...this.detailFilters(),
       })
       .subscribe({
         next: (res) => {
@@ -446,6 +536,7 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
         search: this.searchQuery() || null,
         property_type: this.selectedType() || null,
         status: this.selectedStatus() || null,
+        ...Object.fromEntries(Object.entries(this.detailFilters()).map(([key, value]) => [key, value || null])),
         page: this.currentPage() > 1 ? this.currentPage() : null,
       },
       queryParamsHandling: 'merge',
@@ -472,6 +563,13 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
     this.updateQueryParams();
   }
 
+  onDetailFilterChange(key: keyof PropertyListDetailFilters, event: Event): void {
+    const value = (event.target as HTMLInputElement | HTMLSelectElement).value;
+    this.detailFilters.update((filters) => ({ ...filters, [key]: key === 'country_code' ? value.toUpperCase() : value }));
+    this.currentPage.set(1);
+    this.updateQueryParams();
+  }
+
   onPageChange(page: number): void {
     this.currentPage.set(page);
     this.updateQueryParams();
@@ -481,12 +579,17 @@ export class PropertiesListComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
     this.selectedType.set('');
     this.selectedStatus.set('');
+    this.detailFilters.set(emptyDetailFilters());
     this.currentPage.set(1);
     this.updateQueryParams();
   }
 
   hasActiveFilters(): boolean {
-    return !!(this.searchQuery() || this.selectedType() || this.selectedStatus());
+    return !!(this.searchQuery() || this.selectedType() || this.selectedStatus() || this.activeDetailFilterCount());
+  }
+
+  occupancyLabel(status?: string): string {
+    return status === 'partially_occupied' ? 'Partially Occupied' : status ? status.charAt(0).toUpperCase() + status.slice(1) : '—';
   }
 
   formatType(typeStr: string): string {

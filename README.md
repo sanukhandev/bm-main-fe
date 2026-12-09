@@ -1,59 +1,41 @@
-# BmFrontend
+# Baithul Madeena Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.24.
+Angular 21 single-page application for the Baithul Madeena ERP. The app uses standalone components, lazy-loaded feature routes, and the Angular CLI dev server.
+
+## First-time setup
+
+Use Node.js 22 (the CI version), then install the locked dependencies:
+
+```bash
+npm ci
+```
 
 ## Development server
 
-To start a local development server, run:
+Start the Laravel backend at `http://127.0.0.1:8001` (see [backend setup](../backend/README.md)), then run:
 
 ```bash
-ng serve
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200`. The Angular dev-server configuration loads `proxy.conf.json`, which forwards `/api` and `/sanctum` requests to the backend on port `8001`. If the backend uses another port, update that proxy target.
 
-## Code scaffolding
+## Implemented feature areas
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- Login, guarded application shell, branch-aware navigation, and permission-gated routes.
+- Dashboard, customer and property directories/profiles, and owner/tenant agreement workflows.
+- Account transactions and petty cash, quotations and invoices, reports, and intelligent reports.
+- Maintenance work orders, vendors, and inventory.
+- Branch, user, and role administration; audit log; help, FAQ, and legal pages.
+- Zaakiy chat with persistent threads, rich response cards, feedback, disambiguation, and editable action-confirmation cards.
+
+## Build and unit tests
 
 ```bash
-ng generate component component-name
+npm run build
+npm test
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The production build writes output under `dist/`; the build script also writes runtime configuration. Unit tests run with Vitest via Angular CLI. There is no end-to-end test command configured in this package.
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+See [project status](../docs/project-status.md) for the feature and verification snapshot.

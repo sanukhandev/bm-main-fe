@@ -849,7 +849,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                     <td class="py-3.5 px-4 font-semibold text-slate-700 tabular-nums">
                       <span class="block">#{{ item.installment_no }}</span
                       ><span class="text-[10px] font-normal text-slate-400">{{
-                        item.is_extra ? 'Additional' : 'Rent'
+                        installmentCategoryLabel(item)
                       }}</span>
                     </td>
                     <td
@@ -1013,6 +1013,9 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                   </span>
                 </div>
                 <div class="text-slate-600">
+                  <span class="inline-flex rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 capitalize">
+                    {{ installmentCategoryLabel(item) }}
+                  </span>
                   <div class="font-medium text-slate-900 mb-2">
                     {{
                       item.transaction_reference ||
@@ -2278,6 +2281,11 @@ export class OwnerAgreementDetailComponent implements OnInit {
       default:
         return 'bg-slate-100 text-slate-700';
     }
+  }
+
+  installmentCategoryLabel(item: AgreementInstallment): string {
+    const category = (item.category || 'rent').replace(/^./, (letter) => letter.toUpperCase());
+    return item.is_extra ? `Additional · ${category}` : category;
   }
 
   getPaidTotal(installments?: AgreementInstallment[]): number {

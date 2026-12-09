@@ -203,11 +203,11 @@ const AGREEMENT_PRINT_STYLES = `
           <tbody>
             <tr>
               <td>
-                <strong>{{ business.name }}</strong>
+                <strong>{{ branchBusinessName() }}</strong>
               </td>
-              <td>{{ partyAddress(secondParty, true) }}</td>
-              <td>{{ partyIdentity(secondParty, true) }}</td>
-              <td>{{ partyContact(secondParty, true) }}</td>
+              <td>{{ branchBusinessAddress() }}</td>
+              <td>{{ branchBusinessLicense() }}</td>
+              <td>{{ branchBusinessContact() }}</td>
             </tr>
           </tbody>
         </table>
@@ -642,6 +642,28 @@ export class BmAgreementPrintSheetComponent {
 
   partyCustomer(party: PrintableParty | null): Customer | null {
     return party?.customer || null;
+  }
+
+  branchBusinessName(): string {
+    return this.branch?.legal_name?.trim() || this.business.name;
+  }
+
+  branchBusinessAddress(): string {
+    const address = [
+      this.branch?.address_line_1,
+      this.branch?.address_line_2,
+      this.branch?.city,
+      this.branch?.state_or_emirate,
+    ].filter(Boolean).join(', ');
+    return address || this.business.address;
+  }
+
+  branchBusinessLicense(): string {
+    return this.branch?.license_id?.trim() || this.business.licenseId;
+  }
+
+  branchBusinessContact(): string {
+    return this.branch?.phone?.trim() || this.business.contact;
   }
 
   ownerLeaserName(): string {

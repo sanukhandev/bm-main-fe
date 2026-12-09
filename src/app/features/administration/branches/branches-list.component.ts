@@ -10,6 +10,7 @@ import { BmSearchInputComponent } from '../../../shared/components/bm-search-inp
 import { BmPaginationComponent } from '../../../shared/components/bm-pagination/bm-pagination.component';
 import { AdministrationApiService } from '../../../core/api/administration-api.service';
 import { Branch } from '../../../core/branch-context/branch.models';
+import { BranchContextService } from '../../../core/branch-context/branch-context.service';
 import { PaginationMeta } from '../../../core/api/api.models';
 
 @Component({
@@ -231,6 +232,13 @@ import { PaginationMeta } from '../../../core/api/api.models';
                     <td class="py-3.5 px-4 text-right">
                       <button
                         type="button"
+                        class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-2xs cursor-pointer mr-2"
+                        (click)="openView(b)"
+                      >
+                        View
+                      </button>
+                      <button
+                        type="button"
                         class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition shadow-2xs cursor-pointer"
                         (click)="openEdit(b)"
                       >
@@ -326,6 +334,17 @@ import { PaginationMeta } from '../../../core/api/api.models';
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Agreement Tenant / Legal Name</label>
+                  <input class="bm-input" name="legal_name" [(ngModel)]="form.legal_name" placeholder="BAITHUL MADEENA REAL ESTATE" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Business License / ID</label>
+                  <input class="bm-input" name="license_id" [(ngModel)]="form.license_id" placeholder="1014157" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
                   <label
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
                     >Phone Number</label
@@ -388,6 +407,17 @@ import { PaginationMeta } from '../../../core/api/api.models';
                 />
               </div>
 
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Address Line 2</label>
+                  <input class="bm-input" name="address_line_2" [(ngModel)]="form.address_line_2" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">City</label>
+                  <input class="bm-input" name="city" [(ngModel)]="form.city" />
+                </div>
+              </div>
+
               @if (editingBranch()) {
                 <div>
                   <label
@@ -413,11 +443,37 @@ import { PaginationMeta } from '../../../core/api/api.models';
           </div>
         </div>
       }
+
+      @if (viewingBranch(); as branch) {
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4" (click)="closeView()">
+          <section class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl p-6 sm:p-8" (click)="$event.stopPropagation()">
+            <div class="flex items-start justify-between pb-4 mb-5 border-b border-slate-100">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900">Branch Details</h2>
+                <p class="text-xs text-slate-500 mt-1">{{ branch.name }} · {{ branch.code }}</p>
+              </div>
+              <button type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-lg" aria-label="Close branch details" (click)="closeView()">×</button>
+            </div>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div><dt class="text-xs font-semibold uppercase text-slate-500">Agreement Tenant / Legal Name</dt><dd class="mt-1 text-slate-900">{{ branch.legal_name || '—' }}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-500">Business License / ID</dt><dd class="mt-1 text-slate-900">{{ branch.license_id || '—' }}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-500">Address</dt><dd class="mt-1 text-slate-900">{{ branchAddress(branch) }}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-500">Contact</dt><dd class="mt-1 text-slate-900">{{ branch.phone || '—' }}</dd></div>
+              <div><dt class="text-xs font-semibold uppercase text-slate-500">Email</dt><dd class="mt-1 text-slate-900">{{ branch.email || '—' }}</dd></div>
+            </dl>
+            <div class="flex justify-end gap-3 pt-5 mt-5 border-t border-slate-100">
+              <button type="button" class="bm-btn bm-btn-secondary text-xs" (click)="closeView()">Close</button>
+              <button type="button" class="bm-btn bm-btn-primary text-xs" (click)="openEdit(branch)">Edit Branch</button>
+            </div>
+          </section>
+        </div>
+      }
     </div>
   `,
 })
 export class BranchesListComponent implements OnInit {
   private api = inject(AdministrationApiService);
+  private branchContext = inject(BranchContextService);
   emirates = [
     'Abu Dhabi',
     'Ajman',
@@ -437,6 +493,7 @@ export class BranchesListComponent implements OnInit {
   error = signal<string | null>(null);
   formOpen = signal(false);
   editingBranch = signal<Branch | null>(null);
+  viewingBranch = signal<Branch | null>(null);
   saving = signal(false);
   formError = signal<string | null>(null);
   form: Partial<Branch> = this.emptyForm();
@@ -516,10 +573,25 @@ export class BranchesListComponent implements OnInit {
   }
 
   openEdit(branch: Branch): void {
+    this.viewingBranch.set(null);
     this.editingBranch.set(branch);
     this.form = { ...branch };
     this.formError.set(null);
     this.formOpen.set(true);
+  }
+
+  openView(branch: Branch): void {
+    this.viewingBranch.set(branch);
+  }
+
+  closeView(): void {
+    this.viewingBranch.set(null);
+  }
+
+  branchAddress(branch: Branch): string {
+    return [branch.address_line_1, branch.address_line_2, branch.city, branch.state_or_emirate]
+      .filter(Boolean)
+      .join(', ') || '—';
   }
 
   closeForm(): void {
@@ -533,7 +605,8 @@ export class BranchesListComponent implements OnInit {
       ? this.api.updateBranch(this.editingBranch()!.id, this.form)
       : this.api.createBranch(this.form);
     request.subscribe({
-      next: () => {
+      next: (res) => {
+        this.branchContext.updateBranch(res.data);
         this.saving.set(false);
         this.formOpen.set(false);
         this.loadBranches(true);
@@ -554,7 +627,11 @@ export class BranchesListComponent implements OnInit {
       status: 'active',
       phone: '',
       email: '',
+      legal_name: '',
+      license_id: '',
       address_line_1: '',
+      address_line_2: '',
+      city: '',
     };
   }
 

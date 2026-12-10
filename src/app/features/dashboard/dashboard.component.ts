@@ -14,6 +14,7 @@ import { EMPTY, Subject, catchError, switchMap, tap } from 'rxjs';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { DashboardApiService, DashboardMetrics } from '../../core/api/dashboard-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -33,6 +34,7 @@ import { DashboardBentoGridComponent } from './components/dashboard-bento-grid.c
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
     BmStatusBadgeComponent,
     DashboardFinancialHeroComponent,
     DashboardBentoGridComponent,
@@ -203,51 +205,89 @@ import { DashboardBentoGridComponent } from './components/dashboard-bento-grid.c
                 </button>
               </div>
             } @else if (accountsSnapshot()?.recent_transactions?.length) {
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead>
-                    <tr
-                      class="border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-600"
-                    >
-                      <th scope="col" class="pb-2.5 font-semibold">Doc #</th>
-                      <th scope="col" class="pb-2.5 font-semibold">Date</th>
-                      <th scope="col" class="pb-2.5 font-semibold">Party</th>
-                      <th scope="col" class="pb-2.5 font-semibold">Mode</th>
-                      <th scope="col" class="pb-2.5 font-semibold">Direction</th>
-                      <th scope="col" class="pb-2.5 font-semibold text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-200/80">
-                    @for (tx of accountsSnapshot()!.recent_transactions.slice(0, 5); track tx.id) {
-                      <tr class="hover:bg-slate-100/60 transition">
-                        <td class="py-3 font-semibold text-[#0F172A] font-mono">
-                          {{ tx.document_no }}
-                        </td>
-                        <td class="py-3 text-slate-600">{{ formatDate(tx.transaction_date) }}</td>
-                        <td class="py-3 font-medium text-[#0F172A] max-w-[150px] truncate">
-                          {{ tx.party || tx.particulars || '—' }}
-                        </td>
-                        <td class="py-3 capitalize text-slate-600">
-                          {{ tx.payment_mode.replace('_', ' ') }}
-                        </td>
-                        <td class="py-3">
-                          <bm-status-badge [status]="tx.direction" />
-                        </td>
-                        <td
-                          class="py-3 text-right font-bold tabular-nums"
-                          [class.text-[#047857]]="tx.direction === 'inward'"
-                          [class.text-[#DC2626]]="tx.direction === 'outward'"
+              <div class="space-y-2.5">
+                @for (tx of accountsSnapshot()!.recent_transactions.slice(0, 5); track tx.id) {
+                  <bm-record-card
+                    [compact]="true"
+                    [accent]="tx.direction === 'inward' ? 'emerald' : 'rose'"
+                  >
+                    <div card-header class="flex flex-wrap items-center gap-2 min-w-0">
+                      <span
+                        class="px-2 py-0.5 rounded-md bg-slate-100 text-[#0F172A] border border-slate-200/80 font-mono text-[11px] font-bold tabular-nums"
+                      >
+                        {{ tx.document_no }}
+                      </span>
+                      <span class="text-xs font-bold text-[#0F172A] truncate">
+                        {{ tx.party || 'Miscellaneous' }}
+                      </span>
+                      <bm-status-badge [status]="tx.direction" />
+                      @if (tx.status) {
+                        <bm-status-badge [status]="tx.status" />
+                      }
+                    </div>
+
+                    <div card-actions class="flex items-center gap-3">
+                      <span
+                        class="text-sm font-extrabold tabular-nums"
+                        [class.text-[#047857]]="tx.direction === 'inward'"
+                        [class.text-[#DC2626]]="tx.direction === 'outward'"
+                      >
+                        <bm-money
+                          [amount]="tx.amount"
+                          [sign]="tx.direction === 'inward' ? 'plus' : 'minus'"
+                          size="0.9em"
+                        />
+                      </span>
+                      <a
+                        [routerLink]="
+                          tx.direction === 'inward'
+                            ? '/app/accounts/inward'
+                            : '/app/accounts/outward'
+                        "
+                        [queryParams]="{ search: tx.document_no }"
+                        class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition inline-flex items-center"
+                      >
+                        Open
+                      </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                      <div class="min-w-0">
+                        <span
+                          class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
                         >
-                          <bm-money
-                            [amount]="tx.amount"
-                            size="0.95em"
-                            symbolClass="text-slate-600"
-                          />
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                          Date
+                        </span>
+                        <span class="font-medium text-slate-700 tabular-nums">
+                          {{ formatDate(tx.transaction_date) }}
+                        </span>
+                      </div>
+                      <div class="min-w-0">
+                        <span
+                          class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
+                        >
+                          Payment Mode
+                        </span>
+                        <span class="font-medium text-slate-700 capitalize">
+                          {{ tx.payment_mode.replace('_', ' ') }}
+                        </span>
+                      </div>
+                      <div class="min-w-0">
+                        <span
+                          class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
+                        >
+                          Remarks / Reference
+                        </span>
+                        <span
+                          class="font-medium text-slate-600 block truncate"
+                          [title]="tx.particulars || ''"
+                        >
+                          {{ tx.particulars || '—' }}
+                        </span>
+                      </div>
+                    </div>
+                  </bm-record-card>
+                }
               </div>
             } @else {
               <div class="py-8 text-center text-xs text-slate-600">

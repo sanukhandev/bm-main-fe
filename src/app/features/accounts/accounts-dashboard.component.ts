@@ -21,6 +21,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmReceiptChequeModalComponent } from '../../shared/components/bm-receipt-cheque-modal/bm-receipt-cheque-modal.component';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
@@ -35,6 +36,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
     BmStatusBadgeComponent,
     BmReceiptChequeModalComponent,
   ],
@@ -617,7 +619,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
         </div>
 
-        <!-- 3. RECENT FINANCIAL TRANSACTIONS LEDGER TABLE -->
+        <!-- 3. RECENT FINANCIAL TRANSACTIONS RECORD CARDS -->
         <div
           class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-slate-100/40 border border-slate-200/80 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_36px_rgba(15,23,42,0.10)] transition-all duration-300 space-y-4 mt-2"
         >
@@ -626,7 +628,8 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               <h2 class="text-sm font-bold text-[#0F172A]">Recent Voucher Transactions</h2>
               <p class="text-xs text-slate-600">
                 Posted inward receipts and outward payment vouchers for
-                {{ activeBranch()?.name || 'this branch' }}. Click any row to preview the voucher.
+                {{ activeBranch()?.name || 'this branch' }}. Select View Voucher on any entry to
+                preview.
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -649,63 +652,86 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
 
           @if (snapshot()?.recent_transactions?.length) {
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead>
-                  <tr
-                    class="border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-600"
-                  >
-                    <th scope="col" class="pb-2.5 font-semibold">Document #</th>
-                    <th scope="col" class="pb-2.5 font-semibold">Date</th>
-                    <th scope="col" class="pb-2.5 font-semibold">Party Name</th>
-                    <th scope="col" class="pb-2.5 font-semibold">Particulars</th>
-                    <th scope="col" class="pb-2.5 font-semibold">Direction</th>
-                    <th scope="col" class="pb-2.5 font-semibold">Mode</th>
-                    <th scope="col" class="pb-2.5 font-semibold text-right">Amount</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200/80">
-                  @for (row of snapshot()?.recent_transactions || []; track row.id) {
-                    <tr
-                      class="hover:bg-slate-100/70 transition cursor-pointer"
+            <div class="space-y-2.5">
+              @for (row of snapshot()?.recent_transactions || []; track row.id) {
+                <bm-record-card
+                  [compact]="true"
+                  [accent]="row.direction === 'inward' ? 'emerald' : 'rose'"
+                >
+                  <div card-header class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span
+                      class="px-2 py-0.5 rounded-md bg-slate-100 text-[#0F172A] border border-slate-200/80 font-mono text-[11px] font-bold tabular-nums"
+                    >
+                      {{ row.document_no }}
+                    </span>
+                    <span class="text-xs font-bold text-[#0F172A] truncate">
+                      {{ row.party || 'Miscellaneous' }}
+                    </span>
+                    <bm-status-badge [status]="row.direction"></bm-status-badge>
+                    @if (row.status) {
+                      <bm-status-badge [status]="row.status"></bm-status-badge>
+                    }
+                  </div>
+
+                  <div card-actions class="flex items-center gap-3">
+                    <span
+                      class="text-sm font-extrabold tabular-nums"
+                      [class.text-[#047857]]="row.direction === 'inward'"
+                      [class.text-[#DC2626]]="row.direction === 'outward'"
+                    >
+                      <bm-money
+                        [amount]="row.amount"
+                        [sign]="row.direction === 'inward' ? 'plus' : 'minus'"
+                        size="0.9em"
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition cursor-pointer"
+                      [attr.aria-label]="'View voucher ' + row.document_no"
                       (click)="openRecentVoucher(row)"
                     >
-                      <td class="py-3 font-semibold text-[#0F172A] font-mono">
-                        <button
-                          type="button"
-                          class="text-left font-mono font-semibold text-[#0F172A] hover:text-emerald-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
-                          [attr.aria-label]="'Open voucher ' + row.document_no"
-                          (click)="openRecentVoucher(row); $event.stopPropagation()"
-                        >
-                          {{ row.document_no }}
-                        </button>
-                      </td>
-                      <td class="py-3 text-slate-600 tabular-nums">
-                        {{ formatDate(row.transaction_date) }}
-                      </td>
-                      <td class="py-3 font-medium text-[#0F172A] max-w-[180px] truncate">
-                        {{ row.party || 'Miscellaneous' }}
-                      </td>
-                      <td class="py-3 text-slate-600 max-w-[200px] truncate">
-                        {{ row.particulars || '—' }}
-                      </td>
-                      <td class="py-3">
-                        <bm-status-badge [status]="row.direction"></bm-status-badge>
-                      </td>
-                      <td class="py-3 capitalize text-slate-600">
-                        {{ row.payment_mode.replace('_', ' ') }}
-                      </td>
-                      <td
-                        class="py-3 text-right font-bold tabular-nums"
-                        [class.text-[#047857]]="row.direction === 'inward'"
-                        [class.text-[#DC2626]]="row.direction === 'outward'"
+                      View Voucher
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div class="min-w-0">
+                      <span
+                        class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
                       >
-                        <bm-money [amount]="row.amount" size="0.95em" />
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                        Date
+                      </span>
+                      <span class="font-medium text-slate-700 tabular-nums">
+                        {{ formatDate(row.transaction_date) }}
+                      </span>
+                    </div>
+                    <div class="min-w-0">
+                      <span
+                        class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
+                      >
+                        Payment Mode
+                      </span>
+                      <span class="font-medium text-slate-700 capitalize">
+                        {{ row.payment_mode.replace('_', ' ') }}
+                      </span>
+                    </div>
+                    <div class="min-w-0">
+                      <span
+                        class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block"
+                      >
+                        Remarks
+                      </span>
+                      <span
+                        class="font-medium text-slate-600 block truncate"
+                        [title]="row.particulars || ''"
+                      >
+                        {{ row.particulars || '—' }}
+                      </span>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
             </div>
           } @else {
             <div class="py-8 text-center text-xs text-slate-600">

@@ -17,6 +17,7 @@ import { BmErrorStateComponent } from '../../../shared/components/bm-error-state
 import { BmEmptyStateComponent } from '../../../shared/components/bm-empty-state/bm-empty-state.component';
 import { BmSearchInputComponent } from '../../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../../shared/components/bm-pagination/bm-pagination.component';
+import { BmRecordCardComponent } from '../../../shared/components/bm-record-card/bm-record-card.component';
 import { BmModalComponent } from '../../../shared/components/bm-modal/bm-modal.component';
 import { BmConfirmService } from '../../../shared/components/bm-confirm-dialog/bm-confirm.service';
 import { BmToastService } from '../../../shared/components/bm-toast/bm-toast.service';
@@ -25,6 +26,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { UserAdmin, UserAdminPayload, RoleAdmin } from '../../../shared/models/admin.models';
 import { PaginationMeta } from '../../../core/api/api.models';
 import { Branch } from '../../../core/branch-context/branch.models';
+import { formatUaeDate, formatUaeDateTime } from '../../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-users-list',
@@ -40,6 +42,7 @@ import { Branch } from '../../../core/branch-context/branch.models';
     BmEmptyStateComponent,
     BmSearchInputComponent,
     BmPaginationComponent,
+    BmRecordCardComponent,
     BmModalComponent,
   ],
   template: `
@@ -225,84 +228,125 @@ import { Branch } from '../../../core/branch-context/branch.models';
           description="No user records match your search criteria."
         ></bm-empty-state>
       } @else {
-        <!-- TABLE CONTAINER -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+        <!-- RECORD CARDS -->
+        <div class="space-y-3">
+          @for (u of paginatedUsers(); track u.id) {
+            <bm-record-card [accent]="u.status === 'active' ? 'emerald' : 'rose'">
+              <div card-header class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border"
+                  [class.bg-emerald-50]="u.status === 'active'"
+                  [class.text-emerald-800]="u.status === 'active'"
+                  [class.border-emerald-200]="u.status === 'active'"
+                  [class.bg-rose-50]="u.status !== 'active'"
+                  [class.text-rose-700]="u.status !== 'active'"
+                  [class.border-rose-200]="u.status !== 'active'"
+                  aria-hidden="true"
                 >
-                  <th scope="col" class="py-3.5 px-4">User Name</th>
-                  <th scope="col" class="py-3.5 px-4">Email Address</th>
-                  <th scope="col" class="py-3.5 px-4">Assigned Roles</th>
-                  <th scope="col" class="py-3.5 px-4">Permitted Branches</th>
-                  <th scope="col" class="py-3.5 px-4">Status</th>
-                  <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (u of paginatedUsers(); track u.id) {
-                  <tr class="hover:bg-slate-50/60 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-slate-900">
-                      {{ u.name }}
-                      @if (isSelf(u)) {
-                        <span class="ml-1.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded">
-                          You
+                  {{ getInitials(u.name) }}
+                </div>
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-sm font-bold text-slate-900 truncate">{{ u.name }}</h3>
+                    @if (isSelf(u)) {
+                      <span
+                        class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded"
+                      >
+                        You
+                      </span>
+                    }
+                    <bm-status-badge [status]="u.status || 'active'"></bm-status-badge>
+                  </div>
+                  <div class="text-xs text-slate-500 font-mono truncate">{{ u.email }}</div>
+                </div>
+              </div>
+
+              <div card-actions class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+                  (click)="openEdit(u)"
+                >
+                  Edit
+                </button>
+                @if (u.status === 'active') {
+                  <button
+                    type="button"
+                    [disabled]="isSelf(u) || statusBusyId() === u.id"
+                    [title]="isSelf(u) ? 'You cannot suspend your own account' : 'Suspend user'"
+                    class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    (click)="changeStatus(u, 'suspended')"
+                  >
+                    Suspend
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    [disabled]="statusBusyId() === u.id"
+                    class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    (click)="changeStatus(u, 'active')"
+                  >
+                    Activate
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div class="space-y-1 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Assigned Roles
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    @for (r of u.roles; track r) {
+                      <bm-status-badge [status]="r"></bm-status-badge>
+                    } @empty {
+                      <span class="text-slate-500">—</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="space-y-1 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Operating Branches
+                  </div>
+                  @if (u.branches && u.branches.length > 0) {
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      @for (b of u.branches; track b.id) {
+                        <span
+                          [title]="b.name"
+                          class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/80 font-mono text-[11px] font-semibold"
+                        >
+                          {{ b.code }}
                         </span>
                       }
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                      {{ u.email }}
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <div class="flex items-center gap-1 flex-wrap">
-                        @for (r of u.roles; track r) {
-                          <bm-status-badge [status]="r"></bm-status-badge>
-                        }
-                      </div>
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 font-medium">
-                      {{ getBranchesSummary(u) }}
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="u.status"></bm-status-badge>
-                    </td>
-                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition shadow-2xs mr-2 cursor-pointer"
-                        (click)="openEdit(u)"
-                      >
-                        Edit
-                      </button>
-                      @if (u.status === 'active') {
-                        <button
-                          type="button"
-                          [disabled]="isSelf(u) || statusBusyId() === u.id"
-                          [title]="isSelf(u) ? 'You cannot suspend your own account' : 'Suspend user'"
-                          class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/60 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          (click)="changeStatus(u, 'suspended')"
-                        >
-                          Suspend
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          [disabled]="statusBusyId() === u.id"
-                          class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          (click)="changeStatus(u, 'active')"
-                        >
-                          Activate
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  } @else {
+                    <div class="font-medium text-slate-600">{{ getBranchesSummary(u) }}</div>
+                  }
+                </div>
 
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Account Info
+                  </div>
+                  <div class="text-slate-800 font-medium tabular-nums truncate">
+                    Last login:
+                    <span class="font-semibold">{{
+                      u.last_login_at ? formatDateTime(u.last_login_at) : 'Never'
+                    }}</span>
+                  </div>
+                  @if (u.created_at) {
+                    <div class="text-[11px] text-slate-500 tabular-nums truncate">
+                      Created: {{ formatDate(u.created_at) }}
+                    </div>
+                  }
+                </div>
+              </div>
+            </bm-record-card>
+          }
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
           <bm-pagination
             [meta]="paginationMeta()"
             (pageChange)="currentPage.set($event)"
@@ -476,6 +520,8 @@ import { Branch } from '../../../core/branch-context/branch.models';
   `,
 })
 export class UsersListComponent implements OnInit {
+  readonly formatDate = formatUaeDate;
+  readonly formatDateTime = formatUaeDateTime;
   private readonly api = inject(AdministrationApiService);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(BmConfirmService);
@@ -601,6 +647,13 @@ export class UsersListComponent implements OnInit {
 
   isSelf(u: UserAdmin): boolean {
     return u.id === this.auth.currentUser()?.id;
+  }
+
+  getInitials(name: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }
 
   onSearchChange(q: string): void {

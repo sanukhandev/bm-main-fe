@@ -17,6 +17,7 @@ import { BmErrorStateComponent } from '../../../shared/components/bm-error-state
 import { BmEmptyStateComponent } from '../../../shared/components/bm-empty-state/bm-empty-state.component';
 import { BmSearchInputComponent } from '../../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../../shared/components/bm-pagination/bm-pagination.component';
+import { BmRecordCardComponent } from '../../../shared/components/bm-record-card/bm-record-card.component';
 import { BmModalComponent } from '../../../shared/components/bm-modal/bm-modal.component';
 import { BmToastService } from '../../../shared/components/bm-toast/bm-toast.service';
 import { AdministrationApiService } from '../../../core/api/administration-api.service';
@@ -39,6 +40,7 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
     BmEmptyStateComponent,
     BmSearchInputComponent,
     BmPaginationComponent,
+    BmRecordCardComponent,
     BmModalComponent,
   ],
   template: `
@@ -212,66 +214,93 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
           description="No branch records match your search criteria."
         ></bm-empty-state>
       } @else {
-        <!-- TABLE CONTAINER -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                >
-                  <th scope="col" class="py-3.5 px-4">Branch Code</th>
-                  <th scope="col" class="py-3.5 px-4">Branch Name</th>
-                  <th scope="col" class="py-3.5 px-4">Timezone</th>
-                  <th scope="col" class="py-3.5 px-4">Currency</th>
-                  <th scope="col" class="py-3.5 px-4">Status</th>
-                  <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (b of paginatedBranches(); track b.id) {
-                  <tr class="hover:bg-slate-50/60 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-emerald-900 tabular-nums">
-                      <span
-                        class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-mono"
-                      >
-                        {{ b.code }}
-                      </span>
-                    </td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-900">
-                      {{ b.name }}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                      {{ b.timezone }}
-                    </td>
-                    <td class="py-3.5 px-4 font-bold text-slate-800 uppercase font-mono">
-                      {{ b.currency_code }}
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="b.status"></bm-status-badge>
-                    </td>
-                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-2xs cursor-pointer mr-2"
-                        (click)="openView(b)"
-                      >
-                        View
-                      </button>
-                      <button
-                        type="button"
-                        class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition shadow-2xs cursor-pointer"
-                        (click)="openEdit(b)"
-                      >
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
+        <!-- RECORD CARDS -->
+        <div class="space-y-3">
+          @for (b of paginatedBranches(); track b.id) {
+            <bm-record-card [accent]="b.status === 'active' ? 'emerald' : 'slate'">
+              <div card-header class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-mono text-xs font-bold tabular-nums"
+                  >
+                    {{ b.code }}
+                  </span>
+                  <h3 class="text-sm font-bold text-slate-900 truncate">{{ b.name }}</h3>
+                  <bm-status-badge [status]="b.status"></bm-status-badge>
+                </div>
+                @if (b.legal_name && b.legal_name !== b.name) {
+                  <p class="text-xs text-slate-500 font-medium truncate">{{ b.legal_name }}</p>
                 }
-              </tbody>
-            </table>
-          </div>
+              </div>
 
+              <div card-actions class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition cursor-pointer"
+                  (click)="openView(b)"
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+                  (click)="openEdit(b)"
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Emirate &amp; Location
+                  </div>
+                  <div class="font-semibold text-slate-900 truncate">
+                    {{ b.state_or_emirate || '—' }}{{ b.city ? ' · ' + b.city : '' }}
+                  </div>
+                  @if (b.address_line_1) {
+                    <div class="text-[11px] text-slate-500 truncate">{{ b.address_line_1 }}</div>
+                  }
+                </div>
+
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Contact
+                  </div>
+                  <div class="font-semibold text-slate-900 truncate tabular-nums">
+                    {{ b.phone || '—' }}
+                  </div>
+                  @if (b.email) {
+                    <div class="text-[11px] text-slate-500 font-mono truncate">{{ b.email }}</div>
+                  }
+                </div>
+
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Currency &amp; Timezone
+                  </div>
+                  <div class="font-bold text-slate-900 font-mono uppercase">
+                    {{ b.currency_code || '—' }}
+                  </div>
+                  <div class="text-[11px] text-slate-500 font-mono truncate">
+                    {{ b.timezone || '—' }}
+                  </div>
+                </div>
+
+                <div class="space-y-0.5 min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    License ID
+                  </div>
+                  <div class="font-semibold text-slate-900 font-mono truncate">
+                    {{ b.license_id || '—' }}
+                  </div>
+                </div>
+              </div>
+            </bm-record-card>
+          }
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
           <bm-pagination
             [meta]="paginationMeta()"
             (pageChange)="currentPage.set($event)"

@@ -4,6 +4,7 @@ import { guestGuard } from './core/guards/guest.guard';
 import { superAdminGuard } from './core/guards/super-admin.guard';
 import { accountsViewGuard } from './core/auth/permission.guard';
 import { auditViewGuard } from './core/auth/audit.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -62,6 +63,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/owners/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -69,6 +71,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/owners/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -83,6 +86,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/tenants/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -90,6 +94,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/tenants/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -104,6 +109,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/vendors/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -111,6 +117,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/vendors/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -118,6 +125,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -132,6 +140,7 @@ export const routes: Routes = [
       },
       {
         path: 'customers/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/customers/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -147,6 +156,7 @@ export const routes: Routes = [
       },
       {
         path: 'properties/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/properties/property-form.component').then(
             (m) => m.PropertyFormComponent,
@@ -161,6 +171,7 @@ export const routes: Routes = [
       },
       {
         path: 'properties/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/properties/property-form.component').then(
             (m) => m.PropertyFormComponent,
@@ -176,6 +187,7 @@ export const routes: Routes = [
       },
       {
         path: 'owner-agreements/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/owner-agreements/owner-agreement-form.component').then(
             (m) => m.OwnerAgreementFormComponent,
@@ -190,6 +202,7 @@ export const routes: Routes = [
       },
       {
         path: 'owner-agreements/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/owner-agreements/owner-agreement-form.component').then(
             (m) => m.OwnerAgreementFormComponent,
@@ -205,6 +218,7 @@ export const routes: Routes = [
       },
       {
         path: 'tenant-agreements/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/tenant-agreements/tenant-agreement-form.component').then(
             (m) => m.TenantAgreementFormComponent,
@@ -219,6 +233,7 @@ export const routes: Routes = [
       },
       {
         path: 'tenant-agreements/:id/edit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/tenant-agreements/tenant-agreement-form.component').then(
             (m) => m.TenantAgreementFormComponent,
@@ -288,6 +303,7 @@ export const routes: Routes = [
       },
       {
         path: 'maintenance/work-orders/new',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/maintenance/work-order-form.component').then(
             (m) => m.WorkOrderFormComponent,
@@ -327,12 +343,14 @@ export const routes: Routes = [
       {
         path: 'billing/quotations/new',
         data: { type: 'quotations' },
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/billing/billing-form.component').then((m) => m.BillingFormComponent),
       },
       {
         path: 'billing/quotations/:id/edit',
         data: { type: 'quotations' },
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/billing/billing-form.component').then((m) => m.BillingFormComponent),
       },
@@ -353,12 +371,14 @@ export const routes: Routes = [
       {
         path: 'billing/invoices/new',
         data: { type: 'invoices' },
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/billing/billing-form.component').then((m) => m.BillingFormComponent),
       },
       {
         path: 'billing/invoices/:id/edit',
         data: { type: 'invoices' },
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/billing/billing-form.component').then((m) => m.BillingFormComponent),
       },

@@ -62,14 +62,17 @@ describe('BmRecordCardComponent', () => {
     }
   });
 
-  it('toggles compact padding and interactive hover classes', () => {
+  it('renders host as block and toggles compact padding and interactive hover lift', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     fixture.detectChanges();
 
+    const hostEl = fixture.nativeElement.querySelector('bm-record-card') as HTMLElement;
     const article = fixture.nativeElement.querySelector('article') as HTMLElement;
+    expect(hostEl.classList.contains('block')).toBe(true);
+    expect(article.classList.contains('bm-record-card-surface')).toBe(true);
     expect(article.classList.contains('p-4')).toBe(true);
     expect(article.classList.contains('sm:p-5')).toBe(true);
-    expect(article.classList.contains('hover:shadow-md')).toBe(true);
+    expect(article.classList.contains('hover:-translate-y-0.5')).toBe(true);
 
     fixture.componentInstance.compact.set(true);
     fixture.componentInstance.interactive.set(false);
@@ -78,6 +81,6 @@ describe('BmRecordCardComponent', () => {
     expect(article.classList.contains('p-3.5')).toBe(true);
     expect(article.classList.contains('sm:p-4')).toBe(true);
     expect(article.classList.contains('sm:p-5')).toBe(false);
-    expect(article.classList.contains('hover:shadow-md')).toBe(false);
+    expect(article.classList.contains('hover:-translate-y-0.5')).toBe(false);
   });
 });

@@ -24,9 +24,15 @@ import { BmModalComponent } from '../../shared/components/bm-modal/bm-modal.comp
 import { BmSpinnerComponent } from '../../shared/components/bm-spinner/bm-spinner.component';
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { PaginationMeta } from '../../core/api/api.models';
+import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-maintenance',
@@ -45,6 +51,8 @@ import { PaginationMeta } from '../../core/api/api.models';
     BmSpinnerComponent,
     BmSearchInputComponent,
     BmPaginationComponent,
+    BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-7xl mx-auto space-y-6">
@@ -185,98 +193,124 @@ import { PaginationMeta } from '../../core/api/api.models';
               (action)="navigateToCreate()"
             ></bm-empty-state>
           } @else {
-            <div class="bm-card overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                    >
-                      <th scope="col" class="py-3.5 px-4">Vendor Name</th>
-                      <th scope="col" class="py-3.5 px-4">Phone</th>
-                      <th scope="col" class="py-3.5 px-4">Email</th>
-                      <th scope="col" class="py-3.5 px-4">Status</th>
-                      <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (row of paginatedVendors(); track row.id) {
-                      <tr class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3.5 px-4 font-semibold text-slate-900">
-                          <a
-                            [routerLink]="['/app/customers', row.id]"
-                            class="hover:text-emerald-700 transition-colors"
-                          >
-                            {{ row.name }}
-                          </a>
-                        </td>
-                        <td class="py-3.5 px-4 text-slate-700 tabular-nums">
-                          {{ row.phone || '—' }}
-                        </td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ row.email || '—' }}</td>
-                        <td class="py-3.5 px-4">
-                          <bm-status-badge [status]="row.status"></bm-status-badge>
-                        </td>
-                        <td class="py-3.5 px-4 text-right">
-                          <div class="flex items-center justify-end gap-1.5">
-                            <a
-                              [routerLink]="['/app/customers', row.id]"
-                              title="View Vendor"
-                              [attr.aria-label]="'View ' + row.name"
-                              class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                />
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                />
-                              </svg>
-                            </a>
-                            <a
-                              [routerLink]="['/app/customers/vendors', row.id, 'edit']"
-                              title="Edit Vendor"
-                              [attr.aria-label]="'Edit ' + row.name"
-                              class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                />
-                              </svg>
-                            </a>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+            <div class="space-y-3">
+              @for (row of paginatedVendors(); track row.id) {
+                <bm-record-card [accent]="getVendorAccent(row.status)">
+                  <div card-header>
+                    <div class="flex flex-wrap items-center gap-2">
+                      @if (row.customer_code) {
+                        <span
+                          class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                        >
+                          {{ row.customer_code }}
+                        </span>
+                      }
+                      <a
+                        [routerLink]="['/app/customers', row.id]"
+                        class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                      >
+                        {{ row.name }}
+                      </a>
+                      <bm-status-badge [status]="row.status || 'active'"></bm-status-badge>
+                    </div>
+                  </div>
 
+                  <div card-actions class="flex flex-wrap items-center gap-2">
+                    <a
+                      [routerLink]="['/app/customers', row.id]"
+                      title="View Vendor"
+                      [attr.aria-label]="'View ' + row.name"
+                      class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                      <span>View</span>
+                    </a>
+                    <a
+                      [routerLink]="['/app/customers/vendors', row.id, 'edit']"
+                      title="Edit Vendor"
+                      [attr.aria-label]="'Edit ' + row.name"
+                      class="min-h-9 px-3 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                        />
+                      </svg>
+                      <span>Edit</span>
+                    </a>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Phone
+                      </div>
+                      <div class="font-semibold text-[#0F172A] tabular-nums">
+                        {{ row.phone || '—' }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Email
+                      </div>
+                      <div class="font-medium text-slate-700 break-all">
+                        {{ row.email || '—' }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Vendor Code
+                      </div>
+                      <div class="font-mono font-semibold text-slate-700 tabular-nums">
+                        {{ row.customer_code || '—' }}
+                      </div>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
+            </div>
+
+            <div
+              class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
+            >
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
@@ -294,40 +328,99 @@ import { PaginationMeta } from '../../core/api/api.models';
               (action)="openInventoryModal()"
             ></bm-empty-state>
           } @else {
-            <div class="bm-card overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                    >
-                      <th scope="col" class="py-3.5 px-4">SKU</th>
-                      <th scope="col" class="py-3.5 px-4">Item Name</th>
-                      <th scope="col" class="py-3.5 px-4">Unit of Measure</th>
-                      <th scope="col" class="py-3.5 px-4">Stock on Hand</th>
-                      <th scope="col" class="py-3.5 px-4">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (row of paginatedInventory(); track row.id) {
-                      <tr class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3.5 px-4 font-semibold text-emerald-700 tabular-nums">
-                          {{ row.sku }}
-                        </td>
-                        <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.name }}</td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ row.unit_of_measure }}</td>
-                        <td class="py-3.5 px-4 tabular-nums font-semibold text-slate-900">
-                          {{ row.stock_on_hand }}
-                        </td>
-                        <td class="py-3.5 px-4">
-                          <bm-status-badge [status]="row.status"></bm-status-badge>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+            <div class="space-y-3">
+              @for (row of paginatedInventory(); track row.id) {
+                <bm-record-card [accent]="isLowStock(row) ? 'rose' : 'emerald'">
+                  <div card-header>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                      >
+                        {{ row.sku }}
+                      </span>
+                      <span class="text-sm sm:text-[15px] font-bold text-[#0F172A] break-words">
+                        {{ row.name }}
+                      </span>
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border"
+                        [class.bg-rose-50]="isLowStock(row)"
+                        [class.text-rose-700]="isLowStock(row)"
+                        [class.border-rose-200]="isLowStock(row)"
+                        [class.bg-emerald-50]="!isLowStock(row)"
+                        [class.text-emerald-700]="!isLowStock(row)"
+                        [class.border-emerald-200]="!isLowStock(row)"
+                      >
+                        {{ isLowStock(row) ? 'Low Stock' : 'In Stock' }}
+                      </span>
+                      <bm-status-badge [status]="row.status"></bm-status-badge>
+                    </div>
+                  </div>
 
+                  <div card-actions class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold tabular-nums border"
+                      [class.bg-rose-50]="isLowStock(row)"
+                      [class.text-rose-700]="isLowStock(row)"
+                      [class.border-rose-200]="isLowStock(row)"
+                      [class.bg-emerald-50]="!isLowStock(row)"
+                      [class.text-emerald-700]="!isLowStock(row)"
+                      [class.border-emerald-200]="!isLowStock(row)"
+                    >
+                      <span>{{ row.stock_on_hand }}</span>
+                      <span class="font-semibold opacity-80">{{ row.unit_of_measure }}</span>
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        SKU
+                      </div>
+                      <div class="font-mono font-semibold text-[#0F172A] tabular-nums">
+                        {{ row.sku }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Unit of Measure
+                      </div>
+                      <div class="font-medium text-slate-700">{{ row.unit_of_measure }}</div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Quantity on Hand
+                      </div>
+                      <div class="font-bold text-[#0F172A] tabular-nums">
+                        {{ row.stock_on_hand }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Reorder Level
+                      </div>
+                      <div class="font-semibold text-slate-700 tabular-nums">
+                        {{ row.reorder_level }}
+                      </div>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
+            </div>
+
+            <div
+              class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
+            >
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
@@ -345,64 +438,124 @@ import { PaginationMeta } from '../../core/api/api.models';
               (action)="navigateToCreate()"
             ></bm-empty-state>
           } @else {
-            <div class="bm-card overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                    >
-                      <th scope="col" class="py-3.5 px-4">Number</th>
-                      <th scope="col" class="py-3.5 px-4">Property</th>
-                      <th scope="col" class="py-3.5 px-4">Title</th>
-                      <th scope="col" class="py-3.5 px-4">Vendor</th>
-                      <th scope="col" class="py-3.5 px-4">Priority</th>
-                      <th scope="col" class="py-3.5 px-4">Status</th>
-                      <th scope="col" class="py-3.5 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (row of paginatedWorkOrders(); track row.id) {
-                      <tr class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3.5 px-4 font-semibold tabular-nums">
-                          <a
-                            [routerLink]="['/app/maintenance/work-orders', row.id]"
-                            class="text-emerald-700 hover:underline"
-                          >
-                            {{ row.work_order_no }}
-                          </a>
-                        </td>
-                        <td class="py-3.5 px-4 font-medium text-slate-800">
-                          {{ row.property?.name || row.property?.property_code || '—' }}
-                        </td>
-                        <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.title }}</td>
-                        <td class="py-3.5 px-4 text-slate-700">{{ row.vendor?.name || '—' }}</td>
-                        <td class="py-3.5 px-4">
-                          <bm-status-badge [status]="row.priority"></bm-status-badge>
-                        </td>
-                        <td class="py-3.5 px-4">
-                          <bm-status-badge [status]="row.status"></bm-status-badge>
-                        </td>
-                        <td class="py-3.5 px-4 text-right">
-                          <select
-                            class="bm-input !h-8 text-xs font-medium"
-                            [value]="row.status"
-                            [attr.aria-label]="'Change status for ' + row.work_order_no"
-                            (change)="changeStatus(row, $event)"
-                          >
-                            <option value="open">Open</option>
-                            <option value="assigned">Assigned</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+            <div class="space-y-3">
+              @for (row of paginatedWorkOrders(); track row.id) {
+                <bm-record-card [accent]="getWorkOrderAccent(row)">
+                  <div card-header>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                      >
+                        {{ row.work_order_no || '#' + row.id }}
+                      </span>
+                      <a
+                        [routerLink]="['/app/maintenance/work-orders', row.id]"
+                        class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                      >
+                        {{ row.title }}
+                      </a>
+                      <bm-status-badge [status]="row.priority"></bm-status-badge>
+                      <bm-status-badge [status]="row.status"></bm-status-badge>
+                    </div>
+                  </div>
 
+                  <div card-actions class="flex flex-wrap items-center gap-2">
+                    <select
+                      class="bm-input !h-9 !w-auto text-xs font-semibold"
+                      [value]="row.status"
+                      aria-label="Update work order status"
+                      (change)="changeStatus(row, $event)"
+                    >
+                      <option value="open">Open</option>
+                      <option value="assigned">Assigned</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                    <a
+                      [routerLink]="['/app/maintenance/work-orders', row.id]"
+                      class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                      <span>View Details</span>
+                    </a>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Property / Unit
+                      </div>
+                      <div class="font-semibold text-[#0F172A] break-words">
+                        {{ row.property?.name || row.property?.property_code || '—' }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Assigned Vendor
+                      </div>
+                      <div class="font-medium text-slate-700 break-words">
+                        {{ row.vendor?.name || 'Unassigned' }}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Service Charge
+                      </div>
+                      <div class="font-bold text-[#0F172A] tabular-nums">
+                        <bm-money [amount]="row.service_charge" size="0.85em" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                      >
+                        Opened / Completed
+                      </div>
+                      <div class="font-medium text-slate-700 tabular-nums">
+                        <span>{{ row.opened_at ? formatDate(row.opened_at) : '—' }}</span>
+                        @if (row.completed_at) {
+                          <span class="text-emerald-700"> · {{ formatDate(row.completed_at) }}</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
+            </div>
+
+            <div
+              class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
+            >
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
@@ -504,6 +657,7 @@ import { PaginationMeta } from '../../core/api/api.models';
   `,
 })
 export class MaintenanceComponent implements OnInit {
+  readonly formatDate = formatUaeDate;
   private readonly api = inject(MaintenanceApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -686,6 +840,26 @@ export class MaintenanceComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
+  }
+
+  getWorkOrderAccent(row: WorkOrder): BmRecordCardAccent {
+    const pr = (row.priority || '').toLowerCase();
+    if (pr === 'urgent' || pr === 'high') return 'rose';
+    const st = (row.status || '').toLowerCase();
+    if (st === 'completed') return 'emerald';
+    if (st === 'in_progress') return 'amber';
+    return 'slate';
+  }
+
+  getVendorAccent(status: string): BmRecordCardAccent {
+    const st = (status || '').toLowerCase();
+    if (st === 'active') return 'emerald';
+    if (st === 'archived') return 'rose';
+    return 'slate';
+  }
+
+  isLowStock(row: InventoryItem): boolean {
+    return Number(row.stock_on_hand || 0) <= Number(row.reorder_level || 0);
   }
 
   load(): void {

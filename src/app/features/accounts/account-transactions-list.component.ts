@@ -34,6 +34,10 @@ import { BmReceiptChequeModalComponent } from '../../shared/components/bm-receip
 import { BmComboboxComponent, ComboboxOption } from '../../shared/components/bm-combobox/bm-combobox.component';
 import { BmModalComponent } from '../../shared/components/bm-modal/bm-modal.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { ChequeAction, chequeActions, InFlightGuard } from '../../shared/models/payment.models';
 import { PaginationMeta } from '../../core/api/api.models';
@@ -67,6 +71,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
     BmComboboxComponent,
     BmModalComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <bm-page-header
@@ -161,110 +166,164 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
         description="No financial documents match these search filters."
       ></bm-empty-state>
     } @else {
-      <div class="bm-card overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+      <div class="space-y-3">
+        @for (row of rows(); track row.id) {
+          <bm-record-card [accent]="getCardAccent(row)">
+            <div card-header>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                >
+                  {{ row.document_no }}
+                </span>
+                <span class="text-sm sm:text-[15px] font-bold text-[#0F172A] break-words">
+                  {{ partyDisplayName(row) }}
+                </span>
+                <bm-status-badge [status]="row.status"></bm-status-badge>
+                @if (row.payment_mode === 'cheque') {
+                  <bm-status-badge [status]="row.cheque_status || 'received'"></bm-status-badge>
+                }
+              </div>
+            </div>
+
+            <div card-actions class="flex flex-wrap items-center gap-2">
+              <bm-money
+                [amount]="row.amount"
+                [class]="
+                  direction() === 'inward'
+                    ? 'text-base font-extrabold text-emerald-700 mr-2 tabular-nums'
+                    : 'text-base font-extrabold text-rose-700 mr-2 tabular-nums'
+                "
+              />
+              <button
+                type="button"
+                class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                aria-label="View Receipt / Cheque Voucher"
+                (click)="selectedVoucherRow.set(row)"
               >
-                <th scope="col" class="p-4">Document</th>
-                <th scope="col" class="p-4">Date</th>
-                <th scope="col" class="p-4">Party</th>
-                <th scope="col" class="p-4">Particulars</th>
-                <th scope="col" class="p-4">Mode / Reference</th>
-                <th scope="col" class="p-4">Amount</th>
-                <th scope="col" class="p-4">Status</th>
-                <th scope="col" class="p-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @for (row of rows(); track row.id) {
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  <td class="p-4 font-semibold text-slate-800 tabular-nums">
-                    {{ row.document_no }}
-                  </td>
-                  <td class="p-4 text-slate-600 tabular-nums">
-                    {{ formatDate(row.transaction_date) }}
-                  </td>
-                  <td class="p-4 font-medium text-slate-900">
-                    {{ row.party?.display_name || 'Miscellaneous' }}
-                  </td>
-                  <td class="p-4 text-slate-600">{{ row.remarks || '—' }}</td>
-                  <td class="p-4">
-                    <bm-status-badge [status]="row.payment_mode"></bm-status-badge>
-                    @if (row.payment_mode === 'cheque') {
-                      <div class="mt-1 text-[10px] font-medium text-slate-700">
-                        Cheque {{ row.cheque_no }} · {{ chequeLabel(row.cheque_status) }}
-                      </div>
-                      <div class="text-[10px] text-slate-600">
-                        {{ formatDate(row.cheque_date) }} · {{ row.bank_name || '—' }}
-                      </div>
-                    }
-                  </td>
-                  <td class="p-4 font-semibold text-slate-900 tabular-nums">
-                    <bm-money [amount]="row.amount" />
-                  </td>
-                  <td class="p-4"><bm-status-badge [status]="row.status"></bm-status-badge></td>
-                  <td class="p-4 text-right">
-                    <div class="flex items-center justify-end flex-wrap gap-2">
-                      <button
-                        type="button"
-                        class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1 shadow-2xs"
-                        aria-label="View Receipt / Cheque Voucher"
-                        (click)="selectedVoucherRow.set(row)"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-3.5 w-3.5 text-slate-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                          />
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                          />
-                        </svg>
-                        <span>Voucher</span>
-                      </button>
-                      @if (canVoid() && row.status === 'posted') {
-                        <button
-                          type="button"
-                          class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60 transition"
-                          aria-label="Void financial document"
-                          (click)="openVoid(row.id)"
-                        >
-                          Void
-                        </button>
-                      }
-                      @for (action of actionsFor(row); track action) {
-                        <button
-                          type="button"
-                          class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 transition"
-                          [disabled]="actionBusy()"
-                          [attr.aria-label]="actionLabel(action) + ' cheque ' + row.cheque_no"
-                          (click)="openChequeAction(row, action)"
-                        >
-                          {{ actionLabel(action) }}
-                        </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                <span>Voucher</span>
+              </button>
+              @for (action of actionsFor(row); track action) {
+                <button
+                  type="button"
+                  [class]="chequeActionClass(action)"
+                  [disabled]="actionBusy()"
+                  [attr.aria-label]="actionLabel(action) + ' cheque ' + row.cheque_no"
+                  (click)="openChequeAction(row, action)"
+                >
+                  {{ actionLabel(action) }}
+                </button>
+              }
+              @if (canVoid() && row.status === 'posted') {
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                  aria-label="Void financial document"
+                  (click)="openVoid(row.id)"
+                >
+                  <span>Void</span>
+                </button>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Transaction Date
+                </div>
+                <div class="font-semibold text-[#0F172A] tabular-nums">
+                  {{ formatDate(row.transaction_date) }}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Payment Mode &amp; Instrument
+                </div>
+                <div class="space-y-1">
+                  <bm-status-badge [status]="row.payment_mode"></bm-status-badge>
+                  @if (row.payment_mode === 'cheque') {
+                    <div class="text-slate-700 font-medium break-words">
+                      Cheque {{ row.cheque_no || '—' }} · {{ chequeLabel(row.cheque_status) }}
+                    </div>
+                    <div class="text-slate-600 tabular-nums break-words">
+                      {{ formatDate(row.cheque_date) }} · {{ row.bank_name || '—' }}
+                    </div>
+                  } @else if (row.payment_mode === 'bank_transfer') {
+                    <div class="text-slate-700 font-medium break-words">
+                      Ref: {{ row.bank_reference || '—' }}
+                    </div>
+                    <div class="text-slate-600 tabular-nums break-words">
+                      {{ formatDate(row.transfer_date) }}
+                      @if (row.bank_name) {
+                        · {{ row.bank_name }}
                       }
                     </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Party / Reference
+                </div>
+                <div class="font-medium text-slate-700 break-words">
+                  @if (row.party?.customer_code) {
+                    <span class="font-mono text-[11px] text-slate-700">
+                      {{ row.party?.customer_code }}
+                    </span>
+                  } @else if (row.bank_reference) {
+                    <span class="font-mono text-[11px] text-slate-700">
+                      {{ row.bank_reference }}
+                    </span>
+                  } @else {
+                    <span>—</span>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Particulars / Remarks
+                </div>
+                <div class="text-slate-700 font-medium break-words">
+                  {{ row.remarks || '—' }}
+                </div>
+                @if ((row.status === 'void' || row.status === 'voided') && row.void_reason) {
+                  <div
+                    class="mt-1.5 px-2 py-1 rounded-md bg-rose-50 border border-rose-200/70 text-[11px] font-medium text-rose-700 break-words"
+                  >
+                    Void reason: {{ row.void_reason }}
+                  </div>
+                }
+              </div>
+            </div>
+          </bm-record-card>
+        }
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
         <bm-pagination
           [meta]="paginationMeta()"
           (pageChange)="onPageChange($event)"
@@ -812,6 +871,24 @@ export class AccountTransactionsListComponent implements OnInit {
       bank_reference: '',
       transfer_date: '',
     };
+  }
+
+  getCardAccent(row: AccountTransaction): BmRecordCardAccent {
+    if (row.status === 'void' || row.status === 'voided') return 'rose';
+    return this.direction() === 'inward' ? 'emerald' : 'amber';
+  }
+
+  partyDisplayName(row: AccountTransaction): string {
+    return row.party?.display_name || 'Miscellaneous';
+  }
+
+  chequeActionClass(action: ChequeAction): string {
+    const base =
+      'min-h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+    if (action === 'bounce' || action === 'cancel') {
+      return `${base} bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70`;
+    }
+    return `${base} bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/70`;
   }
 
   actionsFor(row: AccountTransaction): ChequeAction[] {

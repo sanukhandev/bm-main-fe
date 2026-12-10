@@ -22,6 +22,10 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
@@ -65,6 +69,7 @@ const NON_VOIDABLE_STATUSES = new Set(['void', 'voided', 'paid', 'converted']);
     BmSearchInputComponent,
     BmPaginationComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-slate-900">
@@ -298,171 +303,205 @@ const NON_VOIDABLE_STATUSES = new Set(['void', 'voided', 'paid', 'converted']);
           (action)="clearFilters()"
         ></bm-empty-state>
       } @else {
-        <!-- DATA TABLE CONTAINER -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]"
-                >
-                  <th scope="col" class="py-3.5 px-4">Document No</th>
-                  <th scope="col" class="py-3.5 px-4">Title</th>
-                  <th scope="col" class="py-3.5 px-4">Work Order</th>
-                  <th scope="col" class="py-3.5 px-4">Date</th>
-                  <th scope="col" class="py-3.5 px-4">Total Amount</th>
-                  <th scope="col" class="py-3.5 px-4">Status</th>
-                  <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-medium">
-                @for (row of paginatedRows(); track row.id) {
-                  <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-emerald-700 tabular-nums">
-                      <a [routerLink]="['/app/billing', type(), row.id]" class="hover:underline">
-                        {{ number(row) }}
-                      </a>
-                    </td>
-                    <td
-                      class="py-3.5 px-4 font-bold text-slate-900 max-w-xs truncate"
-                      [title]="row.title"
-                    >
-                      {{ row.title }}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600">
-                      @if (row.work_order?.work_order_no) {
-                        <span
-                          class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60 font-mono text-[11px]"
-                        >
-                          {{ row.work_order?.work_order_no }}
-                        </span>
-                      } @else {
-                        <span class="text-slate-600">—</span>
-                      }
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-600 tabular-nums">
-                      {{ formatDate(date(row)) }}
-                    </td>
-                    <td class="py-3.5 px-4 font-extrabold text-slate-900 tabular-nums">
-                      <bm-money [amount]="row.total_amount" size="0.85em" />
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="row.status"></bm-status-badge>
-                    </td>
-                    <td class="py-3.5 px-4 text-right">
-                      <div class="flex items-center justify-end gap-1.5">
-                        <a
-                          class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                          [routerLink]="['/app/billing', type(), row.id]"
-                          title="View Details"
-                          [attr.aria-label]="'View ' + number(row)"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                            />
-                          </svg>
-                        </a>
-                        @if (row.status === 'draft') {
-                          <a
-                            class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
-                            [routerLink]="['/app/billing', type(), row.id, 'edit']"
-                            title="Edit Draft"
-                            [attr.aria-label]="'Edit draft ' + number(row)"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-4 w-4"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                              />
-                            </svg>
-                          </a>
-                        }
-                        @if (type() === 'quotations' && canConvert(row)) {
-                          <button
-                            type="button"
-                            class="min-w-9 min-h-9 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/60 inline-flex items-center justify-center transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            [disabled]="busyId() === row.id"
-                            (click)="convert(row)"
-                            title="Convert to Invoice"
-                            [attr.aria-label]="'Convert ' + number(row) + ' to invoice'"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-4 w-4"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
-                              />
-                            </svg>
-                          </button>
-                        }
-                        @if (canVoid(row)) {
-                          <button
-                            type="button"
-                            class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            [disabled]="busyId() === row.id"
-                            (click)="remove(row)"
-                            title="Void Document"
-                            [attr.aria-label]="'Void ' + number(row)"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-4 w-4"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+        <!-- CARD-BASED DATA LIST -->
+        <div class="space-y-3">
+          @for (row of paginatedRows(); track row.id) {
+            <bm-record-card [accent]="getCardAccent(row.status)">
+              <div card-header>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                  >
+                    {{ number(row) }}
+                  </span>
+                  <a
+                    [routerLink]="['/app/billing', type(), row.id]"
+                    class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                  >
+                    {{ row.title }}
+                  </a>
+                  <bm-status-badge [status]="row.status"></bm-status-badge>
+                </div>
+              </div>
 
+              <div card-actions class="flex flex-wrap items-center gap-2">
+                <bm-money
+                  [amount]="row.total_amount"
+                  class="text-base font-extrabold text-[#0F172A] mr-2 tabular-nums"
+                />
+                <a
+                  class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                  [routerLink]="['/app/billing', type(), row.id]"
+                  title="View Details"
+                  [attr.aria-label]="'View ' + number(row)"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                    />
+                  </svg>
+                  <span>View</span>
+                </a>
+                @if (row.status === 'draft') {
+                  <a
+                    class="min-h-9 px-3 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                    [routerLink]="['/app/billing', type(), row.id, 'edit']"
+                    title="Edit Draft"
+                    [attr.aria-label]="'Edit draft ' + number(row)"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                      />
+                    </svg>
+                    <span>Edit</span>
+                  </a>
+                }
+                @if (type() === 'quotations' && canConvert(row)) {
+                  <button
+                    type="button"
+                    class="min-h-9 px-3 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    [disabled]="busyId() === row.id"
+                    (click)="convert(row)"
+                    title="Convert to Invoice"
+                    [attr.aria-label]="'Convert ' + number(row) + ' to invoice'"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+                      />
+                    </svg>
+                    <span>Convert to Invoice</span>
+                  </button>
+                }
+                @if (canVoid(row)) {
+                  <button
+                    type="button"
+                    class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    [disabled]="busyId() === row.id"
+                    (click)="remove(row)"
+                    title="Void Document"
+                    [attr.aria-label]="'Void ' + number(row)"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                    <span>Void</span>
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Vendor / Party
+                  </div>
+                  <div class="font-semibold text-[#0F172A] break-words">
+                    {{ row.vendor?.name || '—' }}
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    {{ type() === 'quotations' ? 'Issue & Valid Until' : 'Issue & Due Date' }}
+                  </div>
+                  <div class="font-medium text-slate-700 tabular-nums">
+                    <span>{{ formatDate(date(row)) }}</span>
+                    @if (dueDate(row)) {
+                      <span class="text-slate-500"> · {{ formatDate(dueDate(row)!) }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Work Order Ref
+                  </div>
+                  <div>
+                    @if (row.work_order?.work_order_no) {
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-mono text-[11px] font-semibold text-slate-700"
+                      >
+                        {{ row.work_order?.work_order_no }}
+                      </span>
+                    } @else {
+                      <span class="text-slate-500">—</span>
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Subtotal / Tax
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-700 font-medium tabular-nums">
+                    <span>Sub: <bm-money [amount]="row.subtotal" size="0.85em" /></span>
+                    <span class="text-slate-400">·</span>
+                    <span>Tax: <bm-money [amount]="row.tax_amount" size="0.85em" /></span>
+                  </div>
+                </div>
+              </div>
+            </bm-record-card>
+          }
+        </div>
+
+        <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
           <bm-pagination
             [meta]="paginationMeta()"
             (pageChange)="currentPage.set($event)"
@@ -688,11 +727,22 @@ export class BillingComponent {
     });
   }
 
+  getCardAccent(status: string): BmRecordCardAccent {
+    const st = (status || '').toLowerCase();
+    if (st === 'paid' || st === 'converted') return 'emerald';
+    if (st === 'overdue' || st === 'void' || st === 'voided' || st === 'cancelled') return 'rose';
+    return 'amber';
+  }
+
   number(row: Quotation | Invoice): string {
     return 'quotation_no' in row ? row.quotation_no : row.invoice_no;
   }
 
   date(row: Quotation | Invoice): string {
     return 'quotation_no' in row ? row.quotation_date : row.invoice_date;
+  }
+
+  dueDate(row: Quotation | Invoice): string | null {
+    return ('quotation_no' in row ? row.valid_until : row.due_date) || null;
   }
 }

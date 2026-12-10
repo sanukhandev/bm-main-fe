@@ -27,6 +27,9 @@ import { BmReceiptChequeModalComponent } from '../../shared/components/bm-receip
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm-empty-state.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { PaginationMeta } from '../../core/api/api.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
@@ -46,6 +49,9 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
     BmSearchInputComponent,
     BmPaginationComponent,
     BmMoneyComponent,
+    BmStatusBadgeComponent,
+    BmEmptyStateComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <bm-page-header title="Petty Cash Daybook" subtitle="Daily cash income and expenses">
@@ -244,93 +250,121 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
         }
       </div>
 
-      <div class="bm-card overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-              >
-                <th scope="col" class="p-4">Date</th>
-                <th scope="col" class="p-4">Voucher</th>
-                <th scope="col" class="p-4">Particulars</th>
-                <th scope="col" class="p-4">Cash In</th>
-                <th scope="col" class="p-4">Cash Out</th>
-                <th scope="col" class="p-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @for (row of paginatedRows(); track row.id) {
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  <td class="p-4 font-medium text-slate-600 tabular-nums">
+      @if (filteredRows().length === 0) {
+        <bm-empty-state
+          title="No petty cash transactions found"
+          description="No petty cash transactions found matching your filters."
+          [actionLabel]="hasActiveFilters() ? 'Clear Filters' : undefined"
+          (action)="clearFilters()"
+        ></bm-empty-state>
+      } @else {
+        <div class="space-y-3">
+          @for (row of paginatedRows(); track row.id) {
+            <bm-record-card [accent]="row.direction === 'inward' ? 'emerald' : 'rose'">
+              <div card-header>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-700 tabular-nums"
+                  >
                     {{ formatDate(row.transaction_date) }}
-                  </td>
-                  <td class="p-4 font-bold text-slate-900 tabular-nums">{{ row.document_no }}</td>
-                  <td class="p-4 text-slate-700">{{ row.remarks || '—' }}</td>
-                  <td class="p-4 font-semibold text-emerald-700 tabular-nums">
-                    @if (row.direction === 'inward') {
-                      <bm-money [amount]="row.amount" />
-                    } @else {
-                      <span>—</span>
-                    }
-                  </td>
-                  <td class="p-4 font-semibold text-rose-700 tabular-nums">
-                    @if (row.direction === 'outward') {
-                      <bm-money [amount]="row.amount" />
-                    } @else {
-                      <span>—</span>
-                    }
-                  </td>
-                  <td class="p-4 text-right">
-                    <button
-                      type="button"
-                      (click)="selectedVoucherRow.set(row)"
-                      class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition font-semibold text-xs inline-flex items-center gap-1 shadow-2xs cursor-pointer"
-                      aria-label="View Cash Voucher"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-3.5 w-3.5 text-slate-600"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                        />
-                      </svg>
-                      <span>Voucher</span>
-                    </button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="p-8 text-center text-slate-600 font-medium">
-                    No petty cash transactions found matching your filters.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                  </span>
+                  <span class="text-sm sm:text-[15px] font-bold text-[#0F172A] break-words">
+                    {{ row.remarks || 'Petty cash entry' }}
+                  </span>
+                  <bm-status-badge [status]="row.direction"></bm-status-badge>
+                </div>
+              </div>
+
+              <div card-actions class="flex flex-wrap items-center gap-2">
+                <bm-money
+                  [amount]="row.amount"
+                  [sign]="row.direction === 'inward' ? 'plus' : 'minus'"
+                  [class]="
+                    row.direction === 'inward'
+                      ? 'text-base font-extrabold text-emerald-700 mr-2 tabular-nums'
+                      : 'text-base font-extrabold text-rose-700 mr-2 tabular-nums'
+                  "
+                />
+                <button
+                  type="button"
+                  (click)="selectedVoucherRow.set(row)"
+                  class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 transition font-semibold text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  aria-label="View Cash Voucher"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                    />
+                  </svg>
+                  <span>Voucher</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Document No
+                  </div>
+                  <div class="font-mono font-semibold text-[#0F172A] tabular-nums">
+                    {{ row.document_no || '—' }}
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Direction
+                  </div>
+                  <div
+                    class="font-semibold"
+                    [class.text-emerald-700]="row.direction === 'inward'"
+                    [class.text-rose-700]="row.direction === 'outward'"
+                  >
+                    {{ row.direction === 'inward' ? 'Inward (Cash In)' : 'Outward (Cash Out)' }}
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
+                  >
+                    Running Balance
+                  </div>
+                  <div class="font-bold text-slate-900 tabular-nums">
+                    <bm-money [amount]="runningBalanceFor(row)" class="font-bold text-slate-900" />
+                  </div>
+                </div>
+              </div>
+            </bm-record-card>
+          }
         </div>
 
-        @if (filteredRows().length > 0) {
+        <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
           <bm-pagination
             [meta]="paginationMeta()"
             (pageChange)="currentPage.set($event)"
           ></bm-pagination>
-        }
-      </div>
+        </div>
+      }
     }
 
     <bm-receipt-cheque-modal
@@ -403,6 +437,27 @@ export class PettyCashComponent implements OnInit {
     const start = (page - 1) * size;
     return this.filteredRows().slice(start, start + size);
   });
+
+  readonly runningBalanceById = computed(() => {
+    const map = new Map<number, number>();
+    let balance = Number(this.book()?.meta?.opening_balance || 0);
+    const ordered = [...this.rows()].sort((a, b) => {
+      const dateCmp = (a.transaction_date || '').localeCompare(b.transaction_date || '');
+      return dateCmp !== 0 ? dateCmp : a.id - b.id;
+    });
+    for (const r of ordered) {
+      const amt = Number(r.amount || 0);
+      balance += r.direction === 'inward' ? amt : -amt;
+      map.set(r.id, balance);
+    }
+    return map;
+  });
+
+  runningBalanceFor(row: AccountTransaction): number | string {
+    const raw = (row as AccountTransaction & { running_balance?: string | number }).running_balance;
+    if (raw !== undefined && raw !== null && raw !== '') return raw;
+    return this.runningBalanceById().get(row.id) ?? 0;
+  }
 
   readonly hasActiveFilters = computed(
     () =>

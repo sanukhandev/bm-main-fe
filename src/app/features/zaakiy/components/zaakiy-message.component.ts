@@ -31,6 +31,7 @@ export interface ZaakiyMessageModel {
   localId?: string;
   role: 'user' | 'model';
   text: string;
+  voiceText?: string | null;
   blocks: ZaakiyStructuredBlock[];
   actions?: ZaakiyNavigationAction[];
   statusLabel?: string;
@@ -83,6 +84,7 @@ export interface ZaakiyMessageModel {
               <div
                 class="zaakiy-formatted-text space-y-2.5"
                 [attr.dir]="isArabicText(message.text) ? 'rtl' : 'ltr'"
+                [class.zaakiy-arabic]="isArabicText(message.text)"
                 [class.zaakiy-malayalam]="isMalayalamText(message.text)"
                 [innerHTML]="formattedMarkdown"
               ></div>

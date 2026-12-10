@@ -114,6 +114,7 @@ export interface ZaakiyPersistedMessage {
   id: number;
   role: ZaakiyRole;
   text: string;
+  voice_text?: string | null;
   blocks: ZaakiyStructuredBlock[];
   actions: ZaakiyNavigationAction[];
   feedback?: ZaakiyFeedback | null;
@@ -159,8 +160,9 @@ export interface ZaakiyStructuredBlock {
 export type ZaakiyStructuredEventType = ZaakiyStructuredBlock['type'];
 
 export interface ZaakiyStreamEvent {
-  type: 'token' | 'done' | 'navigation' | 'status' | 'error' | ZaakiyStructuredEventType;
+  type: 'token' | 'done' | 'navigation' | 'status' | 'error' | 'voice_text' | ZaakiyStructuredEventType;
   text?: string;
+  voiceText?: string;
   label?: string;
   url?: string;
   query?: Record<string, unknown>;
@@ -214,6 +216,9 @@ export function normalizeZaakiyEvent(
       if (typeof payload['message_id'] === 'number') {
         event.messageId = payload['message_id'];
       }
+      if (typeof payload['voice_text'] === 'string' && payload['voice_text'].length <= 500) {
+        event.voiceText = payload['voice_text'];
+      }
     }
     if (payload['query'] && typeof payload['query'] === 'object') {
       event.query = payload['query'] as Record<string, unknown>;
@@ -222,6 +227,11 @@ export function normalizeZaakiyEvent(
       event.items = payload['items'] as ZaakiyNavigationAction[];
     }
     return event;
+  }
+  if (type === 'voice_text') {
+    return typeof payload['text'] === 'string' && payload['text'].length <= 500
+      ? { type: 'voice_text', voiceText: payload['text'] }
+      : null;
   }
   if (!type || !STRUCTURED_EVENT_TYPES.includes(type as ZaakiyStructuredEventType)) {
     return null;

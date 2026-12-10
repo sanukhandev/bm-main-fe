@@ -102,6 +102,10 @@ body {
   font-family: 'Noto Sans Malayalam', var(--font-ui);
 }
 
+.zaakiy-arabic {
+  font-family: 'Almarai', var(--font-ui);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

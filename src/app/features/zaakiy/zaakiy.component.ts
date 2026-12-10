@@ -283,6 +283,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
           localId: this.nextLocalId(),
           role: msg.role,
           text: msg.text,
+          voiceText: msg.voice_text ?? null,
           blocks: msg.blocks,
           actions: msg.actions,
           feedback: msg.feedback ?? null,
@@ -549,6 +550,11 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
               ),
             );
             this.scheduleScrollToBottom();
+          }
+          if (event.voiceText !== undefined) {
+            this.messages.update((items) =>
+              items.map((item, index) => index === items.length - 1 ? { ...item, voiceText: event.voiceText } : item),
+            );
           }
           if (event.block) {
             this.messages.update((items) =>

@@ -40,22 +40,6 @@ describe('BmAgreementPrintSheetComponent', () => {
     state_or_emirate: 'Fujairah',
     country_code: 'AE',
     area: 'Faseel',
-    electricity_provider: 'Etihad',
-    electricity_account_number: '420280000417',
-    cooling_provider: null,
-    cooling_account_number: null,
-    gas_provider: null,
-    gas_connection_type: null,
-    gas_connection_number: null,
-    utility_details: [
-      {
-        type: 'electricity',
-        provider: 'Etihad',
-        account_number: '420280000417',
-        connection_type: 'Single',
-      },
-      { type: 'furniture', details: 'Furnished' },
-    ],
     status: 'active',
     notes: 'Family accommodation',
   };
@@ -174,7 +158,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(fixture.nativeElement.querySelector('.print-logo')).toBeNull();
     expect(text).not.toContain('Status / الحالة:');
     expect(text).toContain('1014157');
-    expect(text).toContain('092236364, 055 4191214');
+    expect(text).toContain('+971 4 000 0000');
     expect(text).not.toContain('CUSTOMER COPY / نسخة العميل');
     expect(text).not.toContain('This document is computer-generated');
     expect(text).toContain('LESSOR DETAILS / بيانات المؤجر');
@@ -182,19 +166,17 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('Leaser Name / اسم المؤجر');
     expect(text).not.toContain('Owner Name / اسم المالك');
     expect(text).not.toContain('Dubai Branch');
-    expect(text).toContain('BAITHUL MADEENA REAL ESTATE');
+    expect(text).toContain('Baithul Madeena Real Estate Dubai');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
-    expect(text).toContain('Etihad');
-    expect(text).toContain('Furnished');
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).not.toBeNull();
-    expect(text).toContain('ELECTRICITY, WATER, SEWAGE, AC AND FURNITURE');
-    expect(text).toContain('Payed By (Tenant / Leaser)');
-    expect(text).toContain('Furniture (Including / Excluding)');
-    expect(text).toContain('Aircondition (With / Without)');
+    expect(text).toContain('PROPERTY ROOMS AND PROVIDED UTILITIES');
+    expect(text).toContain('Room No.');
+    expect(text).toContain('Additional Details');
+    expect(text).toContain('Provided Utilities');
     expect(text).toContain('Electricity and water included.');
-    expect(text).toContain('Office 000, Business Bay, Dubai, United Arab Emirates');
+    expect(text).toContain('Business Bay, Dubai, Dubai');
     expect(text).toContain('If the lease contract includes electricity and water');
-    expect(text).toContain('UNIT NO');
+    expect(text).toContain('Unit No:');
     expect(text).toContain('FILE NO');
     expect(text).toContain('PLOT NO');
     expect(text).toContain('Usage');
@@ -202,8 +184,6 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('PLOT-101');
     expect(text).toContain('Residential');
     expect(text).toContain('Near Central Park');
-    expect(text).toContain('Lulu Manager Villa');
-    expect(text).not.toContain('20M - Ali Juma Villa / Lulu Manager Villa');
     expect(text).toContain('3 Rooms Villa');
     expect(text).toContain('Email Id');
     expect(text).not.toContain('GMAIL ID');
@@ -255,11 +235,11 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(fixture.nativeElement.querySelector('.print-header')).not.toBeNull();
     expect(text).not.toContain('Status / الحالة:');
     expect(text).toContain('1014157');
-    expect(text).toContain('092236364, 055 4191214');
+    expect(text).toContain('+971 4 000 0000');
     expect(text).not.toContain('CUSTOMER COPY / نسخة العميل');
     expect(text).toContain('OWNER DETAILS / بيانات المالك');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
-    expect(text).toContain('BAITHUL MADEENA REAL ESTATE');
+    expect(text).toContain('Baithul Madeena Real Estate Dubai');
     expect(fixture.nativeElement.querySelector('.owner-services-table')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).toBeNull();
     expect(text).toContain(
@@ -357,9 +337,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     component.properties = [
       {
         ...property,
-        utility_details: null,
-        electricity_provider: null,
-        electricity_account_number: null,
+        rooms: [],
         notes: null,
       },
     ];
@@ -424,7 +402,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(html).not.toContain('CUSTOMER COPY');
     expect(html).toContain('T-20');
     expect(html).not.toContain('Cheques No');
-    expect(html).toContain('Lulu Manager Villa');
+    expect(html).toContain('3 Rooms Villa');
     expect(html).toContain('Electricity');
     expect(html).toContain('If the lease contract includes electricity and water');
     expect(html).toContain('Lessor Signature / Stamp');
@@ -433,25 +411,28 @@ describe('BmAgreementPrintSheetComponent', () => {
     open.mockRestore();
   });
 
-  it('does nothing when the browser blocks the print window', () => {
+  it('falls back to window.print() when the browser blocks the print popup', () => {
     const component = fixture.componentInstance as any;
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
     expect(() => component.openPrintWindow()).not.toThrow();
-    expect(open).toHaveBeenCalled();
+    expect(open).toHaveBeenCalledOnce();
+    expect(printSpy).toHaveBeenCalledOnce();
 
     open.mockRestore();
+    printSpy.mockRestore();
   });
 
-  it('supports comma-separated utility ids for multiple rooms and omits role/branch from tenant details', () => {
+  it('renders room details for multiple rooms and omits role/branch from tenant details', () => {
     const room1 = {
       ...property,
       id: 11,
       property_code: 'RM-101',
       unit_number: 'Room 101',
-      utility_details: null,
-      electricity_account_number: 'E-101',
-      gas_connection_number: 'G-101',
+      utilities_paid_by: 'tenant' as const,
+      rooms: [{ id: 101, room_number: '101', details: 'Furnished', utilities: 'E-101, G-101' }],
+      room_ids: [101],
       notes: null,
     };
     const room2 = {
@@ -459,9 +440,9 @@ describe('BmAgreementPrintSheetComponent', () => {
       id: 12,
       property_code: 'RM-102',
       unit_number: 'Room 102',
-      utility_details: null,
-      electricity_account_number: 'E-102',
-      gas_connection_number: 'G-102',
+      utilities_paid_by: 'owner' as const,
+      rooms: [{ id: 102, room_number: '102', details: 'Standard', utilities: 'E-102, G-102' }],
+      room_ids: [102],
       notes: null,
     };
     const component = fixture.componentInstance as any;
@@ -488,22 +469,20 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(tenantTableText).not.toContain('Branch / الفرع');
     expect(tenantTableText).toContain('Gurpreet Singh Surinder Singh');
 
-    // Leased property follows the reference's eight-column row and includes file no
+    // Leased property follows the eight-column row and includes file no
     expect(text).toContain('Category');
-    expect(text).toContain('UNIT NO');
+    expect(text).toContain('Unit No:');
     expect(text).toContain('PLOT NO');
     expect(text).toContain('LAND MARK');
     expect(text).toContain('ADDRESS');
     expect(text).toContain('FILE NO');
     expect(text).toContain('F-99');
 
-    // Comma-separated IDs for multiple rooms
-    expect(text).toContain('E-101, E-102');
-    expect(text).toContain('G-101, G-102');
-
-    // Reference services row
-    expect(text).toContain('Etihad W&E Account No / Premise ID');
-    expect(text).toContain('Aircondition (With / Without)');
-    expect(text).toContain('Leaser / المؤجر');
+    // Room details and utilities for multiple rooms
+    expect(text).toContain('E-101, G-101');
+    expect(text).toContain('E-102, G-102');
+    expect(text).toContain('Paid by: Tenant');
+    expect(text).toContain('Paid by: Owner');
+    expect(text).toContain('PROPERTY ROOMS AND PROVIDED UTILITIES');
   });
 });

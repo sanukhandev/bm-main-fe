@@ -1,20 +1,33 @@
-import { Component, OnInit, inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, forkJoin, merge, of, startWith, switchMap } from 'rxjs';
 import {
   AccountsApiService,
   DailyMovement,
   PaymentModeSummary,
 } from '../../core/api/accounts-api.service';
+import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-accounts-reports',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterLink,
@@ -22,6 +35,7 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmStatusBadgeComponent,
+    BmMoneyComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -29,10 +43,68 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
         title="Accounts Reports"
         subtitle="Backend-calculated branch financial summaries & daily cashflow positions"
       >
-        <a routerLink="/app/accounts/dashboard" class="bm-btn bm-btn-secondary text-xs">
+        @if (!loading() && !error()) {
+          <button
+            type="button"
+            (click)="exportCsv()"
+            class="bm-btn bm-btn-secondary text-xs print:hidden"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            (click)="printReport()"
+            class="bm-btn bm-btn-secondary text-xs print:hidden"
+          >
+            Print
+          </button>
+        }
+        <a routerLink="/app/accounts/dashboard" class="bm-btn bm-btn-secondary text-xs print:hidden">
           Accounts Dashboard
         </a>
       </bm-page-header>
+
+      <!-- Date Range Filter Bar -->
+      <div class="bm-card p-4 flex flex-wrap items-end justify-between gap-4 print:hidden">
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="ar-date-from" class="block text-xs font-semibold text-slate-700 mb-1">
+              Date From
+            </label>
+            <input
+              id="ar-date-from"
+              type="date"
+              [value]="dateFrom()"
+              (change)="dateFrom.set($any($event.target).value)"
+              class="bm-input !w-auto text-xs font-medium"
+            />
+          </div>
+          <div>
+            <label for="ar-date-to" class="block text-xs font-semibold text-slate-700 mb-1">
+              Date To
+            </label>
+            <input
+              id="ar-date-to"
+              type="date"
+              [value]="dateTo()"
+              (change)="dateTo.set($any($event.target).value)"
+              class="bm-input !w-auto text-xs font-medium"
+            />
+          </div>
+          @if (dateFrom() || dateTo()) {
+            <button
+              type="button"
+              (click)="clearDates()"
+              class="h-10 px-3 text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+            >
+              Reset Dates
+            </button>
+          }
+        </div>
+        <div class="text-xs text-slate-600 font-medium">
+          Showing {{ filteredMovement().length }} of {{ movement().length }} days
+        </div>
+      </div>
 
       @if (loading()) {
         <bm-loading-state type="table"></bm-loading-state>
@@ -54,6 +126,7 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -64,13 +137,8 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 </svg>
                 <span>Total Inward</span>
               </div>
-              <div class="text-2xl font-extrabold text-emerald-700 tabular-nums flex items-center">
-                <dirham-symbol
-                  size="0.85em"
-                  weight="bold"
-                  class="mr-1 text-emerald-600 select-none"
-                ></dirham-symbol>
-                <span>{{ totalInward() | number: '1.2-2' }}</span>
+              <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">
+                <bm-money [amount]="totalInward()" size="0.85em" symbolClass="text-emerald-600" />
               </div>
             </div>
 
@@ -84,6 +152,7 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -94,26 +163,22 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 </svg>
                 <span>Total Outward</span>
               </div>
-              <div class="text-2xl font-extrabold text-rose-700 tabular-nums flex items-center">
-                <dirham-symbol
-                  size="0.85em"
-                  weight="bold"
-                  class="mr-1 text-rose-600 select-none"
-                ></dirham-symbol>
-                <span>{{ totalOutward() | number: '1.2-2' }}</span>
+              <div class="text-2xl font-extrabold text-rose-700 tabular-nums">
+                <bm-money [amount]="totalOutward()" size="0.85em" symbolClass="text-rose-600" />
               </div>
             </div>
 
             <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
               <div
-                class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4 text-blue-600"
+                  class="h-4 w-4 text-emerald-700"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -125,30 +190,26 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 <span>Net Cashflow</span>
               </div>
               <div
-                class="text-2xl font-extrabold tabular-nums flex items-center"
+                class="text-2xl font-extrabold tabular-nums"
                 [class.text-emerald-700]="netCashflow() > 0"
                 [class.text-rose-700]="netCashflow() < 0"
                 [class.text-slate-900]="netCashflow() === 0"
               >
-                <dirham-symbol
-                  size="0.85em"
-                  weight="bold"
-                  class="mr-1 opacity-80 select-none"
-                ></dirham-symbol>
-                <span>{{ netCashflow() | number: '1.2-2' }}</span>
+                <bm-money [amount]="netCashflow()" size="0.85em" />
               </div>
             </div>
 
             <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
               <div
-                class="flex items-center gap-1.5 text-xs font-semibold text-purple-700 uppercase tracking-wider"
+                class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase tracking-wider"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4 text-purple-600"
+                  class="h-4 w-4 text-emerald-700"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -159,7 +220,7 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 </svg>
                 <span>Total Transactions</span>
               </div>
-              <div class="text-2xl font-extrabold text-purple-700 tabular-nums">
+              <div class="text-2xl font-extrabold text-slate-900 tabular-nums">
                 {{ totalTransactionCount() }}
               </div>
             </div>
@@ -177,6 +238,7 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 <div class="flex items-center gap-3">
                   <div
                     class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                    aria-hidden="true"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -194,14 +256,14 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-base font-bold text-slate-900">Daily Cash Movement</h3>
-                    <p class="text-xs text-slate-500">Day-by-day cash inflow & outflow positions</p>
+                    <h2 class="text-base font-bold text-slate-900">Daily Cash Movement</h2>
+                    <p class="text-xs text-slate-600">Day-by-day cash inflow &amp; outflow positions</p>
                   </div>
                 </div>
                 <span
                   class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
                 >
-                  {{ movement().length }} Days
+                  {{ filteredMovement().length }} Days
                 </span>
               </div>
 
@@ -209,35 +271,25 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 <table class="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
+                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
                     >
-                      <th class="py-3 px-4">Date</th>
-                      <th class="py-3 px-4">Inward</th>
-                      <th class="py-3 px-4">Outward</th>
-                      <th class="py-3 px-4 text-right">Net Position</th>
+                      <th scope="col" class="py-3 px-4">Date</th>
+                      <th scope="col" class="py-3 px-4">Inward</th>
+                      <th scope="col" class="py-3 px-4">Outward</th>
+                      <th scope="col" class="py-3 px-4 text-right">Net Position</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    @for (row of movement(); track row.date) {
+                    @for (row of filteredMovement(); track row.date) {
                       <tr class="hover:bg-slate-50/60 transition-colors">
                         <td class="py-3 px-4 font-medium text-slate-700 tabular-nums">
-                          {{ row.date }}
+                          {{ formatDate(row.date) }}
                         </td>
                         <td class="py-3 px-4 font-semibold text-emerald-700 tabular-nums">
-                          <dirham-symbol
-                            size="0.85em"
-                            weight="bold"
-                            class="mr-1 select-none text-emerald-600/80"
-                          ></dirham-symbol>
-                          <span>{{ row.inward | number: '1.2-2' }}</span>
+                          <bm-money [amount]="row.inward" size="0.85em" />
                         </td>
                         <td class="py-3 px-4 font-semibold text-rose-700 tabular-nums">
-                          <dirham-symbol
-                            size="0.85em"
-                            weight="bold"
-                            class="mr-1 select-none text-rose-600/80"
-                          ></dirham-symbol>
-                          <span>{{ row.outward | number: '1.2-2' }}</span>
+                          <bm-money [amount]="row.outward" size="0.85em" />
                         </td>
                         <td
                           class="py-3 px-4 text-right font-bold tabular-nums"
@@ -245,17 +297,12 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                           [class.text-rose-700]="asNumber(row.net) < 0"
                           [class.text-slate-900]="asNumber(row.net) === 0"
                         >
-                          <dirham-symbol
-                            size="0.85em"
-                            weight="bold"
-                            class="mr-1 select-none opacity-80"
-                          ></dirham-symbol>
-                          <span>{{ row.net | number: '1.2-2' }}</span>
+                          <bm-money [amount]="row.net" size="0.85em" />
                         </td>
                       </tr>
                     } @empty {
                       <tr>
-                        <td colspan="4" class="p-8 text-center text-slate-500 font-medium">
+                        <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
                           No cash movement records available.
                         </td>
                       </tr>
@@ -274,7 +321,8 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
               <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
                 <div class="flex items-center gap-3">
                   <div
-                    class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
+                    class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                    aria-hidden="true"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -292,14 +340,14 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-base font-bold text-slate-900">Payment Mode Breakdown</h3>
-                    <p class="text-xs text-slate-500">
-                      Summary grouped by payment instrument & direction
+                    <h2 class="text-base font-bold text-slate-900">Payment Mode Breakdown</h2>
+                    <p class="text-xs text-slate-600">
+                      Summary grouped by payment instrument &amp; direction
                     </p>
                   </div>
                 </div>
                 <span
-                  class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60"
+                  class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200/60"
                 >
                   {{ modes().length }} Categories
                 </span>
@@ -309,12 +357,12 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                 <table class="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
+                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
                     >
-                      <th class="py-3 px-4">Payment Mode</th>
-                      <th class="py-3 px-4">Direction</th>
-                      <th class="py-3 px-4">Record Count</th>
-                      <th class="py-3 px-4 text-right">Aggregated Amount</th>
+                      <th scope="col" class="py-3 px-4">Payment Mode</th>
+                      <th scope="col" class="py-3 px-4">Direction</th>
+                      <th scope="col" class="py-3 px-4">Record Count</th>
+                      <th scope="col" class="py-3 px-4 text-right">Aggregated Amount</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
@@ -330,17 +378,12 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
                           {{ row.count }} transactions
                         </td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900 tabular-nums">
-                          <dirham-symbol
-                            size="0.85em"
-                            weight="bold"
-                            class="mr-1 text-slate-500 select-none"
-                          ></dirham-symbol>
-                          <span>{{ row.amount | number: '1.2-2' }}</span>
+                          <bm-money [amount]="row.amount" size="0.85em" />
                         </td>
                       </tr>
                     } @empty {
                       <tr>
-                        <td colspan="4" class="p-8 text-center text-slate-500 font-medium">
+                        <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
                           No payment mode breakdown available.
                         </td>
                       </tr>
@@ -356,18 +399,35 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
   `,
 })
 export class AccountsReportsComponent implements OnInit {
-  private api = inject(AccountsApiService);
+  readonly formatDate = formatUaeDate;
+  private readonly api = inject(AccountsApiService);
+  private readonly branchContext = inject(BranchContextService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload$ = new Subject<void>();
 
-  movement = signal<DailyMovement[]>([]);
-  modes = signal<PaymentModeSummary[]>([]);
-  loading = signal(true);
-  error = signal<string | null>(null);
+  readonly movement = signal<DailyMovement[]>([]);
+  readonly modes = signal<PaymentModeSummary[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly dateFrom = signal('');
+  readonly dateTo = signal('');
+
+  readonly filteredMovement = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    return this.movement().filter((row) => {
+      const d = (row.date || '').slice(0, 10);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    });
+  });
 
   readonly totalInward = computed(() =>
-    this.movement().reduce((acc, row) => acc + (Number(row.inward) || 0), 0),
+    this.filteredMovement().reduce((acc, row) => acc + (Number(row.inward) || 0), 0),
   );
   readonly totalOutward = computed(() =>
-    this.movement().reduce((acc, row) => acc + (Number(row.outward) || 0), 0),
+    this.filteredMovement().reduce((acc, row) => acc + (Number(row.outward) || 0), 0),
   );
   readonly netCashflow = computed(() => this.totalInward() - this.totalOutward());
   readonly totalTransactionCount = computed(() =>
@@ -375,33 +435,66 @@ export class AccountsReportsComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.load();
+    merge(this.reload$, this.branchContext.branchChanged$)
+      .pipe(
+        startWith(null),
+        switchMap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+          return forkJoin({
+            movement: this.api.getDailyMovement(),
+            summary: this.api.getPaymentModeSummary(),
+          }).pipe(
+            catchError((err) => {
+              this.error.set(err.message || 'Unable to load accounts reports.');
+              this.loading.set(false);
+              return of(null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        if (res) {
+          this.movement.set(res.movement.data);
+          this.modes.set(res.summary.data);
+          this.loading.set(false);
+        }
+      });
   }
 
   load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.api.getDailyMovement().subscribe({
-      next: (movement) => {
-        this.movement.set(movement.data);
-        this.api.getPaymentModeSummary().subscribe({
-          next: (modes) => {
-            this.modes.set(modes.data);
-            this.loading.set(false);
-          },
-          error: (err) => this.fail(err),
-        });
-      },
-      error: (err) => this.fail(err),
-    });
+    this.reload$.next();
   }
 
-  asNumber(val: any): number {
+  clearDates(): void {
+    this.dateFrom.set('');
+    this.dateTo.set('');
+  }
+
+  asNumber(val: unknown): number {
     return Number(val) || 0;
   }
 
-  private fail(err: { message?: string }): void {
-    this.error.set(err.message || 'Unable to load accounts reports.');
-    this.loading.set(false);
+  printReport(): void {
+    window.print();
+  }
+
+  exportCsv(): void {
+    const headers = ['Date', 'Inward (AED)', 'Outward (AED)', 'Net Position (AED)'];
+    const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      headers.map(escape).join(','),
+      ...this.filteredMovement().map((r) =>
+        [this.formatDate(r.date), r.inward, r.outward, r.net].map(escape).join(','),
+      ),
+    ];
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `accounts-daily-movement-${uaeDateInput()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

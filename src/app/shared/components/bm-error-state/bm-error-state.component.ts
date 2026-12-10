@@ -1,12 +1,14 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'bm-error-state',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
+      role="alert"
       class="rounded-2xl sm:rounded-3xl border border-rose-200/90 bg-gradient-to-br from-white via-rose-50/50 to-slate-50 p-6 sm:p-8 shadow-[0_10px_30px_rgba(244,63,94,0.06)] relative overflow-hidden text-center flex flex-col items-center justify-center my-6 transition-all duration-300 font-sans"
     >
       <!-- Background Ambient Glow Overlay -->
@@ -20,10 +22,11 @@ import { CommonModule } from '@angular/common';
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          class="h-6 w-6 text-rose-600 animate-pulse"
+          class="h-6 w-6 text-rose-600 motion-safe:animate-pulse"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
+          aria-hidden="true"
         >
           <path
             stroke-linecap="round"
@@ -38,7 +41,7 @@ import { CommonModule } from '@angular/common';
       <span
         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/90 text-rose-800 border border-rose-200/80 text-[11px] font-extrabold uppercase tracking-wider mb-2 relative z-10"
       >
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-600" aria-hidden="true"></span>
         <span>{{ title }}</span>
       </span>
 
@@ -61,6 +64,7 @@ import { CommonModule } from '@angular/common';
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"

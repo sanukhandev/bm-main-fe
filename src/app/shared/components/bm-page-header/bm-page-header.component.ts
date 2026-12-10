@@ -1,5 +1,6 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 export interface BreadcrumbItem {
   label: string;
@@ -9,31 +10,39 @@ export interface BreadcrumbItem {
 @Component({
   selector: 'bm-page-header',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         @if (breadcrumbs && breadcrumbs.length > 0) {
           <nav
-            class="mb-1.5 flex items-center gap-2 text-[11px] text-[#1B1E1C]/50 font-semibold uppercase tracking-[0.08em]"
+            aria-label="Breadcrumb"
+            class="mb-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-600 font-semibold uppercase tracking-[0.08em]"
           >
             @for (crumb of breadcrumbs; track crumb.label; let last = $last) {
-              <span>{{ crumb.label }}</span>
+              @if (crumb.url && !last) {
+                <a [routerLink]="crumb.url" class="hover:text-emerald-700 transition">
+                  {{ crumb.label }}
+                </a>
+              } @else {
+                <span [class.text-slate-900]="last">{{ crumb.label }}</span>
+              }
               @if (!last) {
-                <span class="text-[#1B1E1C]/30">/</span>
+                <span class="text-slate-300" aria-hidden="true">/</span>
               }
             }
           </nav>
         }
-        <h1 class="text-2xl md:text-3xl font-semibold text-[#1B1E1C] tracking-tight leading-tight">
+        <h1 class="text-2xl md:text-3xl font-semibold text-[#0F172A] tracking-tight leading-tight">
           {{ title }}
         </h1>
         @if (subtitle) {
-          <p class="mt-1 text-xs text-[#1B1E1C]/60 font-medium">{{ subtitle }}</p>
+          <p class="mt-1 text-xs text-slate-600 font-medium">{{ subtitle }}</p>
         }
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <ng-content></ng-content>
       </div>
     </div>

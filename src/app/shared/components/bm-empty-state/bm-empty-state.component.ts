@@ -1,10 +1,11 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'bm-empty-state',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/80 to-slate-100/50 p-8 sm:p-10 shadow-2xs relative overflow-hidden text-center flex flex-col items-center justify-center my-6 transition-all duration-300 font-sans"
@@ -19,6 +20,7 @@ import { CommonModule } from '@angular/common';
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
+          aria-hidden="true"
         >
           <path
             stroke-linecap="round"
@@ -29,12 +31,10 @@ import { CommonModule } from '@angular/common';
         </svg>
       </div>
 
-      <!-- Title Badge -->
-      <span
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-extrabold uppercase tracking-wider mb-2 relative z-10"
-      >
-        <span>{{ title }}</span>
-      </span>
+      <!-- Title -->
+      <h3 class="text-sm font-bold text-slate-900 tracking-tight mb-1 relative z-10">
+        {{ title }}
+      </h3>
 
       <!-- Description -->
       <p
@@ -43,14 +43,27 @@ import { CommonModule } from '@angular/common';
         {{ description }}
       </p>
 
-      @if (actionLabel) {
-        <button
-          type="button"
-          (click)="action.emit()"
-          class="mt-4 bm-btn bm-btn-primary text-xs font-bold px-5 py-2.5 shadow-md hover:shadow-lg transition relative z-10"
-        >
-          {{ actionLabel }}
-        </button>
+      @if (actionLabel || secondaryActionLabel) {
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5 relative z-10">
+          @if (actionLabel) {
+            <button
+              type="button"
+              (click)="action.emit()"
+              class="bm-btn bm-btn-primary text-xs font-bold px-5 py-2.5 shadow-md hover:shadow-lg transition"
+            >
+              {{ actionLabel }}
+            </button>
+          }
+          @if (secondaryActionLabel) {
+            <button
+              type="button"
+              (click)="secondaryAction.emit()"
+              class="bm-btn bm-btn-secondary text-xs font-semibold px-4 py-2.5 transition"
+            >
+              {{ secondaryActionLabel }}
+            </button>
+          }
+        </div>
       }
     </div>
   `,
@@ -59,5 +72,7 @@ export class BmEmptyStateComponent {
   @Input() title = 'No records found';
   @Input() description = 'There are no items to display right now.';
   @Input() actionLabel?: string;
+  @Input() secondaryActionLabel?: string;
   @Output() action = new EventEmitter<void>();
+  @Output() secondaryAction = new EventEmitter<void>();
 }

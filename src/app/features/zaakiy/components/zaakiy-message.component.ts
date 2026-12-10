@@ -1,5 +1,6 @@
-import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { BmMoneyComponent } from '../../../shared/components/bm-money/bm-money.component';
 import { ZaakiyOrbComponent } from './zaakiy-orb.component';
 import { ZaakiyComparisonCardComponent } from './zaakiy-comparison-card.component';
 import { ZaakiyTrendCardComponent } from './zaakiy-trend-card.component';
@@ -26,6 +27,7 @@ export interface ZaakiyProposalUiState {
 
 export interface ZaakiyMessageModel {
   id?: number;
+  localId?: string;
   role: 'user' | 'model';
   text: string;
   blocks: ZaakiyStructuredBlock[];
@@ -39,6 +41,7 @@ export interface ZaakiyMessageModel {
   standalone: true,
   imports: [
     CommonModule,
+    BmMoneyComponent,
     ZaakiyOrbComponent,
     ZaakiyComparisonCardComponent,
     ZaakiyTrendCardComponent,
@@ -47,12 +50,13 @@ export interface ZaakiyMessageModel {
     ZaakiyActionProposalCardComponent,
     ZaakiyDisambiguationCardComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex gap-3.5 transition-all duration-200"
+      class="flex gap-3.5 transition-all duration-200 select-text"
       [class.justify-end]="message.role === 'user'"
     >
-      <!-- Gemini-Style Sparkle Avatar for Assistant -->
+      <!-- Sparkle Avatar for Assistant -->
       @if (message.role === 'model') {
         <div class="mt-1 shrink-0">
           <bm-zaakiy-orb size="sm" [pulse]="isLoading && isLast && !message.text" />
@@ -68,18 +72,18 @@ export interface ZaakiyMessageModel {
       >
         <!-- Message Body -->
         @if (message.role === 'user') {
-          <div class="bg-slate-100 text-slate-900 rounded-3xl rounded-tr-md px-4 py-2.5 text-[15px] leading-relaxed font-poppins whitespace-pre-wrap">
+          <div class="bg-slate-100 text-slate-900 rounded-3xl rounded-tr-md px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap">
             {{ message.text }}
           </div>
         } @else {
-          <div class="text-[15px] leading-7 font-poppins text-slate-800 w-full">
+          <div class="text-[15px] leading-7 text-slate-800 w-full">
             @if (message.text) {
               <div
                 class="zaakiy-formatted-text space-y-2.5"
                 [innerHTML]="formattedMarkdown"
               ></div>
             } @else if (isLoading && isLast) {
-              <div class="flex items-center gap-2 text-slate-500 py-1">
+              <div class="flex items-center gap-2 text-slate-600 py-1">
                 <span class="text-sm font-normal animate-pulse">
                   {{ message.statusLabel || 'Thinking...' }}
                 </span>
@@ -88,19 +92,23 @@ export interface ZaakiyMessageModel {
           </div>
         }
 
-        <!-- Structured Data Blocks (Clean Flat Hierarchy, Zero Pill Clutter) -->
+        <!-- Structured Data Blocks -->
         @if (message.role === 'model' && message.blocks.length > 0) {
           <div class="mt-3 space-y-3.5 w-full">
             @for (block of message.blocks; track $index) {
-              <!-- Summary Metrics: Minimal Borderless Grid (No Pill Soup) -->
+              <!-- Summary Metrics -->
               @if (block.type === 'summary' && block.metrics?.length) {
                 <div class="py-3 border-y border-slate-100 space-y-2">
                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
                     @for (metric of visibleMetrics(block.metrics!, $index); track metric.metric) {
                       <div class="min-w-0">
-                        <div class="text-[11px] text-slate-400 font-normal truncate">{{ metric.label }}</div>
+                        <div class="text-[11px] text-slate-600 font-normal truncate">{{ metric.label }}</div>
                         <div class="text-sm font-semibold text-slate-900 tabular-nums mt-0.5">
-                          {{ formatMetricValue(metric) }}
+                          @if (isCurrencyMetric(metric)) {
+                            <bm-money [amount]="metricNumeric(metric.value)!" size="0.9em" />
+                          } @else {
+                            {{ formatMetricValue(metric) }}
+                          }
                         </div>
                       </div>
                     }
@@ -109,7 +117,7 @@ export interface ZaakiyMessageModel {
                     <button
                       type="button"
                       (click)="toggleMetrics($index)"
-                      class="text-xs font-medium text-slate-500 hover:text-slate-800 transition cursor-pointer pt-1"
+                      class="text-xs font-medium text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition cursor-pointer pt-1"
                     >
                       {{ isMetricsExpanded($index) ? 'Show fewer figures' : 'Show all ' + block.metrics!.length + ' verified figures' }}
                     </button>
@@ -117,22 +125,50 @@ export interface ZaakiyMessageModel {
                 </div>
               }
 
-              <!-- Verified Records: Clean Flat List -->
+              <!-- Structured Sections -->
+              @if (block.type === 'sections' && block.sections?.length) {
+                <div class="space-y-2.5">
+                  @for (section of block.sections; track section['title'] || section['heading'] || $index) {
+                    <div class="rounded-2xl border border-slate-200/80 bg-white p-3.5 space-y-1.5">
+                      @if (section['title'] || section['heading']) {
+                        <h4 class="text-xs font-semibold text-slate-900">
+                          {{ section['title'] || section['heading'] }}
+                        </h4>
+                      }
+                      @if (section['summary'] || section['body'] || section['description']) {
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                          {{ section['summary'] || section['body'] || section['description'] }}
+                        </p>
+                      }
+                      @if (sectionItems(section).length > 0) {
+                        <ul class="list-disc pl-4 space-y-1 text-xs text-slate-700 pt-1">
+                          @for (item of sectionItems(section); track $index) {
+                            <li>{{ item }}</li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Verified Records -->
               @if (block.type === 'records' && block.records?.length) {
-                <div class="rounded-2xl border border-slate-200/70 bg-white divide-y divide-slate-100 overflow-hidden text-xs font-poppins">
-                  @for (record of block.records; track (record.type || '') + ':' + (record.id || '') + ':' + (record.label || '')) {
+                <div class="rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 overflow-hidden text-xs">
+                  @for (record of block.records; track (record.type || '') + ':' + (record.id || '') + ':' + (record.label || '') + ':' + $index) {
                     <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-slate-50/70 transition">
                       <div class="min-w-0 flex items-center gap-2.5">
                         <span class="font-medium text-slate-900 truncate">{{ record.label || record.type }}</span>
                         @if (record.status) {
-                          <span class="text-[11px] text-slate-400 capitalize shrink-0">{{ record.status }}</span>
+                          <span class="text-[11px] text-slate-600 capitalize shrink-0">{{ record.status }}</span>
                         }
                       </div>
                       @if (recordRoute(record)) {
                         <button
                           type="button"
                           (click)="onNavigate.emit(recordRoute(record)!)"
-                          class="text-xs font-medium text-emerald-700 hover:text-emerald-900 cursor-pointer transition shrink-0"
+                          [attr.aria-label]="'Open ' + (record.label || record.type || 'record')"
+                          class="text-xs font-medium text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded cursor-pointer transition shrink-0"
                         >
                           Open →
                         </button>
@@ -175,12 +211,12 @@ export interface ZaakiyMessageModel {
                 </div>
               }
 
-              <!-- Warnings: Quiet Inline Note -->
+              <!-- Warnings -->
               @if (block.type === 'warnings' && block.warnings?.length) {
-                <div class="space-y-1 text-xs text-slate-500">
+                <div class="space-y-1 text-xs text-slate-600">
                   @for (warn of block.warnings; track $index) {
                     <div class="flex items-start gap-2">
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" aria-hidden="true"></span>
                       <span>{{ warn['message'] || warn['code'] }}</span>
                     </div>
                   }
@@ -208,17 +244,17 @@ export interface ZaakiyMessageModel {
                 />
               }
 
-              <!-- Follow-Up Suggestions: Clean Quiet Rows (No Pill Walls) -->
+              <!-- Follow-Up Suggestions -->
               @if (block.type === 'suggestions' && block.suggestions?.length && isLast) {
                 <div class="pt-2 border-t border-slate-100 divide-y divide-slate-100/80">
                   @for (sug of block.suggestions!.slice(0, 3); track sug) {
                     <button
                       type="button"
                       (click)="onSelectPrompt.emit(sug)"
-                      class="w-full text-left py-2 px-1 text-[13px] text-slate-600 hover:text-slate-950 transition flex items-center justify-between gap-2 cursor-pointer group"
+                      class="w-full text-left py-2 px-1 text-[13px] text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition flex items-center justify-between gap-2 cursor-pointer group"
                     >
                       <span>{{ sug }}</span>
-                      <span class="text-slate-300 group-hover:text-emerald-600 transition">→</span>
+                      <span class="text-slate-500 group-hover:text-emerald-700 transition" aria-hidden="true">→</span>
                     </button>
                   }
                 </div>
@@ -227,17 +263,17 @@ export interface ZaakiyMessageModel {
           </div>
         }
 
-        <!-- Quiet Inline Navigation Links (No Loud Solid Button Pills) -->
+        <!-- Quiet Inline Navigation Links -->
         @if (message.role === 'model' && resolvedActions.length > 0) {
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3">
             @for (action of resolvedActions; track formatActionUrl(action)) {
               <button
                 type="button"
                 (click)="onNavigate.emit(formatActionUrl(action))"
-                class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50/70 px-2 py-1 -ml-2 rounded-lg transition cursor-pointer"
+                class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 px-2 py-1 -ml-2 rounded-lg transition cursor-pointer"
               >
                 <span>{{ action.label }}</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
               </button>
@@ -245,23 +281,23 @@ export interface ZaakiyMessageModel {
           </div>
         }
 
-        <!-- Gemini-Style Subtle Bottom Icon Toolbar (Copy + Thumbs Up/Down) -->
+        <!-- Bottom Icon Toolbar (Copy + Thumbs Up/Down) -->
         @if (message.role === 'model' && message.text && !(isLoading && isLast)) {
-          <div class="flex items-center gap-1 mt-2 -ml-1.5 text-slate-400">
+          <div class="flex items-center gap-1 mt-2 -ml-1.5 text-slate-600">
             <button
               type="button"
               (click)="copyMessageText()"
               [title]="copied() ? 'Copied' : 'Copy response'"
               aria-label="Copy response"
-              class="w-8 h-8 rounded-full hover:bg-slate-100 hover:text-slate-700 transition flex items-center justify-center cursor-pointer"
-              [class.text-emerald-600]="copied()"
+              class="w-8 h-8 rounded-full hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
+              [class.text-emerald-700]="copied()"
             >
               @if (copied()) {
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               } @else {
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
               }
@@ -271,15 +307,16 @@ export interface ZaakiyMessageModel {
               <button
                 type="button"
                 (click)="onFeedback.emit({ messageId: message.id!, feedback: 'helpful' })"
+                [attr.aria-pressed]="message.feedback === 'helpful'"
                 title="Good response"
-                class="w-8 h-8 rounded-full hover:bg-slate-100 transition flex items-center justify-center cursor-pointer"
+                class="w-8 h-8 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
                 [ngClass]="{
-                  'text-emerald-600 bg-emerald-50': message.feedback === 'helpful',
-                  'text-slate-400 hover:text-slate-700': message.feedback !== 'helpful'
+                  'text-emerald-700 bg-emerald-50': message.feedback === 'helpful',
+                  'text-slate-600 hover:text-slate-900': message.feedback !== 'helpful'
                 }"
               >
                 <span class="sr-only">Helpful</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
                 </svg>
               </button>
@@ -287,15 +324,16 @@ export interface ZaakiyMessageModel {
               <button
                 type="button"
                 (click)="onFeedback.emit({ messageId: message.id!, feedback: 'unhelpful' })"
+                [attr.aria-pressed]="message.feedback === 'unhelpful'"
                 title="Needs work"
-                class="w-8 h-8 rounded-full hover:bg-slate-100 transition flex items-center justify-center cursor-pointer"
+                class="w-8 h-8 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
                 [ngClass]="{
-                  'text-rose-600 bg-rose-50': message.feedback === 'unhelpful',
-                  'text-slate-400 hover:text-slate-700': message.feedback !== 'unhelpful'
+                  'text-rose-700 bg-rose-50': message.feedback === 'unhelpful',
+                  'text-slate-600 hover:text-slate-900': message.feedback !== 'unhelpful'
                 }"
               >
                 <span class="sr-only">Needs work</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zM17 2h2.67A2.31 2.31 0 0122 4v7a2.31 2.31 0 01-2.33 2H17" />
                 </svg>
               </button>
@@ -353,6 +391,24 @@ export interface ZaakiyMessageModel {
         margin-bottom: 0.5rem;
         line-height: 1.7;
       }
+      :host ::ng-deep .zaakiy-formatted-text table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8125rem;
+      }
+      :host ::ng-deep .zaakiy-formatted-text th {
+        text-align: left;
+        font-weight: 600;
+        color: #334155;
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.5rem 0.75rem;
+      }
+      :host ::ng-deep .zaakiy-formatted-text td {
+        color: #0f172a;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 0.5rem 0.75rem;
+      }
     `,
   ],
 })
@@ -370,6 +426,8 @@ export class ZaakiyMessageComponent {
 
   copied = signal(false);
   private expandedMetrics = signal<Record<number, boolean>>({});
+  private lastMarkdownSource: string | null = null;
+  private lastMarkdownHtml = '';
 
   visibleMetrics(metrics: ZaakiyMetricCard[], blockIndex: number): ZaakiyMetricCard[] {
     return this.isMetricsExpanded(blockIndex) ? metrics : metrics.slice(0, 6);
@@ -384,6 +442,21 @@ export class ZaakiyMessageComponent {
       ...state,
       [blockIndex]: !state[blockIndex],
     }));
+  }
+
+  sectionItems(section: Record<string, unknown>): string[] {
+    const raw = section['items'] ?? section['bullets'] ?? section['points'];
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const rec = item as Record<string, unknown>;
+          return String(rec['label'] ?? rec['text'] ?? rec['title'] ?? '');
+        }
+        return String(item ?? '');
+      })
+      .filter((s) => s.trim().length > 0);
   }
 
   proposalState(proposalId: string): ZaakiyProposalUiState | undefined {
@@ -424,16 +497,28 @@ export class ZaakiyMessageComponent {
   }
 
   copyMessageText(): void {
-    if (!this.message.text) return;
-    navigator.clipboard.writeText(this.message.text).then(() => {
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    });
+    if (!this.message.text || !navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(this.message.text)
+      .then(() => {
+        this.copied.set(true);
+        setTimeout(() => this.copied.set(false), 2000);
+      })
+      .catch(() => {
+        // Ignore clipboard denial in restricted contexts.
+      });
   }
 
   recordRoute(record: ZaakiyStructuredRecord): string | null {
-    if (!record.id) return null;
     const type = (record.type || '').toLowerCase();
+    if (type === 'petty_cash') return '/app/accounts/petty-cash';
+    if (type === 'receipt') return '/app/accounts/inward';
+    if (type === 'payment') return '/app/accounts/outward';
+    if (type === 'account_transaction') {
+      const direction = String(record.fields?.['direction'] || '').toLowerCase();
+      return direction === 'outward' ? '/app/accounts/outward' : '/app/accounts/inward';
+    }
+    if (!record.id) return null;
     if (
       type === 'tenant' ||
       type === 'owner' ||
@@ -452,72 +537,171 @@ export class ZaakiyMessageComponent {
     return null;
   }
 
+  metricNumeric(val: string | number | boolean): number | null {
+    if (typeof val === 'number') return Number.isNaN(val) ? null : val;
+    if (typeof val === 'string' && val.trim() !== '') {
+      const parsed = parseFloat(val.replace(/,/g, ''));
+      return Number.isNaN(parsed) ? null : parsed;
+    }
+    return null;
+  }
+
+  isCurrencyMetric(metric: ZaakiyMetricCard): boolean {
+    const unit = (metric.unit || '').toLowerCase();
+    return (unit === 'aed' || unit === 'currency') && this.metricNumeric(metric.value) !== null;
+  }
+
   formatMetricValue(metric: ZaakiyMetricCard): string {
     const val = metric.value;
-    if (metric.unit === 'AED' && typeof val === 'number') {
-      return `AED ${val.toLocaleString()}`;
+    const unit = (metric.unit || '').toLowerCase();
+    const num = this.metricNumeric(val);
+
+    if (unit === 'percent' || unit === '%' || unit === 'percentage') {
+      if (num !== null) return `${num.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+      const str = String(val ?? '');
+      return str.endsWith('%') ? str : `${str}%`;
     }
-    if (metric.unit === 'AED' && typeof val === 'string' && !Number.isNaN(Number(val))) {
-      return `AED ${Number(val).toLocaleString()}`;
+    if (unit === 'days' || unit === 'day') {
+      if (num !== null) return `${num.toLocaleString('en-US', { maximumFractionDigits: 2 })} days`;
+      return `${String(val ?? '')} days`;
     }
-    if (metric.unit === 'percent' && typeof val === 'number') {
-      return `${val}%`;
+    if (num !== null && unit === 'count') {
+      return num.toLocaleString('en-US');
     }
     return String(val ?? '');
   }
 
   get formattedMarkdown(): string {
-    if (!this.message.text) return '';
-    let formatted = this.message.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const raw = this.message?.text || '';
+    if (raw === this.lastMarkdownSource) {
+      return this.lastMarkdownHtml;
+    }
+    this.lastMarkdownSource = raw;
+    this.lastMarkdownHtml = this.parseMarkdown(raw);
+    return this.lastMarkdownHtml;
+  }
 
-    // Headings (support ####, ###, ##, #)
-    formatted = formatted.replace(/^#### (.*$)/gim, '<h3>$1</h3>');
-    formatted = formatted.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    formatted = formatted.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    formatted = formatted.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-
-    // Bold, italic, code
-    formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    formatted = formatted.replace(/`(.*?)`/g, '<code>$1</code>');
-
-    const lines = formatted.split('\n');
-    let inUnordered = false;
-    let inOrdered = false;
+  private parseMarkdown(raw: string): string {
+    if (!raw) return '';
+    const escaped = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const lines = escaped.split('\n');
     const output: string[] = [];
 
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('<h3>') || trimmed.startsWith('<h2>') || trimmed.startsWith('<h1>')) {
-        if (inUnordered) { output.push('</ul>'); inUnordered = false; }
-        if (inOrdered) { output.push('</ol>'); inOrdered = false; }
-        output.push(trimmed);
-      } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+    let inUnordered = false;
+    let inOrdered = false;
+
+    const closeLists = () => {
+      if (inUnordered) {
+        output.push('</ul>');
+        inUnordered = false;
+      }
+      if (inOrdered) {
+        output.push('</ol>');
+        inOrdered = false;
+      }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+
+      // Markdown table: header row + separator row (|---|---|)
+      if (
+        trimmed.startsWith('|') &&
+        trimmed.endsWith('|') &&
+        i + 1 < lines.length &&
+        /^\|[\s:-]+(\|[\s:-]+)*\|$/.test(lines[i + 1].trim())
+      ) {
+        closeLists();
+        const headerCells = this.splitTableRow(trimmed);
+        const bodyRows: string[][] = [];
+        i += 2; // skip separator row
+        while (i < lines.length) {
+          const rowTrimmed = lines[i].trim();
+          if (!rowTrimmed.startsWith('|') || !rowTrimmed.endsWith('|')) {
+            i -= 1;
+            break;
+          }
+          bodyRows.push(this.splitTableRow(rowTrimmed));
+          i += 1;
+        }
+        const thead = `<thead><tr>${headerCells
+          .map((c) => `<th scope="col">${this.formatInline(c)}</th>`)
+          .join('')}</tr></thead>`;
+        const tbody =
+          bodyRows.length > 0
+            ? `<tbody>${bodyRows
+                .map(
+                  (row) =>
+                    `<tr>${row.map((c) => `<td>${this.formatInline(c)}</td>`).join('')}</tr>`,
+                )
+                .join('')}</tbody>`
+            : '';
+        output.push(
+          `<div class="overflow-x-auto my-2 rounded-xl border border-slate-200"><table>${thead}${tbody}</table></div>`,
+        );
+        continue;
+      }
+
+      // Headings (parsed before inline emphasis)
+      const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+      if (headingMatch) {
+        closeLists();
+        const level = Math.min(headingMatch[1].length, 3);
+        output.push(`<h${level}>${this.formatInline(headingMatch[2])}</h${level}>`);
+        continue;
+      }
+
+      // Unordered list items (* or -) parsed BEFORE inline *italic*
+      const ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
+      if (ulMatch) {
         if (!inUnordered) {
-          if (inOrdered) { output.push('</ol>'); inOrdered = false; }
+          if (inOrdered) {
+            output.push('</ol>');
+            inOrdered = false;
+          }
           output.push('<ul>');
           inUnordered = true;
         }
-        output.push(`<li>${trimmed.slice(2)}</li>`);
-      } else if (/^\d+\.\s/.test(trimmed)) {
+        output.push(`<li>${this.formatInline(ulMatch[1])}</li>`);
+        continue;
+      }
+
+      // Ordered list items
+      const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+      if (olMatch) {
         if (!inOrdered) {
-          if (inUnordered) { output.push('</ul>'); inUnordered = false; }
+          if (inUnordered) {
+            output.push('</ul>');
+            inUnordered = false;
+          }
           output.push('<ol>');
           inOrdered = true;
         }
-        output.push(`<li>${trimmed.replace(/^\d+\.\s/, '')}</li>`);
-      } else {
-        if (inUnordered) { output.push('</ul>'); inUnordered = false; }
-        if (inOrdered) { output.push('</ol>'); inOrdered = false; }
-        if (trimmed) {
-          output.push(`<p>${trimmed}</p>`);
-        }
+        output.push(`<li>${this.formatInline(olMatch[1])}</li>`);
+        continue;
+      }
+
+      closeLists();
+      if (trimmed) {
+        output.push(`<p>${this.formatInline(trimmed)}</p>`);
       }
     }
 
-    if (inUnordered) output.push('</ul>');
-    if (inOrdered) output.push('</ol>');
-
+    closeLists();
     return output.join('');
+  }
+
+  private splitTableRow(row: string): string[] {
+    return row
+      .slice(1, -1)
+      .split('|')
+      .map((cell) => cell.trim());
+  }
+
+  private formatInline(text: string): string {
+    return text
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>');
   }
 }

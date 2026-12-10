@@ -2,6 +2,16 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 export const UAE_TIME_ZONE = 'Asia/Dubai';
 
+export const UAE_EMIRATES = [
+  'Abu Dhabi',
+  'Dubai',
+  'Sharjah',
+  'Ajman',
+  'Umm Al Quwain',
+  'Ras Al Khaimah',
+  'Fujairah',
+] as const;
+
 export function uaeDateInput(date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en', {
     timeZone: UAE_TIME_ZONE,
@@ -31,6 +41,23 @@ export function formatUaeDate(value: string | Date | null | undefined): string {
   }).formatToParts(date);
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return `${values['day']}/${values['month']}/${values['year']}`;
+}
+
+export function formatUaeDateTime(value: string | Date | null | undefined): string {
+  if (!value) return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: UAE_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values['day']}/${values['month']}/${values['year']}, ${values['hour']}:${values['minute']}`;
 }
 
 /**

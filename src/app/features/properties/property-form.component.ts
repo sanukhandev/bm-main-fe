@@ -1,23 +1,41 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
-import { PropertiesApiService } from '../../core/api/properties-api.service';
-import { CustomersApiService } from '../../core/api/customers-api.service';
-import { Property, PropertyType, PropertyUsage, PropertyRoom } from '../../shared/models/property.models';
-import { Customer } from '../../shared/models/customer.models';
-
 import {
   BmComboboxComponent,
   ComboboxOption,
 } from '../../shared/components/bm-combobox/bm-combobox.component';
+import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
+import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
+import { PropertiesApiService } from '../../core/api/properties-api.service';
+import { CustomersApiService } from '../../core/api/customers-api.service';
+import {
+  CreatePropertyDto,
+  PropertyRoom,
+  PropertyType,
+  PropertyUsage,
+} from '../../shared/models/property.models';
+import { Customer } from '../../shared/models/customer.models';
+import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-property-form',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -38,10 +56,7 @@ import {
             : 'Register a new property in the current branch'
         "
       >
-        <a
-          routerLink="/app/properties"
-          class="bm-btn bm-btn-secondary text-xs font-semibold px-4 py-2 rounded-xl border border-slate-200 shadow-xs hover:bg-slate-100 transition"
-        >
+        <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-xs font-semibold">
           Cancel
         </a>
       </bm-page-header>
@@ -55,6 +70,7 @@ import {
           <!-- Top Server Error Alert -->
           @if (serverError()) {
             <div
+              role="alert"
               class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs"
             >
               <svg
@@ -63,6 +79,7 @@ import {
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -79,7 +96,7 @@ import {
           }
 
           <!-- SECTION 1: Property Owner Assignment -->
-          <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
+          <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
                 class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
@@ -90,6 +107,7 @@ import {
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -103,23 +121,29 @@ import {
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
                   Property Owner Assignment
                 </h3>
-                <p class="text-xs text-slate-500 font-normal">
+                <p class="text-xs text-slate-600 font-normal">
                   Assign master property owner for asset isolation and contract routing
                 </p>
               </div>
             </div>
 
             <div>
-              <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+              <label
+                for="property-owner"
+                class="block text-[13px] font-semibold text-slate-800 mb-2"
+              >
                 Property Owner <span class="text-rose-600 font-bold ml-0.5">*</span>
               </label>
               <bm-combobox
+                inputId="property-owner"
+                ariaLabel="Property Owner"
                 formControlName="owner_customer_id"
                 [options]="ownerOptions()"
                 [locked]="ownerPrefilled()"
                 placeholder="Search or select property owner..."
                 searchPlaceholder="Search owner by name, code, phone..."
                 [invalid]="isFieldInvalid('owner_customer_id')"
+                (searchChange)="loadOwners($event)"
               ></bm-combobox>
               @if (isFieldInvalid('owner_customer_id')) {
                 <span
@@ -133,7 +157,7 @@ import {
           </div>
 
           <!-- SECTION 2: Asset Details & Classification -->
-          <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
+          <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
                 class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
@@ -144,6 +168,7 @@ import {
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -157,7 +182,7 @@ import {
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
                   Asset Details & Classification
                 </h3>
-                <p class="text-xs text-slate-500 font-normal">
+                <p class="text-xs text-slate-600 font-normal">
                   Property identification and classification
                 </p>
               </div>
@@ -166,40 +191,40 @@ import {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
               <!-- Property Code -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Generated Property Code
+                <label
+                  for="property-code"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
+                >
+                  <span>Generated Property Code</span>
+                  <span class="text-[11px] text-slate-600 font-normal">System generated</span>
                 </label>
                 <input
+                  id="property-code"
                   type="text"
                   formControlName="property_code"
                   placeholder="Generated from branch, emirate, building, unit, and type"
                   readonly
-                  [attr.aria-invalid]="isFieldInvalid('property_code')"
-                  aria-describedby="property_code-error"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-500 placeholder:font-normal focus:outline-none"
                 />
-                @if (isFieldInvalid('property_code')) {
-                  <span
-                    id="property_code-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                  >
-                    Property code is required.
-                  </span>
-                }
               </div>
 
               <!-- Property / Unit Number -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-unit-number"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Property / Unit No. <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
                 <input
+                  id="property-unit-number"
                   type="text"
                   formControlName="unit_number"
                   placeholder="e.g. 101 or Villa 12"
                   [attr.aria-invalid]="isFieldInvalid('unit_number')"
                   aria-describedby="unit_number-error"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  [class.border-rose-400]="isFieldInvalid('unit_number')"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
                 @if (isFieldInvalid('unit_number')) {
                   <span
@@ -213,43 +238,61 @@ import {
 
               <!-- Building / Complex Name -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-building-name"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Building / Complex Name <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
                 <input
+                  id="property-building-name"
                   type="text"
                   formControlName="building_name"
                   placeholder="Building A / Al Madeena Tower"
                   [attr.aria-invalid]="isFieldInvalid('building_name')"
                   aria-describedby="building_name-error"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  [class.border-rose-400]="isFieldInvalid('building_name')"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
                 @if (isFieldInvalid('building_name')) {
-                  <span id="building_name-error" class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">Building name is required.</span>
+                  <span
+                    id="building_name-error"
+                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                  >
+                    Building name is required.
+                  </span>
                 }
               </div>
 
               <!-- Plot Number -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-plot-number"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Plot Number
                 </label>
                 <input
+                  id="property-plot-number"
                   type="text"
                   formControlName="plot_number"
                   placeholder="e.g. 42"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
               </div>
 
               <!-- Property Type -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-type"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Property Type <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
                 <select
+                  id="property-type"
                   formControlName="property_type"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 >
                   <option value="apartment">Apartment</option>
                   <option value="villa">Villa</option>
@@ -265,12 +308,16 @@ import {
 
               <!-- Usage -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-usage"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Usage
                 </label>
                 <select
+                  id="property-usage"
                   formControlName="usage"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 >
                   <option value="">Select usage</option>
                   <option value="residential">Residential</option>
@@ -279,11 +326,40 @@ import {
                 </select>
               </div>
 
+              <!-- Gross Area (sq ft) -->
+              <div>
+                <label
+                  for="property-area"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Gross Area (sq ft)
+                </label>
+                <input
+                  id="property-area"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="area"
+                  placeholder="e.g. 1250"
+                  [attr.aria-invalid]="isFieldInvalid('area')"
+                  aria-describedby="property-area-error"
+                  [class.border-rose-400]="isFieldInvalid('area')"
+                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                />
+                @if (isFieldInvalid('area')) {
+                  <span
+                    id="property-area-error"
+                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                  >
+                    Area must be 0 or greater.
+                  </span>
+                }
+              </div>
             </div>
           </div>
 
           <!-- SECTION 3: Location & Address -->
-          <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
+          <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
                 class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
@@ -294,6 +370,7 @@ import {
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -313,7 +390,7 @@ import {
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
                   Location & Address
                 </h3>
-                <p class="text-xs text-slate-500 font-normal">
+                <p class="text-xs text-slate-600 font-normal">
                   Physical location, street address, and emirate
                 </p>
               </div>
@@ -322,116 +399,259 @@ import {
             <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
               <!-- Address Line 1 -->
               <div class="md:col-span-3">
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-address-1"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Address Line 1
                 </label>
                 <input
+                  id="property-address-1"
                   type="text"
                   formControlName="address_line_1"
                   placeholder="Street address or physical property location"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                />
+              </div>
+
+              <!-- Address Line 2 -->
+              <div class="md:col-span-3">
+                <label
+                  for="property-address-2"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Address Line 2
+                </label>
+                <input
+                  id="property-address-2"
+                  type="text"
+                  formControlName="address_line_2"
+                  placeholder="Area, community, or PO Box (optional)"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
               </div>
 
               <!-- Landmark -->
               <div class="md:col-span-3">
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="property-landmark"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
                   Landmark
                 </label>
                 <input
+                  id="property-landmark"
                   type="text"
                   formControlName="landmark"
                   placeholder="e.g. Near Central Park"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
               </div>
 
               <!-- City -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2"> City </label>
+                <label
+                  for="property-city"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  City
+                </label>
                 <input
+                  id="property-city"
                   type="text"
                   formControlName="city"
                   placeholder="Dubai"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input h-11 w-full text-sm font-medium"
                 />
               </div>
 
               <!-- Emirate / State -->
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Emirate / State
+                <label
+                  for="property-emirate"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Emirate
                 </label>
-                <input
-                  type="text"
+                <select
+                  id="property-emirate"
                   formControlName="state_or_emirate"
-                  placeholder="Dubai"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                />
+                  class="bm-input h-11 w-full text-sm font-medium"
+                >
+                  <option value="">Select emirate</option>
+                  @for (emirate of emirates; track emirate) {
+                    <option [value]="emirate">{{ emirate }}</option>
+                  }
+                </select>
               </div>
 
               <!-- Country -->
               <div>
                 <label
-                  class="block text-[13px] font-semibold text-[#26312C] mb-2 flex items-center justify-between"
+                  for="property-country"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
                 >
                   <span>Country</span>
-                  <span class="text-[11px] text-slate-400 font-normal">Fixed (UAE)</span>
+                  <span class="text-[11px] text-slate-600 font-normal">Fixed (UAE)</span>
                 </label>
                 <input
+                  id="property-country"
                   type="text"
                   formControlName="country_code"
                   placeholder="AE"
                   readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-400 placeholder:font-normal focus:outline-none"
+                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           <!-- SECTION 4: Rooms -->
-          <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
+          <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                <span class="text-sm font-extrabold">R</span>
+              <div
+                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                  />
+                </svg>
               </div>
               <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Rooms</h3>
-                <p class="text-xs text-slate-500 font-normal">Enter the room count, then add room details and provided utilities.</p>
+                <p class="text-xs text-slate-600 font-normal">
+                  Enter the room count, then add room details and provided utilities.
+                </p>
               </div>
             </div>
             <div class="flex flex-wrap items-end gap-3">
-              <label class="block w-full max-w-[180px] text-xs font-semibold text-slate-700">Number of rooms
-                <input type="number" min="0" max="500" formControlName="room_count" (change)="syncRoomCount()" class="mt-2 w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" />
-              </label>
-              <label class="block w-full max-w-[220px] text-xs font-semibold text-slate-700">Utilities paid by
-                <select formControlName="utilities_paid_by" class="mt-2 w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150">
+              <div class="w-full max-w-[180px]">
+                <label
+                  for="property-room-count"
+                  class="block text-xs font-semibold text-slate-700 mb-2"
+                >
+                  Number of rooms
+                </label>
+                <input
+                  id="property-room-count"
+                  type="number"
+                  min="0"
+                  max="500"
+                  formControlName="room_count"
+                  (change)="syncRoomCount()"
+                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                />
+              </div>
+              <div class="w-full max-w-[220px]">
+                <label
+                  for="property-utilities-payer"
+                  class="block text-xs font-semibold text-slate-700 mb-2"
+                >
+                  Utilities paid by
+                </label>
+                <select
+                  id="property-utilities-payer"
+                  formControlName="utilities_paid_by"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                >
                   <option value="">Select payer</option>
                   <option value="owner">Owner</option>
                   <option value="tenant">Tenant</option>
                 </select>
-              </label>
-              <button type="button" (click)="addRoom()" class="h-11 shrink-0 px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">+ Add room</button>
+              </div>
+              <button
+                type="button"
+                (click)="addRoom()"
+                class="h-11 shrink-0 px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 transition cursor-pointer"
+              >
+                + Add room
+              </button>
             </div>
             @if (roomRows().length > 0) {
-              <div formArrayName="rooms" class="mt-5 overflow-x-auto">
+              <div
+                formArrayName="rooms"
+                class="mt-5 overflow-x-auto rounded-xl border border-slate-200"
+              >
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr class="bg-[#F2EFE9] border-b border-[#E5E0D8] text-[#1B1E1C]/60 font-semibold uppercase tracking-[0.08em] text-[10px]">
-                      <th class="py-3.5 px-4">Si #</th><th class="py-3.5 px-4">Room No</th><th class="py-3.5 px-4">Additional Details</th><th class="py-3.5 px-4">Provided Utilities</th><th class="py-3.5 px-4 text-right">Actions</th>
+                    <tr
+                      class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      <th scope="col" class="py-3 px-4">Si #</th>
+                      <th scope="col" class="py-3 px-4">Room No *</th>
+                      <th scope="col" class="py-3 px-4">Additional Details</th>
+                      <th scope="col" class="py-3 px-4">Provided Utilities</th>
+                      <th scope="col" class="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-[#E5E0D8]">
-                    @for (room of roomRows().controls; track $index) {
-                      <tr [formGroupName]="$index" class="hover:bg-[#F2EFE9]/40 transition-colors">
-                        <td class="py-3 px-4 font-semibold text-[#1B1E1C] tabular-nums">{{ $index + 1 }}</td>
-                        <td class="py-2 px-2"><input formControlName="room_number" aria-label="Room number" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
-                        <td class="py-2 px-2"><input formControlName="details" aria-label="Additional details" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
-                        <td class="py-2 px-2"><input formControlName="utilities" aria-label="Provided utilities" placeholder="e.g. Water, electricity" class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150" /></td>
-                        <td class="py-2 px-4 text-right">
-                          <button type="button" (click)="removeRoom($index)" title="Remove room" aria-label="Remove room" class="w-7 h-7 rounded-lg bg-[#B98D91]/15 text-[#B98D91] hover:bg-[#B98D91] hover:text-white border border-[#B98D91]/30 inline-flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B98D91]/40">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  <tbody class="divide-y divide-slate-100">
+                    @for (room of roomRows().controls; track room; let i = $index) {
+                      <tr [formGroupName]="i" class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3 px-4 font-semibold text-slate-800 tabular-nums align-top">
+                          {{ i + 1 }}
+                        </td>
+                        <td class="py-2 px-2 align-top">
+                          <input
+                            formControlName="room_number"
+                            [attr.aria-label]="'Room ' + (i + 1) + ' number'"
+                            [attr.aria-invalid]="isRoomFieldInvalid(i, 'room_number')"
+                            [class.border-rose-400]="isRoomFieldInvalid(i, 'room_number')"
+                            class="bm-input h-10 w-full text-sm font-medium"
+                          />
+                          @if (isRoomFieldInvalid(i, 'room_number')) {
+                            <span class="text-xs font-medium text-rose-600 mt-1 block">
+                              Room number is required.
+                            </span>
+                          }
+                        </td>
+                        <td class="py-2 px-2 align-top">
+                          <input
+                            formControlName="details"
+                            [attr.aria-label]="'Room ' + (i + 1) + ' additional details'"
+                            class="bm-input h-10 w-full text-sm font-medium"
+                          />
+                        </td>
+                        <td class="py-2 px-2 align-top">
+                          <input
+                            formControlName="utilities"
+                            [attr.aria-label]="'Room ' + (i + 1) + ' provided utilities'"
+                            placeholder="e.g. Water, electricity"
+                            class="bm-input h-10 w-full text-sm font-medium"
+                          />
+                        </td>
+                        <td class="py-2 px-4 text-right align-top">
+                          <button
+                            type="button"
+                            (click)="removeRoom(i)"
+                            title="Remove room"
+                            [attr.aria-label]="'Remove room ' + (i + 1)"
+                            class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition cursor-pointer"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              class="h-4 w-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
                             </svg>
                           </button>
                         </td>
@@ -444,7 +664,7 @@ import {
           </div>
 
           <!-- SECTION 5: Notes & Specifications -->
-          <div class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-xs">
+          <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
                 class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
@@ -455,6 +675,7 @@ import {
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -468,18 +689,21 @@ import {
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
                   Notes & Specifications
                 </h3>
-                <p class="text-xs text-slate-500 font-normal">
+                <p class="text-xs text-slate-600 font-normal">
                   Internal operational notes, specifications, or key details
                 </p>
               </div>
             </div>
 
             <div>
+              <label for="property-notes" class="sr-only">Notes & Specifications</label>
               <textarea
+                id="property-notes"
                 formControlName="notes"
+                aria-label="Property notes and specifications"
                 rows="3"
                 placeholder="Add any internal property specifications, key handover instructions, or notes..."
-                class="w-full p-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150 leading-relaxed"
+                class="bm-input w-full p-3.5 text-sm font-medium leading-relaxed"
               ></textarea>
             </div>
           </div>
@@ -488,27 +712,23 @@ import {
           <div
             class="sticky bottom-4 z-10 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/90 shadow-lg flex items-center justify-between mt-8"
           >
-            <div class="text-xs text-slate-500 font-medium hidden sm:block">
-              <span class="text-slate-400">Status:</span>
+            <div class="text-xs text-slate-600 font-medium hidden sm:block">
+              <span class="font-semibold">Status:</span>
               {{ isEditMode() ? 'Editing existing property asset' : 'Drafting new property asset' }}
             </div>
             <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-              <a
-                routerLink="/app/properties"
-                class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold border border-slate-200/80 transition"
-              >
-                Cancel
-              </a>
+              <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-sm"> Cancel </a>
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
-                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#132a13] to-[#31572c] hover:brightness-110 text-white text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                class="bm-btn bm-btn-primary text-sm flex items-center gap-2"
               >
                 @if (isSubmitting()) {
                   <svg
                     class="animate-spin -ml-1 h-4 w-4 text-white"
                     fill="none"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
                     <circle
                       class="opacity-25"
@@ -536,12 +756,19 @@ import {
     </div>
   `,
 })
-export class PropertyFormComponent implements OnInit {
-  private fb = inject(FormBuilder);
-  private api = inject(PropertiesApiService);
-  private customersApi = inject(CustomersApiService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
+  readonly emirates = UAE_EMIRATES;
+
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(PropertiesApiService);
+  private readonly customersApi = inject(CustomersApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly confirmService = inject(BmConfirmService);
+  private readonly toast = inject(BmToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private savedSuccessfully = false;
 
   isEditMode = signal(false);
   propertyId = signal<number | null>(null);
@@ -571,8 +798,10 @@ export class PropertyFormComponent implements OnInit {
     usage: ['' as PropertyUsage | ''],
     property_type: ['apartment' as PropertyType, Validators.required],
     building_name: ['', Validators.required],
+    area: ['', [Validators.min(0)]],
     landmark: [''],
     address_line_1: [''],
+    address_line_2: [''],
     city: ['Dubai'],
     state_or_emirate: ['Dubai'],
     country_code: ['AE'],
@@ -581,6 +810,10 @@ export class PropertyFormComponent implements OnInit {
     rooms: this.fb.array([]),
     notes: [''],
   });
+
+  hasUnsavedChanges(): boolean {
+    return this.propertyForm.dirty && !this.savedSuccessfully;
+  }
 
   ngOnInit(): void {
     this.loadOwners();
@@ -598,33 +831,66 @@ export class PropertyFormComponent implements OnInit {
     }
   }
 
-  loadOwners(): void {
+  loadOwners(search = ''): void {
     const prefilledOwnerId = Number(this.route.snapshot.queryParamMap.get('owner_customer_id'));
-    if (prefilledOwnerId > 0) {
-      this.customersApi.getCustomer(prefilledOwnerId).subscribe({
-        next: (res) => {
-          this.owners.set([res.data]);
-          this.applyPrefilledOwner([res.data]);
-        },
-      });
+    if (!search && prefilledOwnerId > 0) {
+      this.customersApi
+        .getCustomer(prefilledOwnerId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res) => {
+            this.owners.set([res.data]);
+            this.applyPrefilledOwner([res.data]);
+          },
+        });
       return;
     }
 
-    this.customersApi.getCustomers({ per_page: 100, role: 'owner' }).subscribe({
-      next: (res) => {
-        this.owners.set(res.data);
-        this.applyPrefilledOwner(res.data);
-      },
-      error: () => {
-        // Fallback to fetch all if role filter is unsupported
-        this.customersApi.getCustomers({ per_page: 100 }).subscribe({
-          next: (res) => {
-            this.owners.set(res.data);
-            this.applyPrefilledOwner(res.data);
-          },
-        });
-      },
-    });
+    const currentSelectedId = Number(this.propertyForm.get('owner_customer_id')?.value);
+    const currentSelected = this.owners().find((o) => o.id === currentSelectedId);
+
+    this.customersApi
+      .getCustomers({ per_page: 100, role: 'owner', search: search || undefined })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const merged =
+            currentSelected && !res.data.some((o) => o.id === currentSelected.id)
+              ? [currentSelected, ...res.data]
+              : res.data;
+          this.owners.set(merged);
+          this.applyPrefilledOwner(merged);
+        },
+        error: () => {
+          this.customersApi
+            .getCustomers({ per_page: 100, search: search || undefined })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (res) => {
+                const merged =
+                  currentSelected && !res.data.some((o) => o.id === currentSelected.id)
+                    ? [currentSelected, ...res.data]
+                    : res.data;
+                this.owners.set(merged);
+                this.applyPrefilledOwner(merged);
+              },
+            });
+        },
+      });
+  }
+
+  private ensureOwnerLoaded(ownerId: number): void {
+    if (!ownerId || this.owners().some((o) => o.id === ownerId)) return;
+    this.customersApi
+      .getCustomer(ownerId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.data && !this.owners().some((o) => o.id === res.data.id)) {
+            this.owners.update((list) => [res.data, ...list]);
+          }
+        },
+      });
   }
 
   private applyPrefilledOwner(owners: Customer[]): void {
@@ -642,37 +908,49 @@ export class PropertyFormComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    this.api.getProperty(id).subscribe({
-      next: (res) => {
-        const p = res.data;
-        this.propertyForm.patchValue({
-          owner_customer_id: String(p.owner_customer_id),
-          property_code: p.property_code,
-          unit_number: p.unit_number,
-          plot_number: p.plot_number || '',
-          usage: p.usage || '',
-          property_type: p.property_type,
-          building_name: p.building_name || '',
-          landmark: p.landmark || '',
-          address_line_1: p.address_line_1 || '',
-          city: p.city || 'Dubai',
-          state_or_emirate: p.state_or_emirate || 'Dubai',
-          country_code: p.country_code || 'AE',
-          utilities_paid_by: p.utilities_paid_by || '',
-          notes: p.notes || '',
-        });
-        this.setRooms(p.rooms || []);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        this.error.set(err.message || 'Unable to load property specifications.');
-        this.isLoading.set(false);
-      },
-    });
+    this.api
+      .getProperty(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const p = res.data;
+          this.propertyForm.patchValue({
+            owner_customer_id: String(p.owner_customer_id),
+            property_code: p.property_code,
+            unit_number: p.unit_number,
+            plot_number: p.plot_number || '',
+            usage: p.usage || '',
+            property_type: p.property_type,
+            building_name: p.building_name || '',
+            area: p.area !== null && p.area !== undefined ? String(p.area) : '',
+            landmark: p.landmark || '',
+            address_line_1: p.address_line_1 || '',
+            address_line_2: p.address_line_2 || '',
+            city: p.city || 'Dubai',
+            state_or_emirate: p.state_or_emirate || 'Dubai',
+            country_code: p.country_code || 'AE',
+            utilities_paid_by: p.utilities_paid_by || '',
+            notes: p.notes || '',
+          });
+          this.setRooms(p.rooms || []);
+          this.ensureOwnerLoaded(p.owner_customer_id);
+          this.propertyForm.markAsPristine();
+          this.isLoading.set(false);
+        },
+        error: (err) => {
+          this.error.set(err.message || 'Unable to load property specifications.');
+          this.isLoading.set(false);
+        },
+      });
   }
 
   isFieldInvalid(field: string): boolean {
     const control = this.propertyForm.get(field);
+    return !!(control && control.invalid && (control.dirty || control.touched));
+  }
+
+  isRoomFieldInvalid(index: number, field: string): boolean {
+    const control = this.roomRows().at(index)?.get(field);
     return !!(control && control.invalid && (control.dirty || control.touched));
   }
 
@@ -686,7 +964,10 @@ export class PropertyFormComponent implements OnInit {
     this.serverError.set(null);
 
     const val = this.propertyForm.value;
-    const dto = {
+    const areaVal =
+      val.area !== '' && val.area !== null && val.area !== undefined ? Number(val.area) : null;
+
+    const dto: CreatePropertyDto = {
       owner_customer_id: Number(val.owner_customer_id),
       unit_number: val.unit_number!,
       plot_number: val.plot_number || null,
@@ -694,68 +975,121 @@ export class PropertyFormComponent implements OnInit {
       name: [val.building_name, val.unit_number].filter(Boolean).join(' - '),
       property_type: val.property_type as PropertyType,
       building_name: val.building_name || null,
+      area: areaVal !== null && !Number.isNaN(areaVal) ? areaVal : null,
       landmark: val.landmark || null,
       address_line_1: val.address_line_1 || null,
+      address_line_2: val.address_line_2 || null,
       city: val.city || null,
       state_or_emirate: val.state_or_emirate || null,
       country_code: val.country_code || 'AE',
       utilities_paid_by: (val.utilities_paid_by || null) as 'owner' | 'tenant' | null,
-      rooms: ((val.rooms || []) as PropertyRoom[]).map(({ room_number, details, utilities }) => ({ room_number, details: details || null, utilities: utilities || null })),
+      rooms: ((val.rooms || []) as PropertyRoom[]).map(({ room_number, details, utilities }) => ({
+        room_number,
+        details: details || null,
+        utilities: utilities || null,
+      })),
       notes: val.notes || null,
     };
 
     if (this.isEditMode()) {
-      this.api.updateProperty(this.propertyId()!, dto).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.router.navigate(['/app/properties']);
-        },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          if (err.error?.errors) {
-            const messages = Object.values(err.error.errors).flat().join(' ');
-            this.serverError.set(messages || err.message || 'Validation failed.');
-          } else {
-            this.serverError.set(err.message || 'Failed to update property asset.');
-          }
-        },
-      });
+      this.api
+        .updateProperty(this.propertyId()!, dto)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.isSubmitting.set(false);
+            this.savedSuccessfully = true;
+            this.toast.success('Property updated');
+            this.router.navigate(['/app/properties']);
+          },
+          error: (err) => {
+            this.isSubmitting.set(false);
+            if (err.error?.errors) {
+              const messages = Object.values(err.error.errors).flat().join(' ');
+              this.serverError.set(messages || err.message || 'Validation failed.');
+            } else {
+              this.serverError.set(err.message || 'Failed to update property asset.');
+            }
+          },
+        });
     } else {
-      this.api.createProperty(dto).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.router.navigate(['/app/properties']);
-        },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          if (err.error?.errors) {
-            const messages = Object.values(err.error.errors).flat().join(' ');
-            this.serverError.set(messages || err.message || 'Validation failed.');
-          } else {
-            this.serverError.set(err.message || 'Failed to create property asset.');
-          }
-        },
-      });
+      this.api
+        .createProperty(dto)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.isSubmitting.set(false);
+            this.savedSuccessfully = true;
+            this.toast.success('Property created');
+            this.router.navigate(['/app/properties']);
+          },
+          error: (err) => {
+            this.isSubmitting.set(false);
+            if (err.error?.errors) {
+              const messages = Object.values(err.error.errors).flat().join(' ');
+              this.serverError.set(messages || err.message || 'Validation failed.');
+            } else {
+              this.serverError.set(err.message || 'Failed to create property asset.');
+            }
+          },
+        });
     }
   }
 
-  roomRows(): FormArray { return this.propertyForm.get('rooms') as FormArray; }
+  roomRows(): FormArray {
+    return this.propertyForm.get('rooms') as FormArray;
+  }
 
   addRoom(room: Partial<PropertyRoom> = {}): void {
-    this.roomRows().push(this.fb.group({ room_number: [room.room_number || String(this.roomRows().length + 1), Validators.required], details: [room.details || ''], utilities: [room.utilities || ''] }));
+    this.roomRows().push(
+      this.fb.group({
+        room_number: [room.room_number || String(this.roomRows().length + 1), Validators.required],
+        details: [room.details || ''],
+        utilities: [room.utilities || ''],
+      }),
+    );
     this.propertyForm.patchValue({ room_count: this.roomRows().length }, { emitEvent: false });
   }
 
   removeRoom(index: number): void {
     this.roomRows().removeAt(index);
     this.propertyForm.patchValue({ room_count: this.roomRows().length }, { emitEvent: false });
+    this.propertyForm.markAsDirty();
   }
 
-  syncRoomCount(): void {
-    const count = Math.max(0, Math.min(500, Number(this.propertyForm.get('room_count')?.value) || 0));
+  async syncRoomCount(): Promise<void> {
+    const count = Math.max(
+      0,
+      Math.min(500, Number(this.propertyForm.get('room_count')?.value) || 0),
+    );
+    const currentLen = this.roomRows().length;
+
+    if (count < currentLen) {
+      const removedControls = this.roomRows().controls.slice(count);
+      const hasData = removedControls.some((ctrl) => {
+        const details = String(ctrl.get('details')?.value || '').trim();
+        const utilities = String(ctrl.get('utilities')?.value || '').trim();
+        return details !== '' || utilities !== '';
+      });
+
+      if (hasData) {
+        const confirmed = await this.confirmService.confirm({
+          title: 'Remove rooms with details?',
+          message: `Reducing the room count from ${currentLen} to ${count} will discard rooms that contain details or utilities.`,
+          confirmLabel: 'Remove Rooms',
+          isDanger: true,
+        });
+        if (!confirmed) {
+          this.propertyForm.patchValue({ room_count: currentLen }, { emitEvent: false });
+          return;
+        }
+      }
+    }
+
     while (this.roomRows().length > count) this.roomRows().removeAt(this.roomRows().length - 1);
     while (this.roomRows().length < count) this.addRoom();
     this.propertyForm.patchValue({ room_count: count }, { emitEvent: false });
+    this.propertyForm.markAsDirty();
   }
 
   private setRooms(rooms: PropertyRoom[]): void {

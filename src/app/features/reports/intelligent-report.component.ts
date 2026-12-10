@@ -1,7 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, merge, of, switchMap } from 'rxjs';
 import {
   IntelligentReportApiService,
   IntelligentReportData,
@@ -10,23 +20,30 @@ import {
   ZaakiyPeriodComparison,
 } from '../../core/api/intelligent-report-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
+import { formatMoney, formatUaeDate } from '../../shared/utils/uae-formatters';
 import { ZaakiyOrbComponent } from '../zaakiy/components/zaakiy-orb.component';
+import { IntelligentTrendChartComponent } from './components/intelligent-trend-chart.component';
 
 type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals' | 'maintenance';
 
 @Component({
   selector: 'bm-intelligent-report',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
     RouterLink,
     BmErrorStateComponent,
     BmLoadingStateComponent,
+    BmMoneyComponent,
     ZaakiyOrbComponent,
+    IntelligentTrendChartComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -43,7 +60,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
             Authoritative Management Report
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
             A backend-calculated view of posted financial activity, collections, occupancy, and
             control exceptions for the selected scope and period.
           </p>
@@ -67,11 +84,12 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 text-slate-500"
+              class="h-4 w-4 text-slate-600"
               [class.animate-spin]="loading()"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -95,6 +113,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -108,17 +127,20 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
         </div>
       </div>
 
-      <!-- BENTO CONTROL FILTER CARD -->
+      <!-- CONTROL FILTER CARD -->
       <div
-        class="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/90 to-slate-100/70 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] relative overflow-hidden"
+        class="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-gradient-to-br from-white via-slate-50/90 to-slate-100/70 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] relative overflow-hidden space-y-3"
       >
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end relative z-10">
-          <!-- Period Selector -->
           <div class="lg:col-span-3">
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label
+              for="ir-period"
+              class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+            >
               Reporting Period
             </label>
             <select
+              id="ir-period"
               class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
               [(ngModel)]="period"
               (ngModelChange)="periodChanged()"
@@ -133,37 +155,49 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </select>
           </div>
 
-          <!-- Custom Date Range Inputs -->
           @if (period === 'custom') {
             <div class="lg:col-span-3">
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label
+                for="ir-date-from"
+                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
                 From Date
               </label>
               <input
+                id="ir-date-from"
                 type="date"
                 class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
                 [(ngModel)]="dateFrom"
+                (ngModelChange)="dateRangeError.set(null)"
               />
             </div>
             <div class="lg:col-span-3">
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label
+                for="ir-date-to"
+                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
                 To Date
               </label>
               <input
+                id="ir-date-to"
                 type="date"
                 class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
                 [(ngModel)]="dateTo"
+                (ngModelChange)="dateRangeError.set(null)"
               />
             </div>
           }
 
-          <!-- Scope Selector (SuperAdmin only) -->
           @if (isSuperAdmin()) {
             <div class="lg:col-span-3">
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label
+                for="ir-scope"
+                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
                 Analytics Scope
               </label>
               <select
+                id="ir-scope"
                 class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
                 [(ngModel)]="scope"
               >
@@ -173,13 +207,12 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </div>
           }
 
-          <!-- Submit Button -->
           <div class="lg:col-span-3">
             <button
               type="button"
               (click)="load()"
               [disabled]="loading()"
-              class="w-full h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold tracking-wide shadow-md transition-all duration-150 flex items-center justify-center gap-2"
+              class="w-full h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold tracking-wide shadow-md transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -187,6 +220,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -199,6 +233,15 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </button>
           </div>
         </div>
+
+        @if (dateRangeError()) {
+          <div
+            role="alert"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800"
+          >
+            {{ dateRangeError() }}
+          </div>
+        }
       </div>
 
       <!-- MAIN REPORT BODY CONTENT -->
@@ -208,26 +251,29 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
         <bm-error-state [message]="error()!" (retry)="load()"></bm-error-state>
       } @else if (report()) {
         <!-- REPORT METADATA STRIP -->
-        <div class="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-semibold px-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
             <span>Scope: {{ report()!.scope.label }}</span>
-            <span>•</span>
-            <span>Period: {{ report()!.period.from }} to {{ report()!.period.to }}</span>
+            <span aria-hidden="true">•</span>
+            <span>
+              Period: {{ formatDate(report()!.period.from) }} to {{ formatDate(report()!.period.to) }}
+            </span>
           </div>
-          <span class="font-mono text-slate-400"
-            >Granularity: {{ report()!.period.granularity }}</span
-          >
+          <span class="font-mono text-slate-600">
+            Granularity: {{ report()!.period.granularity }}
+          </span>
         </div>
 
         <!-- REPORT AUTHORITY & DATA BASIS -->
         <section
-          class="rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/80 via-white to-slate-50 p-5 sm:p-6 shadow-2xs"
+          class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50 p-5 sm:p-6 shadow-2xs"
         >
           <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
             <div class="flex items-start gap-3">
               <div
-                class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0"
+                class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0"
+                aria-hidden="true"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -248,7 +294,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <div class="flex flex-wrap items-center gap-2">
                   <h2 class="text-sm font-extrabold text-slate-900">Authoritative ERP snapshot</h2>
                   <span
-                    class="inline-flex items-center rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-800"
+                    class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800"
                   >
                     Deterministic analysis
                   </span>
@@ -262,56 +308,55 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </div>
 
             <div class="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600"
-                >{{ report()!.scope.label }}</span
-              >
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600"
-                >Posted transactions</span
-              >
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600"
-                >Review before statutory use</span
-              >
+              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                {{ report()!.scope.label }}
+              </span>
+              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                Posted transactions
+              </span>
+              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                Review before statutory use
+              </span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-4 border-t border-sky-100">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-4 border-t border-slate-200/70">
             <div>
-              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
                 Included source records
               </h3>
               <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
-                <li class="flex gap-2"><span class="text-sky-600">•</span>Posted inward and outward account transactions</li>
-                <li class="flex gap-2"><span class="text-sky-600">•</span>Tenant and owner installment schedules and allocations</li>
-                <li class="flex gap-2"><span class="text-sky-600">•</span>Active properties, occupancy links, and agreement dates</li>
+                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Posted inward and outward account transactions</li>
+                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Tenant and owner installment schedules and allocations</li>
+                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Active properties, occupancy links, and agreement dates</li>
               </ul>
             </div>
             <div>
-              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
                 Interpretation guardrails
               </h3>
               <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
-                <li class="flex gap-2"><span class="text-amber-600">•</span>Leakage findings are alerts for review, not confirmed fraud</li>
-                <li class="flex gap-2"><span class="text-amber-600">•</span>Operational result is income less cost captured in this ERP</li>
-                <li class="flex gap-2"><span class="text-amber-600">•</span>Use linked source records and the accounting note for final decisions</li>
+                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Leakage findings are alerts for review, not confirmed fraud</li>
+                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Operational result is income less cost captured in this ERP</li>
+                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Use linked source records and the accounting note for final decisions</li>
               </ul>
             </div>
           </div>
         </section>
 
-        <!-- 1. EDITORIAL BENTO HERO CARD: OPERATIONAL PROFIT / LOSS & LIQUIDITY -->
+        <!-- 1. EDITORIAL HERO CARD: OPERATIONAL PROFIT / LOSS & LIQUIDITY -->
         <div
-          class="rounded-2xl sm:rounded-3xl border border-[#E2E8F0] bg-white relative overflow-hidden p-6 sm:p-8 shadow-[0_12px_36px_rgba(15,23,42,0.06)] hover:shadow-[0_20px_45px_rgba(15,23,42,0.09)] transition-all duration-300 min-h-[300px] flex flex-col justify-between"
+          class="rounded-2xl sm:rounded-3xl border border-[#E2E8F0] bg-white relative overflow-hidden p-6 sm:p-8 shadow-[0_12px_36px_rgba(15,23,42,0.06)] hover:shadow-[0_20px_45px_rgba(15,23,42,0.09)] transition-all duration-300 min-h-[280px] flex flex-col justify-between"
         >
-          <!-- Static Top-to-Bottom Light Yellow Ambient Shade Overlay -->
           <div
             class="absolute inset-0 bg-gradient-to-b from-amber-400/12 via-amber-300/4 to-transparent pointer-events-none z-0"
+            aria-hidden="true"
           ></div>
 
-          <!-- Bottom Fluid Wave Animation Overlay (Green for Profit, Red for Deficit) -->
           <div
             class="absolute bottom-0 inset-x-0 h-44 sm:h-52 pointer-events-none overflow-hidden z-0 transition-opacity duration-500"
+            aria-hidden="true"
           >
-            <!-- Background Gradient Tint -->
             <div
               class="absolute inset-0 transition-colors duration-500 bg-gradient-to-t"
               [class.from-emerald-500/15]="number('operational_profit_loss') >= 0"
@@ -320,8 +365,6 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               [class.via-rose-500/5]="number('operational_profit_loss') < 0"
               [class.to-transparent]="true"
             ></div>
-
-            <!-- Secondary Soft Background Wave Silhouette -->
             <svg
               class="absolute bottom-0 inset-x-0 w-full h-full animate-wave-bottom-slow transition-colors duration-500 select-none opacity-40"
               [class.text-emerald-500/25]="number('operational_profit_loss') >= 0"
@@ -334,8 +377,6 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 d="M0,45 C200,85 400,35 600,65 C800,25 1000,70 1200,40 C1300,25 1380,60 1440,50 L1440,120 L0,120 Z"
               ></path>
             </svg>
-
-            <!-- Primary Animated SVG Bottom Wave Silhouette -->
             <svg
               class="absolute bottom-0 inset-x-0 w-full h-full animate-wave-bottom transition-colors duration-500 select-none"
               [class.text-emerald-500/20]="number('operational_profit_loss') >= 0"
@@ -350,28 +391,21 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </svg>
           </div>
 
-          <!-- Top Row Grid Structure: Left Centerpiece Metric | Center In/Out Statistics | Right Dirham Watermark Symbol -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center z-10 relative">
-            <!-- LEFT COLUMN (Col 6): Centerpiece Net Operational Result -->
             <div class="lg:col-span-6 space-y-2">
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-widest block">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-widest block">
                 Net Operational Result
               </span>
 
               <div
-                class="flex items-center gap-3 text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight tabular-nums transition-colors duration-300"
+                class="text-4xl sm:text-5xl lg:text-6xl font-display font-normal tracking-tight tabular-nums transition-colors duration-300"
                 [class.text-[#047857]]="number('operational_profit_loss') >= 0"
                 [class.text-[#DC2626]]="number('operational_profit_loss') < 0"
               >
-                <dirham-symbol
-                  size="0.85em"
-                  weight="bold"
-                  class="select-none shrink-0"
-                ></dirham-symbol>
-                <span>{{ formatMoney(report()!.summary['operational_profit_loss']) }}</span>
+                <bm-money [amount]="report()!.summary['operational_profit_loss']" size="0.85em" />
               </div>
 
-              <div class="flex items-center gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-3 pt-1">
                 <span
                   class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-md border"
                   [class.bg-emerald-50]="number('operational_profit_loss') >= 0"
@@ -387,21 +421,20 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       : '- Operational Deficit'
                   }}
                 </span>
-                <span class="text-xs text-slate-500 font-medium">
+                <span class="text-xs text-slate-600 font-medium">
                   Operating Margin:
-                  <strong class="text-slate-900 font-extrabold"
-                    >{{ report()!.summary.operating_margin_percent ?? '—' }}%</strong
-                  >
+                  <strong class="text-slate-900 font-extrabold">
+                    {{ report()!.summary.operating_margin_percent ?? '—' }}%
+                  </strong>
                 </span>
               </div>
             </div>
 
-            <!-- RIGHT COLUMN (Col 6): Operating Income & Operating Cost Statistics (Clean inline) -->
             <div class="lg:col-span-6 space-y-6">
-              <!-- Operating Income (Inline statistics without nested card box) -->
               <div class="flex items-center gap-3.5">
                 <div
                   class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#047857] flex items-center justify-center shrink-0 shadow-2xs"
+                  aria-hidden="true"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -419,28 +452,19 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                   </svg>
                 </div>
                 <div class="flex flex-col justify-center">
-                  <span
-                    class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#047857]"
-                  >
+                  <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#047857]">
                     Operating Income
                   </span>
-                  <div
-                    class="text-2xl sm:text-3xl font-bold text-[#047857] tabular-nums tracking-tight flex items-center"
-                  >
-                    <dirham-symbol
-                      size="0.95em"
-                      weight="bold"
-                      class="mr-1.5 select-none text-[#047857]/80"
-                    ></dirham-symbol>
-                    <span>{{ formatMoney(report()!.summary['operating_income']) }}</span>
+                  <div class="text-2xl sm:text-3xl font-bold text-[#047857] tabular-nums tracking-tight">
+                    <bm-money [amount]="report()!.summary['operating_income']" size="0.9em" />
                   </div>
                 </div>
               </div>
 
-              <!-- Operating Cost (Inline statistics without nested card box) -->
               <div class="flex items-center gap-3.5">
                 <div
                   class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200/80 text-[#DC2626] flex items-center justify-center shrink-0 shadow-2xs"
+                  aria-hidden="true"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -458,148 +482,77 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                   </svg>
                 </div>
                 <div class="flex flex-col justify-center">
-                  <span
-                    class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#DC2626]"
-                  >
+                  <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#DC2626]">
                     Operating Cost
                   </span>
-                  <div
-                    class="text-2xl sm:text-3xl font-bold text-[#DC2626] tabular-nums tracking-tight flex items-center"
-                  >
-                    <dirham-symbol
-                      size="0.95em"
-                      weight="bold"
-                      class="mr-1.5 select-none text-[#DC2626]/80"
-                    ></dirham-symbol>
-                    <span>{{ formatMoney(report()!.summary['operating_cost']) }}</span>
+                  <div class="text-2xl sm:text-3xl font-bold text-[#DC2626] tabular-nums tracking-tight">
+                    <bm-money [amount]="report()!.summary['operating_cost']" size="0.9em" />
                   </div>
                 </div>
               </div>
             </div>
           </div>
-
-          <!-- RIGHT-END OVERFLOW DIRHAM WATERMARK (Background watermark only, soft low opacity) -->
-          <div
-            class="absolute -right-8 -bottom-10 text-slate-800 opacity-[0.04] pointer-events-none select-none z-0"
-          >
-            <dirham-symbol size="15em" weight="bold"></dirham-symbol>
-          </div>
         </div>
 
-        <!-- 2. 6-CARD TACTILE BENTO METRICS GRID -->
+        <!-- 2. 6-CARD METRICS GRID -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <!-- Card 1: Net Cash Movement -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-              >Net Cash Movement</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-slate-500 select-none"
-              ></dirham-symbol>
-              <span>{{ formatMoney(report()!.summary['net_cash_movement']) }}</span>
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              Net Cash Movement
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+              <bm-money [amount]="report()!.summary['net_cash_movement']" size="0.85em" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Net movement during selected period</p>
+            <p class="text-xs text-slate-600 mt-1">Net movement during selected period</p>
           </div>
 
-          <!-- Card 2: Collection Efficiency -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-              >Collection Efficiency</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-baseline gap-1"
-            >
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              Collection Efficiency
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-baseline gap-1">
               <span>{{ report()!.summary.collection_efficiency_percent ?? '—' }}</span>
-              <span class="text-sm font-semibold text-slate-500">%</span>
+              <span class="text-sm font-semibold text-slate-600">%</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Tenant invoice collection performance</p>
+            <p class="text-xs text-slate-600 mt-1">Tenant invoice collection performance</p>
           </div>
 
-          <!-- Card 3: Pending Cheques -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-amber-800 uppercase tracking-wider block"
-              >Pending Cheques</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-amber-600 select-none"
-              ></dirham-symbol>
-              <span>{{ formatMoney(report()!.summary['pending_cheque_value']) }}</span>
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-amber-800 uppercase tracking-wider block">
+              Pending Cheques
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums mt-1">
+              <bm-money [amount]="report()!.summary['pending_cheque_value']" size="0.85em" symbolClass="text-amber-600" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Uncleared incoming cheques</p>
+            <p class="text-xs text-slate-600 mt-1">Uncleared incoming cheques</p>
           </div>
 
-          <!-- Card 4: Tenant Receivables -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-              >Tenant Receivables</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-slate-500 select-none"
-              ></dirham-symbol>
-              <span>{{ formatMoney(report()!.summary['tenant_receivables']) }}</span>
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              Tenant Receivables
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+              <bm-money [amount]="report()!.summary['tenant_receivables']" size="0.85em" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Outstanding tenant balances</p>
+            <p class="text-xs text-slate-600 mt-1">Outstanding tenant balances</p>
           </div>
 
-          <!-- Card 5: Owner Payables -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-              >Owner Payables</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-slate-500 select-none"
-              ></dirham-symbol>
-              <span>{{ formatMoney(report()!.summary['owner_payables']) }}</span>
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              Owner Payables
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1">
+              <bm-money [amount]="report()!.summary['owner_payables']" size="0.85em" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Due to property owners</p>
+            <p class="text-xs text-slate-600 mt-1">Due to property owners</p>
           </div>
 
-          <!-- Card 6: Overdue Installments -->
-          <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
-          >
-            <span class="text-xs font-bold text-rose-800 uppercase tracking-wider block"
-              >Overdue Installments</span
-            >
-            <div
-              class="text-2xl sm:text-3xl font-extrabold text-rose-600 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-rose-600/80 select-none"
-              ></dirham-symbol>
-              <span>{{ formatMoney(report()!.summary['overdue_installments']?.amount) }}</span>
+          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition">
+            <span class="text-xs font-bold text-rose-800 uppercase tracking-wider block">
+              Overdue Installments
+            </span>
+            <div class="text-2xl sm:text-3xl font-extrabold text-rose-600 tabular-nums mt-1">
+              <bm-money [amount]="report()!.summary['overdue_installments']?.amount" size="0.85em" symbolClass="text-rose-600" />
             </div>
             <p class="text-xs text-rose-700 font-semibold mt-1">
               {{ report()!.summary['overdue_installments']?.count || 0 }} Overdue Payments
@@ -609,10 +562,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
         <!-- 2B. ZAAKIY EXECUTIVE OVERVIEW & OPERATIONAL SKILLS -->
         @if (report()!.zaakiy; as zaakiy) {
-          <!-- Zaakiy Executive Overview -->
-          <section
-            class="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-2xs space-y-6"
-          >
+          <section class="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-2xs space-y-6">
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100"
             >
@@ -620,9 +570,10 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <bm-zaakiy-orb size="sm" />
                 <div>
                   <h2 class="text-base font-bold text-slate-900">Zaakiy Intelligence Overview</h2>
-                  <p class="text-xs text-slate-500">
+                  <p class="text-xs text-slate-600">
                     Deterministic executive briefing and period comparison vs
-                    {{ report()!.period.comparison_from }} to {{ report()!.period.comparison_to }}
+                    {{ formatDate(report()!.period.comparison_from) }} to
+                    {{ formatDate(report()!.period.comparison_to) }}
                   </p>
                 </div>
               </div>
@@ -635,7 +586,6 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </button>
             </div>
 
-            <!-- Executive Headline -->
             <p class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
               {{ zaakiy.overview.headline }}
             </p>
@@ -647,16 +597,16 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               >
                 @for (comp of zaakiy.overview.period_comparisons; track comp.metric) {
                   <div class="space-y-1">
-                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                       {{ comp.label }}
                     </div>
                     <div class="flex items-baseline gap-2">
                       <span class="text-base font-bold text-slate-900 tabular-nums">
-                        {{
-                          comp.unit === 'AED'
-                            ? 'AED ' + formatMoney(comp.current_value)
-                            : comp.current_value
-                        }}
+                        @if (comp.unit === 'AED') {
+                          <bm-money [amount]="comp.current_value" size="0.85em" />
+                        } @else {
+                          {{ comp.current_value }}
+                        }
                       </span>
                       <span
                         class="text-xs font-bold tabular-nums"
@@ -666,18 +616,18 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                         [class.text-rose-600]="
                           comp.direction !== 'unchanged' && !isPositiveDelta(comp)
                         "
-                        [class.text-slate-400]="comp.direction === 'unchanged'"
+                        [class.text-slate-600]="comp.direction === 'unchanged'"
                       >
                         {{ formatDelta(comp) }}
                       </span>
                     </div>
-                    <div class="text-[11px] text-slate-400 tabular-nums">
+                    <div class="text-[11px] text-slate-600 tabular-nums">
                       Prior:
-                      {{
-                        comp.unit === 'AED'
-                          ? 'AED ' + formatMoney(comp.comparison_value)
-                          : comp.comparison_value
-                      }}
+                      @if (comp.unit === 'AED') {
+                        <bm-money [amount]="comp.comparison_value" size="0.85em" />
+                      } @else {
+                        {{ comp.comparison_value }}
+                      }
                     </div>
                   </div>
                 }
@@ -687,13 +637,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             <!-- Highlights + Attention Signals -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-slate-100">
               <div class="lg:col-span-7 space-y-2.5">
-                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Executive Highlights
                 </h3>
                 <ul class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
                   @for (point of zaakiy.overview.highlights; track point) {
                     <li class="flex items-start gap-2.5">
-                      <span class="text-emerald-600 font-bold mt-0.5">•</span>
+                      <span class="text-emerald-600 font-bold mt-0.5" aria-hidden="true">•</span>
                       <span>{{ point }}</span>
                     </li>
                   }
@@ -701,7 +651,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </div>
 
               <div class="lg:col-span-5 space-y-2.5">
-                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Priority Attention Signals ({{ zaakiy.overview.attention_items.length }})
                 </h3>
                 @if (!zaakiy.overview.attention_items.length) {
@@ -716,15 +666,16 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                           class="w-2 h-2 rounded-full mt-1.5 shrink-0"
                           [class.bg-rose-600]="item.severity === 'critical'"
                           [class.bg-amber-500]="item.severity !== 'critical'"
+                          aria-hidden="true"
                         ></span>
                         <div class="min-w-0">
                           <div class="font-semibold text-slate-900">
                             {{ item.label }}
                             @if (item.branch) {
-                              <span class="text-slate-400 font-normal">· {{ item.branch }}</span>
+                              <span class="text-slate-600 font-normal">· {{ item.branch }}</span>
                             }
                           </div>
-                          <div class="text-slate-500">{{ item.rule }}</div>
+                          <div class="text-slate-600">{{ item.rule }}</div>
                         </div>
                       </li>
                     }
@@ -733,10 +684,9 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </div>
             </div>
 
-            <!-- Contextual Ask Zaakiy Prompts -->
             @if (zaakiy.overview.suggested_prompts.length) {
               <div class="pt-4 border-t border-slate-100 space-y-2">
-                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Follow Up with Zaakiy
                 </h3>
                 <div class="flex flex-wrap gap-x-5 gap-y-2">
@@ -761,22 +711,23 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             >
               <div>
                 <h2 class="text-base font-bold text-slate-900">Zaakiy Operational Skills</h2>
-                <p class="text-xs text-slate-500">
+                <p class="text-xs text-slate-600">
                   Live branch intelligence powered by Zaakiy’s five deterministic analytical skills
                 </p>
               </div>
 
-              <!-- Skill Filter Tabs -->
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Operational skill views">
                 @for (tab of skillTabs; track tab.key) {
                   <button
                     type="button"
+                    role="tab"
+                    [attr.aria-selected]="activeSkill() === tab.key"
                     (click)="activeSkill.set(tab.key)"
                     class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
                     [class.bg-slate-900]="activeSkill() === tab.key"
                     [class.text-white]="activeSkill() === tab.key"
                     [class.bg-slate-100]="activeSkill() !== tab.key"
-                    [class.text-slate-600]="activeSkill() !== tab.key"
+                    [class.text-slate-700]="activeSkill() !== tab.key"
                     [class.hover:bg-slate-200]="activeSkill() !== tab.key"
                   >
                     {{ tab.label }}
@@ -794,7 +745,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       <h3 class="text-sm font-bold text-slate-900">
                         {{ zaakiy.skills.collections.title }}
                       </h3>
-                      <p class="text-xs text-slate-500">
+                      <p class="text-xs text-slate-600">
                         Tenant collection velocity, receivable aging buckets, and cheque clearance
                       </p>
                     </div>
@@ -817,93 +768,84 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
                     <div>
-                      <div class="text-[11px] text-slate-400">Collected in Period</div>
+                      <div class="text-[11px] font-medium text-slate-600">Collected in Period</div>
                       <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
-                        AED {{ formatMoney(zaakiy.skills.collections.metrics.collected_amount) }}
+                        <bm-money [amount]="zaakiy.skills.collections.metrics.collected_amount" size="0.85em" />
                       </div>
-                      <div class="text-[11px] text-slate-400">
+                      <div class="text-[11px] text-slate-600">
                         {{ zaakiy.skills.collections.metrics.payment_count }} payments
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Overdue Receivables</div>
+                      <div class="text-[11px] font-medium text-slate-600">Overdue Receivables</div>
                       <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        AED {{ formatMoney(zaakiy.skills.collections.metrics.overdue_total) }}
+                        <bm-money [amount]="zaakiy.skills.collections.metrics.overdue_total" size="0.85em" />
                       </div>
-                      <div class="text-[11px] text-slate-400">
+                      <div class="text-[11px] text-slate-600">
                         {{ zaakiy.skills.collections.metrics.tenant_count_with_overdue }} tenant(s)
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Total Outstanding</div>
+                      <div class="text-[11px] font-medium text-slate-600">Total Outstanding</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        AED {{ formatMoney(zaakiy.skills.collections.metrics.outstanding_total) }}
+                        <bm-money [amount]="zaakiy.skills.collections.metrics.outstanding_total" size="0.85em" />
                       </div>
-                      <div class="text-[11px] text-slate-400">
-                        {{ zaakiy.skills.collections.metrics.tenant_count_with_outstanding }}
-                        tenant(s)
+                      <div class="text-[11px] text-slate-600">
+                        {{ zaakiy.skills.collections.metrics.tenant_count_with_outstanding }} tenant(s)
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Cheque Risk</div>
+                      <div class="text-[11px] font-medium text-slate-600">Cheque Risk</div>
                       <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.collections.metrics.pending_cheque_count }} pending /
                         {{ zaakiy.skills.collections.metrics.bounced_cheque_count }} bounced
                       </div>
-                      <div class="text-[11px] text-slate-400">Active inward cheques</div>
+                      <div class="text-[11px] text-slate-600">Active inward cheques</div>
                     </div>
                   </div>
 
                   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Receivable Aging -->
                     <div class="lg:col-span-5 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Receivable Aging Buckets
                       </div>
                       @for (bucket of zaakiy.skills.collections.aging; track bucket.bucket) {
                         <div class="space-y-1">
                           <div class="flex justify-between text-xs">
-                            <span class="font-medium text-slate-600 capitalize">{{
-                              bucket.bucket === 'current' ? 'Current' : bucket.bucket + ' days'
-                            }}</span>
+                            <span class="font-medium text-slate-600 capitalize">
+                              {{ bucket.bucket === 'current' ? 'Current' : bucket.bucket + ' days' }}
+                            </span>
                             <span class="font-semibold text-slate-900 tabular-nums">
-                              AED {{ formatMoney(bucket.amount) }}
+                              <bm-money [amount]="bucket.amount" size="0.85em" />
                             </span>
                           </div>
                           <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                             <div
                               class="h-full rounded-full transition-all"
                               [class.bg-emerald-500]="bucket.bucket === 'current'"
-                              [class.bg-amber-500]="
-                                bucket.bucket === '1-30' || bucket.bucket === '31-60'
-                              "
-                              [class.bg-rose-600]="
-                                bucket.bucket === '61-90' || bucket.bucket === '90+'
-                              "
-                              [style.width.%]="
-                                agingBarPercent(bucket.amount, zaakiy.skills.collections.aging)
-                              "
+                              [class.bg-amber-500]="bucket.bucket === '1-30' || bucket.bucket === '31-60'"
+                              [class.bg-rose-600]="bucket.bucket === '61-90' || bucket.bucket === '90+'"
+                              [style.width.%]="collectionsAgingPercent(bucket.amount)"
                             ></div>
                           </div>
                         </div>
                       }
                     </div>
 
-                    <!-- Top Overdue Tenants -->
                     <div class="lg:col-span-7 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Top Overdue Tenants
                       </div>
                       @if (!zaakiy.skills.collections.top_overdue_tenants.length) {
-                        <p class="text-xs text-slate-500">No overdue tenant balances.</p>
+                        <p class="text-xs text-slate-600">No overdue tenant balances.</p>
                       } @else {
                         <div class="overflow-x-auto">
                           <table class="w-full text-left text-xs">
                             <thead>
-                              <tr class="border-b border-slate-100 text-slate-400 font-semibold">
-                                <th class="py-1.5 pr-3">Tenant</th>
-                                <th class="py-1.5 px-2 text-right">Overdue</th>
-                                <th class="py-1.5 pl-2 text-right">Total Balance</th>
+                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
+                                <th scope="col" class="py-1.5 pr-3">Tenant</th>
+                                <th scope="col" class="py-1.5 px-2 text-right">Overdue</th>
+                                <th scope="col" class="py-1.5 pl-2 text-right">Total Balance</th>
                               </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -914,24 +856,16 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                 <tr>
                                   <td class="py-2 pr-3 font-medium text-slate-900">
                                     {{ tenant.display_name }}
-                                    <span class="text-slate-400 font-normal">
-                                      ({{ tenant.customer_code }})
-                                    </span>
+                                    <span class="text-slate-600 font-normal">({{ tenant.customer_code }})</span>
                                     @if (tenant.branch) {
-                                      <span class="text-slate-400 font-normal">
-                                        · {{ tenant.branch }}
-                                      </span>
+                                      <span class="text-slate-600 font-normal">· {{ tenant.branch }}</span>
                                     }
                                   </td>
-                                  <td
-                                    class="py-2 px-2 text-right font-semibold text-rose-600 tabular-nums"
-                                  >
-                                    AED {{ formatMoney(tenant.overdue) }}
+                                  <td class="py-2 px-2 text-right font-semibold text-rose-600 tabular-nums">
+                                    <bm-money [amount]="tenant.overdue" size="0.85em" />
                                   </td>
-                                  <td
-                                    class="py-2 pl-2 text-right font-medium text-slate-700 tabular-nums"
-                                  >
-                                    AED {{ formatMoney(tenant.outstanding) }}
+                                  <td class="py-2 pl-2 text-right font-medium text-slate-700 tabular-nums">
+                                    <bm-money [amount]="tenant.outstanding" size="0.85em" />
                                   </td>
                                 </tr>
                               }
@@ -949,18 +883,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 class="text-sm font-bold text-slate-900">
-                        {{ zaakiy.skills.vacancy.title }}
-                      </h3>
-                      <p class="text-xs text-slate-500">
+                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.vacancy.title }}</h3>
+                      <p class="text-xs text-slate-600">
                         Portfolio occupancy mix, vacancy duration, and maintenance-blocked units
                       </p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a
-                        [routerLink]="zaakiy.skills.vacancy.navigation"
-                        class="text-slate-600 hover:text-slate-900"
-                      >
+                      <a [routerLink]="zaakiy.skills.vacancy.navigation" class="text-slate-600 hover:text-slate-900">
                         Properties ↗
                       </a>
                       <button
@@ -975,41 +904,40 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
                     <div>
-                      <div class="text-[11px] text-slate-400">Occupancy / Vacancy Rate</div>
+                      <div class="text-[11px] font-medium text-slate-600">Occupancy / Vacancy Rate</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                         {{ zaakiy.skills.vacancy.metrics.occupancy_rate }}% /
                         {{ zaakiy.skills.vacancy.metrics.vacancy_rate }}%
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Occupied / Vacant Units</div>
+                      <div class="text-[11px] font-medium text-slate-600">Occupied / Vacant Units</div>
                       <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.vacancy.metrics.occupied_property_count }} /
                         {{ zaakiy.skills.vacancy.metrics.vacant_property_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Future Occupied</div>
-                      <div class="text-sm font-bold text-sky-700 tabular-nums mt-0.5">
+                      <div class="text-[11px] font-medium text-slate-600">Future Occupied</div>
+                      <div class="text-sm font-bold text-blue-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.vacancy.metrics.future_occupied_property_count }} units
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Vacant w/ Open Maintenance</div>
+                      <div class="text-[11px] font-medium text-slate-600">Vacant w/ Open Maintenance</div>
                       <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.vacancy.metrics.vacant_properties_with_open_work_orders }}
-                        units
+                        {{ zaakiy.skills.vacancy.metrics.vacant_properties_with_open_work_orders }} units
                       </div>
                     </div>
                   </div>
 
                   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-5 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Occupancy by Property Type
                       </div>
                       @if (!zaakiy.skills.vacancy.by_property_type.length) {
-                        <p class="text-xs text-slate-500">No active properties found.</p>
+                        <p class="text-xs text-slate-600">No active properties found.</p>
                       } @else {
                         <div class="space-y-2">
                           @for (row of zaakiy.skills.vacancy.by_property_type; track row.property_type) {
@@ -1018,8 +946,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                 {{ formatSignal(row.property_type) }}
                               </span>
                               <span class="tabular-nums text-slate-600">
-                                <strong class="text-emerald-700">{{ row.occupied }}</strong>
-                                occupied ·
+                                <strong class="text-emerald-700">{{ row.occupied }}</strong> occupied ·
                                 <strong class="text-slate-900">{{ row.vacant }}</strong> vacant
                               </span>
                             </div>
@@ -1029,7 +956,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                     </div>
 
                     <div class="lg:col-span-7 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Longest Vacant Units
                       </div>
                       @if (!zaakiy.skills.vacancy.longest_vacant.length) {
@@ -1038,10 +965,10 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                         <div class="overflow-x-auto">
                           <table class="w-full text-left text-xs">
                             <thead>
-                              <tr class="border-b border-slate-100 text-slate-400 font-semibold">
-                                <th class="py-1.5 pr-3">Unit</th>
-                                <th class="py-1.5 px-2">Status</th>
-                                <th class="py-1.5 pl-2 text-right">Vacancy Days</th>
+                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
+                                <th scope="col" class="py-1.5 pr-3">Unit</th>
+                                <th scope="col" class="py-1.5 px-2">Status</th>
+                                <th scope="col" class="py-1.5 pl-2 text-right">Vacancy Days</th>
                               </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -1053,14 +980,10 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                   <td class="py-2 pr-3 font-medium text-slate-900">
                                     {{ prop.property_code }}
                                     @if (prop.name) {
-                                      <span class="text-slate-500 font-normal">
-                                        — {{ prop.name }}
-                                      </span>
+                                      <span class="text-slate-600 font-normal">— {{ prop.name }}</span>
                                     }
                                     @if (prop.branch) {
-                                      <span class="text-slate-400 font-normal">
-                                        · {{ prop.branch }}
-                                      </span>
+                                      <span class="text-slate-600 font-normal">· {{ prop.branch }}</span>
                                     }
                                   </td>
                                   <td class="py-2 px-2 text-slate-600">
@@ -1076,11 +999,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                     [class.text-rose-600]="(prop.vacancy_days ?? 0) >= 90"
                                     [class.text-slate-700]="(prop.vacancy_days ?? 0) < 90"
                                   >
-                                    {{
-                                      prop.vacancy_days !== null
-                                        ? prop.vacancy_days + 'd'
-                                        : 'New / Unleased'
-                                    }}
+                                    {{ prop.vacancy_days !== null ? prop.vacancy_days + 'd' : 'New / Unleased' }}
                                   </td>
                                 </tr>
                               }
@@ -1098,19 +1017,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 class="text-sm font-bold text-slate-900">
-                        {{ zaakiy.skills.agreement_risk.title }}
-                      </h3>
-                      <p class="text-xs text-slate-500">
-                        Active contracts flagged for expiry, arrears, bounced cheques, or owner
-                        coverage mismatch
+                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.agreement_risk.title }}</h3>
+                      <p class="text-xs text-slate-600">
+                        Active contracts flagged for expiry, arrears, bounced cheques, or owner coverage mismatch
                       </p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a
-                        [routerLink]="zaakiy.skills.agreement_risk.navigation"
-                        class="text-slate-600 hover:text-slate-900"
-                      >
+                      <a [routerLink]="zaakiy.skills.agreement_risk.navigation" class="text-slate-600 hover:text-slate-900">
                         Expiry Report ↗
                       </a>
                       <button
@@ -1125,36 +1038,31 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
                     <div>
-                      <div class="text-[11px] text-slate-400">Flagged Agreements</div>
+                      <div class="text-[11px] font-medium text-slate-600">Flagged Agreements</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                         {{ zaakiy.skills.agreement_risk.metrics.agreement_count_needing_attention }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Expiring Within 30d</div>
+                      <div class="text-[11px] font-medium text-slate-600">Expiring Within 30d</div>
                       <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.agreement_risk.metrics.expiring_soon_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Coverage Mismatches</div>
+                      <div class="text-[11px] font-medium text-slate-600">Coverage Mismatches</div>
                       <div
                         class="text-sm font-bold tabular-nums mt-0.5"
-                        [class.text-rose-600]="
-                          zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count > 0
-                        "
-                        [class.text-slate-900]="
-                          zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count === 0
-                        "
+                        [class.text-rose-600]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count > 0"
+                        [class.text-slate-900]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count === 0"
                       >
                         {{ zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Flagged Overdue Exposure</div>
+                      <div class="text-[11px] font-medium text-slate-600">Flagged Overdue Exposure</div>
                       <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        AED
-                        {{ formatMoney(zaakiy.skills.agreement_risk.metrics.total_overdue_amount) }}
+                        <bm-money [amount]="zaakiy.skills.agreement_risk.metrics.total_overdue_amount" size="0.85em" />
                       </div>
                     </div>
                   </div>
@@ -1167,12 +1075,12 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                     <div class="overflow-x-auto">
                       <table class="w-full text-left text-xs">
                         <thead>
-                          <tr class="border-b border-slate-100 text-slate-400 font-semibold">
-                            <th class="py-1.5 pr-3">Agreement</th>
-                            <th class="py-1.5 px-2">Party / Unit</th>
-                            <th class="py-1.5 px-2">Signals</th>
-                            <th class="py-1.5 px-2 text-right">Ends</th>
-                            <th class="py-1.5 pl-2 text-right">Overdue</th>
+                          <tr class="border-b border-slate-100 text-slate-600 font-semibold">
+                            <th scope="col" class="py-1.5 pr-3">Agreement</th>
+                            <th scope="col" class="py-1.5 px-2">Party / Unit</th>
+                            <th scope="col" class="py-1.5 px-2">Signals</th>
+                            <th scope="col" class="py-1.5 px-2 text-right">Ends</th>
+                            <th scope="col" class="py-1.5 pl-2 text-right">Overdue</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -1182,31 +1090,28 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                           ) {
                             <tr>
                               <td class="py-2 pr-3 font-semibold">
-                                <a
-                                  [routerLink]="row.route"
-                                  class="text-emerald-700 hover:underline"
-                                >
+                                <a [routerLink]="row.route" class="text-emerald-700 hover:underline">
                                   {{ row.agreement_no }}
                                 </a>
                               </td>
                               <td class="py-2 px-2 text-slate-700">
                                 {{ row.party_name }}
                                 @if (row.properties) {
-                                  <span class="text-slate-400">· {{ row.properties }}</span>
+                                  <span class="text-slate-600">· {{ row.properties }}</span>
                                 }
                               </td>
                               <td class="py-2 px-2 text-slate-600">
                                 {{ formatSignalsList(row.signals) }}
                               </td>
                               <td class="py-2 px-2 text-right tabular-nums text-slate-600">
-                                {{ row.end_date }}
+                                {{ formatDate(row.end_date) }}
                               </td>
                               <td
                                 class="py-2 pl-2 text-right font-semibold tabular-nums"
                                 [class.text-rose-600]="Number(row.overdue) > 0"
-                                [class.text-slate-400]="Number(row.overdue) <= 0"
+                                [class.text-slate-600]="Number(row.overdue) <= 0"
                               >
-                                AED {{ formatMoney(row.overdue) }}
+                                <bm-money [amount]="row.overdue" size="0.85em" />
                               </td>
                             </tr>
                           }
@@ -1222,19 +1127,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 class="text-sm font-bold text-slate-900">
-                        {{ zaakiy.skills.renewals.title }}
-                      </h3>
-                      <p class="text-xs text-slate-500">
-                        Upcoming tenant and owner renewals with financial readiness and occupied
-                        unit impact
+                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.renewals.title }}</h3>
+                      <p class="text-xs text-slate-600">
+                        Upcoming tenant and owner renewals with financial readiness and occupied unit impact
                       </p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a
-                        [routerLink]="zaakiy.skills.renewals.navigation"
-                        class="text-slate-600 hover:text-slate-900"
-                      >
+                      <a [routerLink]="zaakiy.skills.renewals.navigation" class="text-slate-600 hover:text-slate-900">
                         Renewal Schedule ↗
                       </a>
                       <button
@@ -1249,51 +1148,49 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
                     <div>
-                      <div class="text-[11px] text-slate-400">Candidates (60d)</div>
+                      <div class="text-[11px] font-medium text-slate-600">Candidates (60d)</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                         {{ zaakiy.skills.renewals.metrics.renewal_candidate_count }}
-                        <span class="text-xs font-normal text-slate-400">
+                        <span class="text-xs font-normal text-slate-600">
                           ({{ zaakiy.skills.renewals.metrics.tenant_renewal_count }}T /
                           {{ zaakiy.skills.renewals.metrics.owner_renewal_count }}O)
                         </span>
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Due Within 30d</div>
+                      <div class="text-[11px] font-medium text-slate-600">Due Within 30d</div>
                       <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.renewals.metrics.due_within_30_days_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Owner Renewals w/ Active Tenants</div>
+                      <div class="text-[11px] font-medium text-slate-600">Owner Renewals w/ Active Tenants</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{
-                          zaakiy.skills.renewals.metrics.owner_renewals_affecting_occupied_properties
-                        }}
+                        {{ zaakiy.skills.renewals.metrics.owner_renewals_affecting_occupied_properties }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Renewal Arrears Exposure</div>
+                      <div class="text-[11px] font-medium text-slate-600">Renewal Arrears Exposure</div>
                       <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        AED {{ formatMoney(zaakiy.skills.renewals.metrics.renewal_overdue_amount) }}
+                        <bm-money [amount]="zaakiy.skills.renewals.metrics.renewal_overdue_amount" size="0.85em" />
                       </div>
                     </div>
                   </div>
 
                   @if (!zaakiy.skills.renewals.candidates.length) {
-                    <p class="text-xs text-slate-500">
+                    <p class="text-xs text-slate-600">
                       No agreements scheduled for renewal in the next 60 days.
                     </p>
                   } @else {
                     <div class="overflow-x-auto">
                       <table class="w-full text-left text-xs">
                         <thead>
-                          <tr class="border-b border-slate-100 text-slate-400 font-semibold">
-                            <th class="py-1.5 pr-3">Agreement</th>
-                            <th class="py-1.5 px-2">Party</th>
-                            <th class="py-1.5 px-2">Signals</th>
-                            <th class="py-1.5 px-2 text-right">Days Left</th>
-                            <th class="py-1.5 pl-2 text-right">Outstanding</th>
+                          <tr class="border-b border-slate-100 text-slate-600 font-semibold">
+                            <th scope="col" class="py-1.5 pr-3">Agreement</th>
+                            <th scope="col" class="py-1.5 px-2">Party</th>
+                            <th scope="col" class="py-1.5 px-2">Signals</th>
+                            <th scope="col" class="py-1.5 px-2 text-right">Days Left</th>
+                            <th scope="col" class="py-1.5 pl-2 text-right">Outstanding</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -1303,10 +1200,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                           ) {
                             <tr>
                               <td class="py-2 pr-3 font-semibold">
-                                <a
-                                  [routerLink]="row.route"
-                                  class="text-emerald-700 hover:underline"
-                                >
+                                <a [routerLink]="row.route" class="text-emerald-700 hover:underline">
                                   {{ row.agreement_no }}
                                 </a>
                               </td>
@@ -1317,9 +1211,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                               <td
                                 class="py-2 px-2 text-right font-semibold tabular-nums"
                                 [class.text-rose-600]="row.days_until_expiry < 0"
-                                [class.text-amber-700]="
-                                  row.days_until_expiry >= 0 && row.days_until_expiry <= 30
-                                "
+                                [class.text-amber-700]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
                                 [class.text-slate-700]="row.days_until_expiry > 30"
                               >
                                 {{
@@ -1329,7 +1221,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                 }}
                               </td>
                               <td class="py-2 pl-2 text-right font-medium text-slate-700 tabular-nums">
-                                AED {{ formatMoney(row.outstanding) }}
+                                <bm-money [amount]="row.outstanding" size="0.85em" />
                               </td>
                             </tr>
                           }
@@ -1345,19 +1237,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 class="text-sm font-bold text-slate-900">
-                        {{ zaakiy.skills.maintenance.title }}
-                      </h3>
-                      <p class="text-xs text-slate-500">
-                        Work order backlog aging, high-priority queue, completions, and operating
-                        spend
+                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.maintenance.title }}</h3>
+                      <p class="text-xs text-slate-600">
+                        Work order backlog aging, high-priority queue, completions, and operating spend
                       </p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a
-                        [routerLink]="zaakiy.skills.maintenance.navigation"
-                        class="text-slate-600 hover:text-slate-900"
-                      >
+                      <a [routerLink]="zaakiy.skills.maintenance.navigation" class="text-slate-600 hover:text-slate-900">
                         Work Orders ↗
                       </a>
                       <button
@@ -1372,73 +1258,59 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
 
                   <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 py-3 border-y border-slate-100">
                     <div>
-                      <div class="text-[11px] text-slate-400">Open Work Orders</div>
+                      <div class="text-[11px] font-medium text-slate-600">Open Work Orders</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
                         {{ zaakiy.skills.maintenance.metrics.open_work_order_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">High / Urgent Open</div>
+                      <div class="text-[11px] font-medium text-slate-600">High / Urgent Open</div>
                       <div
                         class="text-sm font-bold tabular-nums mt-0.5"
-                        [class.text-rose-600]="
-                          zaakiy.skills.maintenance.metrics.high_priority_open_count > 0
-                        "
-                        [class.text-slate-900]="
-                          zaakiy.skills.maintenance.metrics.high_priority_open_count === 0
-                        "
+                        [class.text-rose-600]="zaakiy.skills.maintenance.metrics.high_priority_open_count > 0"
+                        [class.text-slate-900]="zaakiy.skills.maintenance.metrics.high_priority_open_count === 0"
                       >
                         {{ zaakiy.skills.maintenance.metrics.high_priority_open_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Completed in Period</div>
+                      <div class="text-[11px] font-medium text-slate-600">Completed in Period</div>
                       <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
                         {{ zaakiy.skills.maintenance.metrics.completed_work_order_count }}
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Maintenance Spend</div>
+                      <div class="text-[11px] font-medium text-slate-600">Maintenance Spend</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        AED
-                        {{ formatMoney(zaakiy.skills.maintenance.metrics.maintenance_expenditure) }}
+                        <bm-money [amount]="zaakiy.skills.maintenance.metrics.maintenance_expenditure" size="0.85em" />
                       </div>
                     </div>
                     <div>
-                      <div class="text-[11px] text-slate-400">Petty Cash Spend</div>
+                      <div class="text-[11px] font-medium text-slate-600">Petty Cash Spend</div>
                       <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        AED
-                        {{ formatMoney(zaakiy.skills.maintenance.metrics.petty_cash_expenditure) }}
+                        <bm-money [amount]="zaakiy.skills.maintenance.metrics.petty_cash_expenditure" size="0.85em" />
                       </div>
                     </div>
                   </div>
 
                   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div class="lg:col-span-4 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Open Backlog Aging
                       </div>
                       @for (bucket of zaakiy.skills.maintenance.aging; track bucket.bucket) {
                         <div class="space-y-1">
                           <div class="flex justify-between text-xs">
                             <span class="font-medium text-slate-600">{{ bucket.bucket }} days</span>
-                            <span class="font-semibold text-slate-900 tabular-nums">{{
-                              bucket.count
-                            }}</span>
+                            <span class="font-semibold text-slate-900 tabular-nums">{{ bucket.count }}</span>
                           </div>
                           <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                             <div
                               class="h-full rounded-full transition-all"
-                              [class.bg-emerald-500]="
-                                bucket.bucket === '0-7' || bucket.bucket === '8-14'
-                              "
-                              [class.bg-amber-500]="
-                                bucket.bucket === '15-30' || bucket.bucket === '31-60'
-                              "
+                              [class.bg-emerald-500]="bucket.bucket === '0-7' || bucket.bucket === '8-14'"
+                              [class.bg-amber-500]="bucket.bucket === '15-30' || bucket.bucket === '31-60'"
                               [class.bg-rose-600]="bucket.bucket === '60+'"
-                              [style.width.%]="
-                                countBarPercent(bucket.count, zaakiy.skills.maintenance.aging)
-                              "
+                              [style.width.%]="maintenanceAgingPercent(bucket.count)"
                             ></div>
                           </div>
                         </div>
@@ -1446,7 +1318,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                     </div>
 
                     <div class="lg:col-span-8 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                         Oldest Open Work Orders
                       </div>
                       @if (!zaakiy.skills.maintenance.oldest_open.length) {
@@ -1455,11 +1327,11 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                         <div class="overflow-x-auto">
                           <table class="w-full text-left text-xs">
                             <thead>
-                              <tr class="border-b border-slate-100 text-slate-400 font-semibold">
-                                <th class="py-1.5 pr-3">Work Order</th>
-                                <th class="py-1.5 px-2">Unit</th>
-                                <th class="py-1.5 px-2">Priority</th>
-                                <th class="py-1.5 pl-2 text-right">Age</th>
+                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
+                                <th scope="col" class="py-1.5 pr-3">Work Order</th>
+                                <th scope="col" class="py-1.5 px-2">Unit</th>
+                                <th scope="col" class="py-1.5 px-2">Priority</th>
+                                <th scope="col" class="py-1.5 pl-2 text-right">Age</th>
                               </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -1470,17 +1342,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                                 <tr>
                                   <td class="py-2 pr-3 font-medium text-slate-900">
                                     {{ wo.work_order_no }}
-                                    <span class="text-slate-500 font-normal">— {{ wo.title }}</span>
+                                    <span class="text-slate-600 font-normal">— {{ wo.title }}</span>
                                   </td>
                                   <td class="py-2 px-2 text-slate-600">{{ wo.property_code }}</td>
                                   <td
                                     class="py-2 px-2 uppercase text-[10px] font-bold"
-                                    [class.text-rose-600]="
-                                      wo.priority === 'urgent' || wo.priority === 'high'
-                                    "
-                                    [class.text-slate-500]="
-                                      wo.priority !== 'urgent' && wo.priority !== 'high'
-                                    "
+                                    [class.text-rose-600]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                    [class.text-slate-600]="wo.priority !== 'urgent' && wo.priority !== 'high'"
                                   >
                                     {{ wo.priority }}
                                   </td>
@@ -1505,17 +1373,18 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
           </section>
         }
 
-        <!-- 3. TRENDS & PROPERTY OPERATIONS BENTO SECTION -->
+        <!-- 3. TRENDS & PROPERTY OPERATIONS SECTION -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <!-- Income vs Cost Trend Module (Col 7) -->
+          <!-- Income vs Cost Dual-Bar Trend Module (Col 7) -->
           <div
             class="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between"
           >
             <div>
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div class="flex items-center gap-3">
                   <div
                     class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                    aria-hidden="true"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -1533,39 +1402,16 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-base font-bold text-slate-900">Income vs Operating Cost</h3>
-                    <p class="text-xs text-slate-500">Periodical trend breakdown</p>
+                    <h2 class="text-base font-bold text-slate-900">Income vs Operating Cost</h2>
+                    <p class="text-xs text-slate-600">Dual-bar periodical trend breakdown</p>
                   </div>
                 </div>
-                <span
-                  class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
-                >
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
                   {{ report()!.trends.income_vs_cost.length }} Periods
                 </span>
               </div>
 
-              <div class="space-y-4 mt-4">
-                @for (row of report()!.trends.income_vs_cost; track row.period) {
-                  <div>
-                    <div
-                      class="flex justify-between items-center text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      <span>{{ row.period }}</span>
-                      <div class="flex items-center gap-2 tabular-nums">
-                        <span class="text-emerald-700">In: AED {{ formatMoney(row.income) }}</span>
-                        <span class="text-slate-400">/</span>
-                        <span class="text-rose-600">Out: AED {{ formatMoney(row.cost) }}</span>
-                      </div>
-                    </div>
-                    <div class="h-2.5 overflow-hidden rounded-full bg-slate-100 flex">
-                      <div
-                        class="h-full bg-emerald-600 transition-all duration-500"
-                        [style.width.%]="bar(row.income)"
-                      ></div>
-                    </div>
-                  </div>
-                }
-              </div>
+              <bm-intelligent-trend-chart [rows]="report()!.trends.income_vs_cost" />
             </div>
           </div>
 
@@ -1577,6 +1423,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
                 <div
                   class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
+                  aria-hidden="true"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -1594,44 +1441,44 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                   </svg>
                 </div>
                 <div>
-                  <h3 class="text-base font-bold text-slate-900">Property & Occupancy</h3>
-                  <p class="text-xs text-slate-500">Real estate operational capacity</p>
+                  <h2 class="text-base font-bold text-slate-900">Property Operations</h2>
+                  <p class="text-xs text-slate-600">Occupancy &amp; contract expiry snapshot</p>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-4 mt-5">
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-                    >Occupied Units</span
-                  >
+                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                    Occupied Units
+                  </span>
                   <strong class="text-2xl font-extrabold text-emerald-700 mt-1 block tabular-nums">
                     {{ report()!.summary.occupied_properties }}
                   </strong>
                 </div>
 
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-                    >Available Units</span
-                  >
-                  <strong class="text-2xl font-extrabold text-blue-600 mt-1 block tabular-nums">
+                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                    Available Units
+                  </span>
+                  <strong class="text-2xl font-extrabold text-blue-700 mt-1 block tabular-nums">
                     {{ report()!.summary.available_properties }}
                   </strong>
                 </div>
 
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-                    >Occupancy Rate</span
-                  >
+                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                    Occupancy Rate
+                  </span>
                   <strong class="text-2xl font-extrabold text-slate-900 mt-1 block tabular-nums">
                     {{ report()!.summary.occupancy_percent ?? '—' }}%
                   </strong>
                 </div>
 
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block"
-                    >Expiring Contracts</span
-                  >
-                  <strong class="text-2xl font-extrabold text-amber-600 mt-1 block tabular-nums">
+                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                    Expiring Contracts
+                  </span>
+                  <strong class="text-2xl font-extrabold text-amber-700 mt-1 block tabular-nums">
                     {{
                       report()!.summary.expiring_agreements.tenant +
                         report()!.summary.expiring_agreements.owner
@@ -1643,12 +1490,13 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
           </div>
         </div>
 
-        <!-- 4. AUTOMATED LEAKAGE DETECTION BENTO TABLE -->
+        <!-- 4. AUTOMATED LEAKAGE DETECTION TABLE -->
         <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <div
                 class="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"
+                aria-hidden="true"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1666,8 +1514,8 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                 </svg>
               </div>
               <div>
-                <h3 class="text-base font-bold text-slate-900">Leakage Detection & Risk Alerts</h3>
-                <p class="text-xs text-slate-500">
+                <h2 class="text-base font-bold text-slate-900">Leakage Detection &amp; Risk Alerts</h2>
+                <p class="text-xs text-slate-600">
                   Deterministic revenue leakage and anomaly findings
                 </p>
               </div>
@@ -1689,14 +1537,12 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead>
-                  <tr
-                    class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                  >
-                    <th class="py-2.5 px-3">Severity</th>
-                    <th class="py-2.5 px-3">Finding Detail</th>
-                    <th class="py-2.5 px-3">Calculation Basis</th>
-                    <th class="py-2.5 px-3 text-right">Financial Exposure</th>
-                    <th class="py-2.5 px-3 text-right">Action</th>
+                  <tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold">
+                    <th scope="col" class="py-2.5 px-3">Severity</th>
+                    <th scope="col" class="py-2.5 px-3">Finding Detail</th>
+                    <th scope="col" class="py-2.5 px-3">Calculation Basis</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Financial Exposure</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">
@@ -1720,19 +1566,14 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       </td>
                       <td class="py-3 px-3">
                         <div class="font-bold text-slate-900">{{ finding.title }}</div>
-                        <div class="text-xs text-slate-500 mt-0.5">{{ finding.description }}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">{{ finding.description }}</div>
                       </td>
                       <td class="py-3 px-3 text-slate-600 italic">
                         {{ finding.calculation_basis || '—' }}
                       </td>
                       <td class="py-3 px-3 text-right font-bold text-rose-600 tabular-nums">
                         @if (finding.amount) {
-                          <dirham-symbol
-                            size="0.85em"
-                            weight="bold"
-                            class="mr-1 text-rose-500 select-none"
-                          ></dirham-symbol>
-                          <span>{{ formatMoney(finding.amount) }}</span>
+                          <bm-money [amount]="finding.amount" size="0.85em" />
                         } @else {
                           <span>—</span>
                         }
@@ -1750,6 +1591,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
+                              aria-hidden="true"
                             >
                               <path
                                 stroke-linecap="round"
@@ -1775,7 +1617,8 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
               <div class="flex items-center gap-3">
                 <div
-                  class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"
+                  class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"
+                  aria-hidden="true"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -1793,8 +1636,8 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                   </svg>
                 </div>
                 <div>
-                  <h3 class="text-base font-bold text-slate-900">Branch Performance Comparison</h3>
-                  <p class="text-xs text-slate-500">Cross-branch financial operational results</p>
+                  <h2 class="text-base font-bold text-slate-900">Branch Performance Comparison</h2>
+                  <p class="text-xs text-slate-600">Cross-branch financial operational results</p>
                 </div>
               </div>
             </div>
@@ -1802,14 +1645,12 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead>
-                  <tr
-                    class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                  >
-                    <th class="py-2.5 px-3">Branch Name</th>
-                    <th class="py-2.5 px-3 text-right">Operating Income</th>
-                    <th class="py-2.5 px-3 text-right">Operating Cost</th>
-                    <th class="py-2.5 px-3 text-right">Operational Result</th>
-                    <th class="py-2.5 px-3 text-right">Margin %</th>
+                  <tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold">
+                    <th scope="col" class="py-2.5 px-3">Branch Name</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Operating Income</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Operating Cost</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Operational Result</th>
+                    <th scope="col" class="py-2.5 px-3 text-right">Margin %</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">
@@ -1817,32 +1658,17 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                     <tr class="hover:bg-slate-50/80 transition-colors">
                       <td class="py-3 px-3 font-bold text-slate-900">{{ b.branch }}</td>
                       <td class="py-3 px-3 text-right text-emerald-700 font-bold tabular-nums">
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 text-emerald-600 select-none"
-                        ></dirham-symbol>
-                        <span>{{ formatMoney(b.operating_income) }}</span>
+                        <bm-money [amount]="b.operating_income" size="0.85em" />
                       </td>
                       <td class="py-3 px-3 text-right text-rose-600 font-bold tabular-nums">
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 text-rose-500 select-none"
-                        ></dirham-symbol>
-                        <span>{{ formatMoney(b.operating_cost) }}</span>
+                        <bm-money [amount]="b.operating_cost" size="0.85em" />
                       </td>
                       <td
                         class="py-3 px-3 text-right font-extrabold tabular-nums"
                         [class.text-[#047857]]="Number(b.operational_result) >= 0"
                         [class.text-[#DC2626]]="Number(b.operational_result) < 0"
                       >
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 select-none"
-                        ></dirham-symbol>
-                        <span>{{ formatMoney(b.operational_result) }}</span>
+                        <bm-money [amount]="b.operational_result" size="0.85em" />
                       </td>
                       <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
                         {{ b.margin ?? '—' }}%
@@ -1861,6 +1687,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
         >
           <div
             class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5"
+            aria-hidden="true"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -1878,9 +1705,9 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
             </svg>
           </div>
           <div class="text-xs text-slate-700 leading-relaxed font-medium">
-            <span class="font-bold text-amber-900 block mb-0.5"
-              >Accounting Audit Disclosure & Basis of Computation</span
-            >
+            <span class="font-bold text-amber-900 block mb-0.5">
+              Accounting Audit Disclosure &amp; Basis of Computation
+            </span>
             <p>{{ report()!.accounting_note }}</p>
           </div>
         </div>
@@ -1889,16 +1716,22 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
   `,
 })
 export class IntelligentReportComponent implements OnInit {
-  private api = inject(IntelligentReportApiService);
-  private auth = inject(AuthService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+  readonly formatDate = formatUaeDate;
+  private readonly api = inject(IntelligentReportApiService);
+  private readonly auth = inject(AuthService);
+  private readonly branchContext = inject(BranchContextService);
+  private readonly toast = inject(BmToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload$ = new Subject<void>();
 
-  report = signal<IntelligentReportData | null>(null);
-  loading = signal(false);
-  downloadingPdf = signal(false);
-  error = signal<string | null>(null);
-  activeSkill = signal<SkillTab>('all');
+  readonly report = signal<IntelligentReportData | null>(null);
+  readonly loading = signal(false);
+  readonly downloadingPdf = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly dateRangeError = signal<string | null>(null);
+  readonly activeSkill = signal<SkillTab>('all');
 
   period: IntelligentReportPeriod = 'this_month';
   scope: IntelligentReportScope = 'branch';
@@ -1908,6 +1741,16 @@ export class IntelligentReportComponent implements OnInit {
   readonly isSuperAdmin = this.auth.isSuperAdmin;
   readonly Number = Number;
   readonly Math = Math;
+
+  readonly collectionsAgingMax = computed(() => {
+    const buckets = this.report()?.zaakiy?.skills.collections.aging || [];
+    return Math.max(1, ...buckets.map((row) => Number(row.amount) || 0));
+  });
+
+  readonly maintenanceAgingMax = computed(() => {
+    const buckets = this.report()?.zaakiy?.skills.maintenance.aging || [];
+    return Math.max(1, ...buckets.map((row) => row.count || 0));
+  });
 
   readonly skillTabs: Array<{ key: SkillTab; label: string }> = [
     { key: 'all', label: 'All Skills' },
@@ -1941,6 +1784,37 @@ export class IntelligentReportComponent implements OnInit {
     if (qp.get('scope') === 'overall' && this.isSuperAdmin()) {
       this.scope = 'overall';
     }
+
+    merge(this.reload$, this.branchContext.branchChanged$)
+      .pipe(
+        switchMap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api
+            .get({
+              period: this.period,
+              scope: this.scope,
+              date_from: this.dateFrom || undefined,
+              date_to: this.dateTo || undefined,
+            })
+            .pipe(
+              catchError(() => {
+                this.error.set('Unable to load the Intelligent Report.');
+                this.report.set(null);
+                this.loading.set(false);
+                return of(null);
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        if (response) {
+          this.report.set(response.data);
+          this.loading.set(false);
+        }
+      });
+
     this.load();
   }
 
@@ -1964,7 +1838,7 @@ export class IntelligentReportComponent implements OnInit {
     }
     const sign = item.absolute_delta > 0 ? '+' : '';
     return item.unit === 'AED'
-      ? `${sign}AED ${this.formatMoney(item.absolute_delta)}`
+      ? `${sign}${formatMoney(item.absolute_delta)} AED`
       : `${sign}${item.absolute_delta}`;
   }
 
@@ -1989,47 +1863,44 @@ export class IntelligentReportComponent implements OnInit {
       .join(' · ');
   }
 
-  agingBarPercent(amount: string, buckets: Array<{ amount: string }>): number {
-    const max = Math.max(...buckets.map((row) => Number(row.amount) || 0), 1);
-    return Math.min(100, ((Number(amount) || 0) / max) * 100);
+  collectionsAgingPercent(amount: string): number {
+    return Math.min(100, ((Number(amount) || 0) / this.collectionsAgingMax()) * 100);
   }
 
-  countBarPercent(count: number, rows: Array<{ count: number }>): number {
-    const max = Math.max(...rows.map((row) => row.count), 1);
-    return Math.min(100, (count / max) * 100);
+  maintenanceAgingPercent(count: number): number {
+    return Math.min(100, (count / this.maintenanceAgingMax()) * 100);
   }
 
   periodChanged(): void {
+    this.dateRangeError.set(null);
     if (this.period !== 'custom') {
       this.dateFrom = '';
       this.dateTo = '';
     }
   }
 
+  private validateDateRange(): boolean {
+    if (this.period === 'custom') {
+      if (!this.dateFrom || !this.dateTo) {
+        this.dateRangeError.set('Please select both From Date and To Date for a custom range.');
+        return false;
+      }
+      if (this.dateFrom > this.dateTo) {
+        this.dateRangeError.set('From Date must be on or before To Date.');
+        return false;
+      }
+    }
+    this.dateRangeError.set(null);
+    return true;
+  }
+
   load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
-      .get({
-        period: this.period,
-        scope: this.scope,
-        date_from: this.dateFrom || undefined,
-        date_to: this.dateTo || undefined,
-      })
-      .subscribe({
-        next: (response) => {
-          this.report.set(response.data);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set('Unable to load the Intelligent Report.');
-          this.report.set(null);
-          this.loading.set(false);
-        },
-      });
+    if (!this.validateDateRange()) return;
+    this.reload$.next();
   }
 
   download(): void {
+    if (!this.validateDateRange() || this.downloadingPdf()) return;
     this.downloadingPdf.set(true);
     this.api
       .pdf({
@@ -2038,6 +1909,7 @@ export class IntelligentReportComponent implements OnInit {
         date_from: this.dateFrom || undefined,
         date_to: this.dateTo || undefined,
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (blob) => {
           const url = URL.createObjectURL(blob);
@@ -2047,34 +1919,16 @@ export class IntelligentReportComponent implements OnInit {
           anchor.click();
           URL.revokeObjectURL(url);
           this.downloadingPdf.set(false);
+          this.toast.success('PDF report exported');
         },
         error: () => {
-          this.error.set('Unable to generate the PDF report.');
           this.downloadingPdf.set(false);
+          this.toast.error('PDF export failed', 'Unable to generate the PDF report.');
         },
       });
   }
 
-  value(key: string): string {
-    const val = this.report()?.summary[key];
-    return val === null || val === undefined ? '—' : String(val);
-  }
-
   number(key: string): number {
     return Number(this.report()?.summary[key] ?? 0);
-  }
-
-  bar(value: string): number {
-    const max = Math.max(
-      ...(this.report()?.trends.income_vs_cost.map((row) => Number(row.income)) || [1]),
-    );
-    return Math.min(100, (Number(value) / Math.max(1, max)) * 100);
-  }
-
-  formatMoney(val: string | number | undefined | null): string {
-    if (val === null || val === undefined || val === '') return '0.00';
-    const num = Number(val);
-    if (isNaN(num)) return String(val);
-    return num.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }

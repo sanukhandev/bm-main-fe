@@ -1,7 +1,16 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, EMPTY, merge, switchMap, tap } from 'rxjs';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
@@ -10,14 +19,22 @@ import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Customer } from '../../shared/models/customer.models';
 import { PaginationMeta } from '../../core/api/api.models';
 
+interface CustomerRowViewModel {
+  customer: Customer;
+  visiblePhones: { type: string; label: string; number: string }[];
+  extraPhoneCount: number;
+}
+
 @Component({
   selector: 'bm-customers-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterLink,
@@ -47,7 +64,7 @@ import { PaginationMeta } from '../../core/api/api.models';
         "
         class="bm-btn bm-btn-primary text-xs"
       >
-        + Create {{ roleLabel() || 'Customer' }}
+        + Create {{ singularRoleLabel() || 'Customer' }}
       </a>
     </bm-page-header>
 
@@ -58,7 +75,7 @@ import { PaginationMeta } from '../../core/api/api.models';
       >
         <div class="space-y-1">
           <div
-            class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+            class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -66,6 +83,7 @@ import { PaginationMeta } from '../../core/api/api.models';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -77,7 +95,7 @@ import { PaginationMeta } from '../../core/api/api.models';
             <span>Total Records</span>
           </div>
           <div class="text-2xl font-extrabold text-slate-900 tabular-nums">
-            {{ paginationMeta()?.total || customers().length }}
+            {{ paginationMeta()?.total ?? customers().length }}
           </div>
         </div>
 
@@ -91,6 +109,7 @@ import { PaginationMeta } from '../../core/api/api.models';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -99,7 +118,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <span>Active Accounts</span>
+            <span>Active (Page)</span>
           </div>
           <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">
             {{ activeCount() }}
@@ -116,6 +135,7 @@ import { PaginationMeta } from '../../core/api/api.models';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -124,7 +144,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                 d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
               />
             </svg>
-            <span>Corporate</span>
+            <span>Corporate (Page)</span>
           </div>
           <div class="text-2xl font-extrabold text-blue-700 tabular-nums">
             {{ corporateCount() }}
@@ -133,14 +153,15 @@ import { PaginationMeta } from '../../core/api/api.models';
 
         <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
           <div
-            class="flex items-center gap-1.5 text-xs font-semibold text-purple-700 uppercase tracking-wider"
+            class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase tracking-wider"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 text-purple-600"
+              class="h-4 w-4 text-slate-600"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -149,9 +170,9 @@ import { PaginationMeta } from '../../core/api/api.models';
                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
               />
             </svg>
-            <span>Individual</span>
+            <span>Individual (Page)</span>
           </div>
-          <div class="text-2xl font-extrabold text-purple-700 tabular-nums">
+          <div class="text-2xl font-extrabold text-slate-700 tabular-nums">
             {{ individualCount() }}
           </div>
         </div>
@@ -162,7 +183,7 @@ import { PaginationMeta } from '../../core/api/api.models';
     <div
       class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs"
     >
-      <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
         <bm-search-input
           [value]="searchQuery()"
           placeholder="Search code, name, phone..."
@@ -172,7 +193,8 @@ import { PaginationMeta } from '../../core/api/api.models';
         <select
           [value]="selectedType()"
           (change)="onTypeChange($event)"
-          class="bm-input !w-auto text-xs font-medium"
+          aria-label="Filter by customer type"
+          class="bm-input w-full sm:w-auto text-xs font-medium"
         >
           <option value="">All Types</option>
           <option value="individual">Individual</option>
@@ -182,7 +204,8 @@ import { PaginationMeta } from '../../core/api/api.models';
         <select
           [value]="selectedStatus()"
           (change)="onStatusChange($event)"
-          class="bm-input !w-auto text-xs font-medium"
+          aria-label="Filter by status"
+          class="bm-input w-full sm:w-auto text-xs font-medium"
         >
           <option value="">All Statuses</option>
           <option value="active">Active</option>
@@ -191,15 +214,46 @@ import { PaginationMeta } from '../../core/api/api.models';
         </select>
       </div>
 
-      @if (hasActiveFilters()) {
-        <button
-          type="button"
-          (click)="clearFilters()"
-          class="text-xs text-emerald-700 hover:text-emerald-800 font-medium cursor-pointer"
-        >
-          Clear Filters
-        </button>
-      }
+      <div class="flex items-center gap-3 self-end md:self-auto">
+        @if (isFetching() && !isLoading()) {
+          <span
+            role="status"
+            aria-live="polite"
+            class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600"
+          >
+            <svg
+              class="animate-spin h-3.5 w-3.5 text-emerald-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle
+                class="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="4"
+              ></circle>
+              <path
+                class="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              ></path>
+            </svg>
+            Updating…
+          </span>
+        }
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="text-xs text-emerald-700 hover:text-emerald-800 font-semibold cursor-pointer"
+          >
+            Clear Filters
+          </button>
+        }
+      </div>
     </div>
 
     <!-- Data Table Container -->
@@ -211,7 +265,7 @@ import { PaginationMeta } from '../../core/api/api.models';
       <bm-empty-state
         title="No customers found"
         description="No customer records match your filter criteria."
-        [actionLabel]="'+ Create ' + (roleLabel() || 'Customer')"
+        [actionLabel]="'+ Create ' + (singularRoleLabel() || 'Customer')"
         (action)="navigateToCreate()"
       ></bm-empty-state>
     } @else {
@@ -220,74 +274,84 @@ import { PaginationMeta } from '../../core/api/api.models';
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
+                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
               >
-                <th class="py-3.5 px-4">Customer Code</th>
-                <th class="py-3.5 px-4">Display Name</th>
-                <th class="py-3.5 px-4">Type</th>
-                <th class="py-3.5 px-4">Roles</th>
-                <th class="py-3.5 px-4">Phone / Email</th>
-                <th class="py-3.5 px-4">Status</th>
-                <th class="py-3.5 px-4 text-right">Actions</th>
+                <th scope="col" class="py-3.5 px-4">Customer Code</th>
+                <th scope="col" class="py-3.5 px-4">Display Name</th>
+                <th scope="col" class="py-3.5 px-4">Type</th>
+                <th scope="col" class="py-3.5 px-4">Roles</th>
+                <th scope="col" class="py-3.5 px-4">Phone / Email</th>
+                <th scope="col" class="py-3.5 px-4">Status</th>
+                <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
-              @for (cust of customers(); track cust.id) {
+            <tbody
+              class="divide-y divide-slate-100 transition-opacity duration-150"
+              [class.opacity-60]="isFetching()"
+            >
+              @for (row of customerRows(); track row.customer.id) {
                 <tr class="hover:bg-slate-50/60 transition-colors">
                   <td class="py-3.5 px-4 font-semibold text-slate-800 tabular-nums">
-                    {{ cust.customer_code }}
+                    {{ row.customer.customer_code }}
                   </td>
                   <td class="py-3.5 px-4 font-medium text-slate-900">
                     <a
-                      [routerLink]="['/app/customers', cust.id]"
-                      class="hover:text-emerald-600 transition-colors"
+                      [routerLink]="['/app/customers', row.customer.id]"
+                      class="hover:text-emerald-700 transition-colors font-semibold"
                     >
-                      {{ cust.display_name }}
+                      {{ row.customer.display_name }}
                     </a>
-                    @if (cust.legal_name && cust.legal_name !== cust.display_name) {
-                      <div class="text-[11px] text-slate-400 font-normal">{{ cust.legal_name }}</div>
+                    @if (
+                      row.customer.legal_name &&
+                      row.customer.legal_name !== row.customer.display_name
+                    ) {
+                      <div class="text-[11px] text-slate-600 font-normal">
+                        {{ row.customer.legal_name }}
+                      </div>
                     }
                   </td>
                   <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="cust.customer_type"></bm-status-badge>
+                    <bm-status-badge [status]="row.customer.customer_type"></bm-status-badge>
                   </td>
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-1 flex-wrap">
-                      @for (r of cust.roles || []; track r) {
+                      @for (r of row.customer.roles || []; track r) {
                         <bm-status-badge [status]="r"></bm-status-badge>
                       }
                     </div>
                   </td>
-                  <td class="py-3.5 px-4 text-slate-600">
-                    @if (phoneNumbers(cust).length > 0) {
-                      @for (phone of phoneNumbers(cust).slice(0, 3); track phone.type + phone.number) {
+                  <td class="py-3.5 px-4 text-slate-700">
+                    @if (row.visiblePhones.length > 0) {
+                      @for (phone of row.visiblePhones; track phone.type + phone.number) {
                         <div class="whitespace-nowrap">
-                          <span class="text-[10px] uppercase tracking-wide text-slate-400 mr-1.5">
-                            {{ phoneTypeLabel(phone.type) }}
+                          <span class="text-[10px] uppercase tracking-wide text-slate-600 mr-1.5">
+                            {{ phone.label }}
                           </span>
                           {{ phone.number }}
                         </div>
                       }
-                      @if (phoneNumbers(cust).length > 3) {
-                        <div class="text-[11px] text-slate-400">
-                          +{{ phoneNumbers(cust).length - 3 }} more
+                      @if (row.extraPhoneCount > 0) {
+                        <div class="text-[11px] text-slate-600">
+                          +{{ row.extraPhoneCount }} more
                         </div>
                       }
                     } @else {
                       <div>—</div>
                     }
-                    <div class="text-[11px] text-slate-400">{{ cust.email || '' }}</div>
+                    @if (row.customer.email) {
+                      <div class="text-[11px] text-slate-600">{{ row.customer.email }}</div>
+                    }
                   </td>
                   <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="cust.status"></bm-status-badge>
+                    <bm-status-badge [status]="row.customer.status"></bm-status-badge>
                   </td>
                   <td class="py-3.5 px-4 text-right">
                     <div class="flex items-center justify-end gap-1.5">
                       <a
-                        [routerLink]="['/app/customers', cust.id]"
+                        [routerLink]="['/app/customers', row.customer.id]"
                         title="View Details"
-                        aria-label="View Details"
-                        class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
+                        [attr.aria-label]="'View ' + row.customer.display_name"
+                        class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -295,6 +359,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
+                          aria-hidden="true"
                         >
                           <path
                             stroke-linecap="round"
@@ -320,14 +385,14 @@ import { PaginationMeta } from '../../core/api/api.models';
                                   : role() === 'tenant'
                                     ? 'tenants'
                                     : 'vendors',
-                                cust.id,
+                                row.customer.id,
                                 'edit',
                               ]
-                            : ['/app/customers', cust.id, 'edit']
+                            : ['/app/customers', row.customer.id, 'edit']
                         "
                         title="Edit Customer"
-                        aria-label="Edit Customer"
-                        class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
+                        [attr.aria-label]="'Edit ' + row.customer.display_name"
+                        class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -335,6 +400,7 @@ import { PaginationMeta } from '../../core/api/api.models';
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
+                          aria-hidden="true"
                         >
                           <path
                             stroke-linecap="round"
@@ -344,28 +410,31 @@ import { PaginationMeta } from '../../core/api/api.models';
                           />
                         </svg>
                       </a>
-                      <button
-                        type="button"
-                        (click)="confirmArchive(cust)"
-                        title="Archive Customer"
-                        aria-label="Archive Customer"
-                        class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
+                      @if (row.customer.status !== 'archived') {
+                        <button
+                          type="button"
+                          (click)="confirmArchive(row.customer)"
+                          title="Archive Customer"
+                          [attr.aria-label]="'Archive ' + row.customer.display_name"
+                          class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs cursor-pointer"
                         >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
-                      </button>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+                            />
+                          </svg>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -386,25 +455,33 @@ import { PaginationMeta } from '../../core/api/api.models';
       [isOpen]="archiveDialogOpen()"
       title="Archive Customer"
       [message]="
-        'Are you sure you want to archive customer ' + selectedCustomer()?.display_name + '?'
+        'Are you sure you want to archive customer ' +
+        (selectedCustomer()?.display_name || '') +
+        '?'
       "
       confirmLabel="Archive Customer"
       [isDanger]="true"
       [isSubmitting]="isArchiving()"
+      [errorMessage]="archiveError()"
       (confirm)="executeArchive()"
-      (cancel)="archiveDialogOpen.set(false)"
+      (cancel)="closeArchiveDialog()"
     ></bm-confirm-dialog>
   `,
 })
-export class CustomersListComponent implements OnInit, OnDestroy {
-  private api = inject(CustomersApiService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private branchContext = inject(BranchContextService);
+export class CustomersListComponent implements OnInit {
+  private readonly api = inject(CustomersApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly branchContext = inject(BranchContextService);
+  private readonly toast = inject(BmToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly reload$ = new Subject<void>();
 
   customers = signal<Customer[]>([]);
   paginationMeta = signal<PaginationMeta | undefined>(undefined);
   isLoading = signal(true);
+  isFetching = signal(false);
   error = signal<string | null>(null);
 
   searchQuery = signal('');
@@ -416,6 +493,20 @@ export class CustomersListComponent implements OnInit, OnDestroy {
   archiveDialogOpen = signal(false);
   selectedCustomer = signal<Customer | null>(null);
   isArchiving = signal(false);
+  archiveError = signal<string | null>(null);
+
+  readonly singularRoleLabel = computed(() => {
+    switch (this.role()) {
+      case 'owner':
+        return 'Owner';
+      case 'tenant':
+        return 'Tenant';
+      case 'vendor':
+        return 'Vendor';
+      default:
+        return '';
+    }
+  });
 
   readonly activeCount = computed(
     () => this.customers().filter((c) => (c.status || 'active').toLowerCase() === 'active').length,
@@ -430,7 +521,20 @@ export class CustomersListComponent implements OnInit, OnDestroy {
       this.customers().filter((c) => (c.customer_type || '').toLowerCase() === 'individual').length,
   );
 
-  private branchSub?: Subscription;
+  readonly customerRows = computed<CustomerRowViewModel[]>(() =>
+    this.customers().map((customer) => {
+      const phones = this.extractPhoneNumbers(customer);
+      return {
+        customer,
+        visiblePhones: phones.slice(0, 3).map((p) => ({
+          type: p.type,
+          label: this.phoneTypeLabel(p.type),
+          number: p.number,
+        })),
+        extraPhoneCount: Math.max(0, phones.length - 3),
+      };
+    }),
+  );
 
   ngOnInit(): void {
     const routePath = this.router.url.split('?')[0];
@@ -443,45 +547,54 @@ export class CustomersListComponent implements OnInit, OnDestroy {
             ? 'vendor'
             : null,
     );
-    this.route.queryParams.subscribe((queryParams) => {
-      this.searchQuery.set(queryParams['search'] || '');
-      this.selectedType.set(queryParams['customer_type'] || '');
-      this.selectedStatus.set(queryParams['status'] || '');
-      this.currentPage.set(Number(queryParams['page']) || 1);
-      this.loadCustomers();
-    });
 
-    this.branchSub = this.branchContext.branchChanged$.subscribe(() => {
-      this.loadCustomers();
-    });
+    const queryParams$ = this.route.queryParams.pipe(
+      tap((queryParams) => {
+        this.searchQuery.set(queryParams['search'] || '');
+        this.selectedType.set(queryParams['customer_type'] || '');
+        this.selectedStatus.set(queryParams['status'] || '');
+        this.currentPage.set(Number(queryParams['page']) || 1);
+      }),
+    );
+
+    merge(queryParams$, this.branchContext.branchChanged$, this.reload$)
+      .pipe(
+        switchMap(() => {
+          if (this.customers().length === 0) {
+            this.isLoading.set(true);
+          }
+          this.isFetching.set(true);
+          this.error.set(null);
+          return this.api
+            .getCustomers({
+              page: this.currentPage(),
+              per_page: 25,
+              search: this.searchQuery(),
+              customer_type: this.selectedType(),
+              status: this.selectedStatus(),
+              role: this.role() || undefined,
+            })
+            .pipe(
+              catchError((err) => {
+                this.error.set(err.message || 'Failed to load customers.');
+                this.isLoading.set(false);
+                this.isFetching.set(false);
+                return EMPTY;
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        this.customers.set(res.data);
+        this.paginationMeta.set(res.meta);
+        this.isLoading.set(false);
+        this.isFetching.set(false);
+      });
   }
 
-  loadCustomers(silent = false): void {
-    if (!silent && this.customers().length === 0) {
-      this.isLoading.set(true);
-    }
-    this.error.set(null);
-
-    this.api
-      .getCustomers({
-        page: this.currentPage(),
-        per_page: 25,
-        search: this.searchQuery(),
-        customer_type: this.selectedType(),
-        status: this.selectedStatus(),
-        role: this.role() || undefined,
-      })
-      .subscribe({
-        next: (res) => {
-          this.customers.set(res.data);
-          this.paginationMeta.set(res.meta);
-          this.isLoading.set(false);
-        },
-        error: (err) => {
-          this.error.set(err.message || 'Failed to load customers.');
-          this.isLoading.set(false);
-        },
-      });
+  loadCustomers(): void {
+    this.reload$.next();
   }
 
   roleLabel(): string {
@@ -544,13 +657,15 @@ export class CustomersListComponent implements OnInit, OnDestroy {
     return !!(this.searchQuery() || this.selectedType() || this.selectedStatus());
   }
 
-  phoneNumbers(customer: Customer) {
+  private extractPhoneNumbers(customer: Customer): { type: string; number: string }[] {
     const numbers = (customer.phone_numbers || [])
       .filter((phone) => !!phone?.number?.trim())
       .map((phone) => ({ type: phone.type || 'contact', number: phone.number.trim() }));
 
     if (numbers.length > 0) return numbers;
-    return customer.phone?.trim() ? [{ type: 'contact' as const, number: customer.phone.trim() }] : [];
+    return customer.phone?.trim()
+      ? [{ type: 'contact', number: customer.phone.trim() }]
+      : [];
   }
 
   phoneTypeLabel(type: string): string {
@@ -571,7 +686,14 @@ export class CustomersListComponent implements OnInit, OnDestroy {
 
   confirmArchive(cust: Customer): void {
     this.selectedCustomer.set(cust);
+    this.archiveError.set(null);
     this.archiveDialogOpen.set(true);
+  }
+
+  closeArchiveDialog(): void {
+    if (this.isArchiving()) return;
+    this.archiveDialogOpen.set(false);
+    this.archiveError.set(null);
   }
 
   executeArchive(): void {
@@ -579,20 +701,21 @@ export class CustomersListComponent implements OnInit, OnDestroy {
     if (!cust) return;
 
     this.isArchiving.set(true);
-    this.api.archiveCustomer(cust.id).subscribe({
-      next: () => {
-        this.isArchiving.set(false);
-        this.archiveDialogOpen.set(false);
-        this.loadCustomers();
-      },
-      error: (err) => {
-        this.isArchiving.set(false);
-        alert(err.message || 'Failed to archive customer.');
-      },
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.branchSub?.unsubscribe();
+    this.archiveError.set(null);
+    this.api
+      .archiveCustomer(cust.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isArchiving.set(false);
+          this.archiveDialogOpen.set(false);
+          this.toast.success('Customer archived');
+          this.loadCustomers();
+        },
+        error: (err) => {
+          this.isArchiving.set(false);
+          this.archiveError.set(err.error?.message || err.message || 'Failed to archive customer.');
+        },
+      });
   }
 }

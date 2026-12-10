@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { ZaakiyMessageComponent, ZaakiyMessageModel } from './zaakiy-message.component';
 
@@ -7,6 +8,7 @@ describe('ZaakiyMessageComponent', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ZaakiyMessageComponent],
+      providers: [provideRouter([])],
     });
     const fixture = TestBed.createComponent(ZaakiyMessageComponent);
     fixture.componentInstance.message = message;
@@ -193,5 +195,78 @@ describe('ZaakiyMessageComponent', () => {
 
     buttons.find((b) => b.textContent?.includes('Helpful'))?.click();
     expect(feedbackSpy).toHaveBeenCalledWith({ messageId: 77, feedback: 'helpful' });
+  });
+
+  it('parses Markdown bullet lists before inline italics so * Lease *AGR-101* expires renders cleanly', () => {
+    const fixture = createComponent({
+      role: 'model',
+      text: '* Lease *AGR-101* expires next week',
+      blocks: [],
+    });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const li = el.querySelector('.zaakiy-formatted-text ul li');
+    expect(li).not.toBeNull();
+    expect(li?.querySelector('em')?.textContent).toBe('AGR-101');
+    expect(li?.textContent?.trim()).toBe('Lease AGR-101 expires next week');
+  });
+
+  it('routes financial record types and never prepends AED to percent or days explanations', () => {
+    const fixture = createComponent({
+      role: 'model',
+      text: 'Analysis ready.',
+      blocks: [
+        {
+          type: 'explanation',
+          explanations: [
+            {
+              metric: 'occupancy_rate',
+              label: 'Occupancy rate',
+              unit: 'percent',
+              drivers: [{ key: 'b1', label: 'Building A', absolute_delta: 4.5 }],
+            },
+            {
+              metric: 'avg_collection_days',
+              label: 'Average collection time',
+              unit: 'days',
+              drivers: [{ key: 'b2', label: 'Building B', absolute_delta: -3 }],
+            },
+          ],
+        },
+        {
+          type: 'anomalies',
+          anomalies: [
+            {
+              code: 'UNSAFE_LINK_TEST',
+              severity: 'attention',
+              record_url: 'javascript:alert(1)',
+            },
+            {
+              code: 'SAFE_LINK_TEST',
+              severity: 'info',
+              record_url: '/app/properties/12',
+            },
+          ],
+        },
+      ],
+    });
+
+    const component = fixture.componentInstance;
+    expect(component.recordRoute({ type: 'petty_cash', id: 1 })).toBe('/app/accounts/petty-cash');
+    expect(component.recordRoute({ type: 'receipt', id: 2 })).toBe('/app/accounts/inward');
+    expect(component.recordRoute({ type: 'payment', id: 3 })).toBe('/app/accounts/outward');
+    expect(
+      component.recordRoute({ type: 'account_transaction', id: 4, fields: { direction: 'outward' } }),
+    ).toBe('/app/accounts/outward');
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('+4.5%');
+    expect(el.textContent).toContain('-3 days');
+    expect(el.textContent).not.toContain('AED 4.5');
+    expect(el.textContent).not.toContain('AED 3');
+
+    const links = Array.from(el.querySelectorAll('bm-zaakiy-anomaly-card a')) as HTMLAnchorElement[];
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/app/properties/12');
   });
 });

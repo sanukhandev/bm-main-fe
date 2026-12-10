@@ -1,87 +1,113 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, catchError, merge, switchMap, tap } from 'rxjs';
 import { MaintenanceApiService } from '../../core/api/maintenance-api.service';
-import { PropertiesApiService } from '../../core/api/properties-api.service';
+import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { InventoryItem, Vendor, WorkOrder } from '../../shared/models/maintenance.models';
-import { Property } from '../../shared/models/property.models';
+import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
+import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm-empty-state.component';
+import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
+import { BmModalComponent } from '../../shared/components/bm-modal/bm-modal.component';
 import { BmSpinnerComponent } from '../../shared/components/bm-spinner/bm-spinner.component';
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
+import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { PaginationMeta } from '../../core/api/api.models';
-import { formatUaePhone, uaePhoneValidator } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-maintenance',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
+    BmPageHeaderComponent,
     BmStatusBadgeComponent,
     BmLoadingStateComponent,
+    BmEmptyStateComponent,
+    BmErrorStateComponent,
+    BmModalComponent,
     BmSpinnerComponent,
     BmSearchInputComponent,
     BmPaginationComponent,
   ],
   template: `
     <div class="max-w-7xl mx-auto space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Maintenance
-          </div>
-          <h1 class="text-3xl font-bold text-slate-900 mt-1">{{ title() }}</h1>
-          <p class="text-sm text-slate-500 mt-1">
-            Branch-scoped maintenance operations and work order management
-          </p>
-        </div>
+      <bm-page-header
+        [title]="title()"
+        subtitle="Branch-scoped maintenance operations and work order management"
+        [breadcrumbs]="[{ label: 'Maintenance' }, { label: title() }]"
+      >
         @if (section() === 'work-orders') {
-          <a class="bm-btn bm-btn-primary" routerLink="/app/maintenance/work-orders/new"
-            >Create Work Order</a
-          >
+          <a class="bm-btn bm-btn-primary text-xs" routerLink="/app/maintenance/work-orders/new">
+            + Create Work Order
+          </a>
         } @else if (section() === 'vendors') {
-          <a class="bm-btn bm-btn-primary" routerLink="/app/customers/vendors/new">Create Vendor</a>
+          <a class="bm-btn bm-btn-primary text-xs" routerLink="/app/customers/vendors/new">
+            + Create Vendor
+          </a>
         } @else {
-          <button class="bm-btn bm-btn-primary cursor-pointer" (click)="showForm.set(true)">
-            Create {{ section() === 'vendors' ? 'Vendor' : 'Inventory Item' }}
+          <button
+            type="button"
+            class="bm-btn bm-btn-primary text-xs cursor-pointer"
+            (click)="openInventoryModal()"
+          >
+            + Create Inventory Item
           </button>
         }
-      </div>
+      </bm-page-header>
 
-      <div class="flex gap-2 border-b border-slate-200">
+      <nav aria-label="Maintenance sections" class="flex gap-2 border-b border-slate-200">
         <a
           routerLink="/app/maintenance/work-orders"
           class="px-4 py-3 text-sm font-medium transition"
           [class.text-emerald-700]="section() === 'work-orders'"
+          [class.font-semibold]="section() === 'work-orders'"
           [class.border-b-2]="section() === 'work-orders'"
           [class.border-emerald-600]="section() === 'work-orders'"
+          [class.text-slate-600]="section() !== 'work-orders'"
           >Work Orders</a
         >
         <a
           routerLink="/app/maintenance/vendors"
           class="px-4 py-3 text-sm font-medium transition"
           [class.text-emerald-700]="section() === 'vendors'"
+          [class.font-semibold]="section() === 'vendors'"
           [class.border-b-2]="section() === 'vendors'"
           [class.border-emerald-600]="section() === 'vendors'"
+          [class.text-slate-600]="section() !== 'vendors'"
           >Vendors</a
         >
         <a
           routerLink="/app/maintenance/inventory"
           class="px-4 py-3 text-sm font-medium transition"
           [class.text-emerald-700]="section() === 'inventory'"
+          [class.font-semibold]="section() === 'inventory'"
           [class.border-b-2]="section() === 'inventory'"
           [class.border-emerald-600]="section() === 'inventory'"
+          [class.text-slate-600]="section() !== 'inventory'"
           >Inventory</a
         >
-      </div>
+      </nav>
 
       <!-- Toolbar Search & Filters -->
       <div class="bm-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           <bm-search-input
             [value]="searchQuery()"
             [placeholder]="
@@ -98,7 +124,8 @@ import { formatUaePhone, uaePhoneValidator } from '../../shared/utils/uae-format
           <select
             [value]="selectedStatus()"
             (change)="onStatusChange($event)"
-            class="bm-input !w-auto text-xs font-medium"
+            aria-label="Filter by status"
+            class="bm-input w-full sm:w-auto text-xs font-medium"
           >
             <option value="all">All Statuses</option>
             @if (section() === 'work-orders') {
@@ -121,7 +148,8 @@ import { formatUaePhone, uaePhoneValidator } from '../../shared/utils/uae-format
             <select
               [value]="selectedPriority()"
               (change)="onPriorityChange($event)"
-              class="bm-input !w-auto text-xs font-medium"
+              aria-label="Filter by priority"
+              class="bm-input w-full sm:w-auto text-xs font-medium"
             >
               <option value="all">All Priorities</option>
               <option value="low">Low</option>
@@ -136,405 +164,356 @@ import { formatUaePhone, uaePhoneValidator } from '../../shared/utils/uae-format
           <button
             type="button"
             (click)="clearFilters()"
-            class="text-xs text-emerald-700 hover:text-emerald-800 font-medium cursor-pointer"
+            class="text-xs text-emerald-700 hover:text-emerald-800 font-semibold cursor-pointer"
           >
             Clear Filters
           </button>
         }
       </div>
 
-      @if (error()) {
-        <div class="bm-card p-4 text-sm text-rose-700 font-medium">{{ error() }}</div>
-      }
-
       @if (loading()) {
         <bm-loading-state type="table"></bm-loading-state>
+      } @else if (error()) {
+        <bm-error-state [message]="error()!" (retry)="load()"></bm-error-state>
       } @else {
         @if (section() === 'vendors') {
-          <div class="bm-card overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr
-                    class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
-                  >
-                    <th class="py-3.5 px-4">Vendor Name</th>
-                    <th class="py-3.5 px-4">Phone</th>
-                    <th class="py-3.5 px-4">Email</th>
-                    <th class="py-3.5 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  @for (row of paginatedVendors(); track row.id) {
-                    <tr class="hover:bg-slate-50/60 transition-colors">
-                      <td class="py-3.5 px-4 font-semibold text-slate-900">{{ row.name }}</td>
-                      <td class="py-3.5 px-4 text-slate-700 tabular-nums">
-                        {{ row.phone || '—' }}
-                      </td>
-                      <td class="py-3.5 px-4 text-slate-600">{{ row.email || '—' }}</td>
-                      <td class="py-3.5 px-4">
-                        <bm-status-badge [status]="row.status"></bm-status-badge>
-                      </td>
+          @if (filteredVendors().length === 0) {
+            <bm-empty-state
+              title="No vendors found"
+              description="No maintenance vendors match your current filter criteria."
+              actionLabel="+ Create Vendor"
+              (action)="navigateToCreate()"
+            ></bm-empty-state>
+          } @else {
+            <div class="bm-card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr
+                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      <th scope="col" class="py-3.5 px-4">Vendor Name</th>
+                      <th scope="col" class="py-3.5 px-4">Phone</th>
+                      <th scope="col" class="py-3.5 px-4">Email</th>
+                      <th scope="col" class="py-3.5 px-4">Status</th>
+                      <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="4" class="p-10 text-center text-slate-500 font-medium">
-                        No vendors found matching your filters.
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (row of paginatedVendors(); track row.id) {
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                          <a
+                            [routerLink]="['/app/customers', row.id]"
+                            class="hover:text-emerald-700 transition-colors"
+                          >
+                            {{ row.name }}
+                          </a>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-700 tabular-nums">
+                          {{ row.phone || '—' }}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ row.email || '—' }}</td>
+                        <td class="py-3.5 px-4">
+                          <bm-status-badge [status]="row.status"></bm-status-badge>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <div class="flex items-center justify-end gap-1.5">
+                            <a
+                              [routerLink]="['/app/customers', row.id]"
+                              title="View Vendor"
+                              [attr.aria-label]="'View ' + row.name"
+                              class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
+                              </svg>
+                            </a>
+                            <a
+                              [routerLink]="['/app/customers/vendors', row.id, 'edit']"
+                              title="Edit Vendor"
+                              [attr.aria-label]="'Edit ' + row.name"
+                              class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                class="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                />
+                              </svg>
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
 
-            @if (filteredVendors().length > 0) {
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
               ></bm-pagination>
-            }
-          </div>
+            </div>
+          }
         }
 
         @if (section() === 'inventory') {
-          <div class="bm-card overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr
-                    class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
-                  >
-                    <th class="py-3.5 px-4">SKU</th>
-                    <th class="py-3.5 px-4">Item Name</th>
-                    <th class="py-3.5 px-4">Unit of Measure</th>
-                    <th class="py-3.5 px-4">Stock on Hand</th>
-                    <th class="py-3.5 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  @for (row of paginatedInventory(); track row.id) {
-                    <tr class="hover:bg-slate-50/60 transition-colors">
-                      <td class="py-3.5 px-4 font-semibold text-emerald-700 tabular-nums">
-                        {{ row.sku }}
-                      </td>
-                      <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.name }}</td>
-                      <td class="py-3.5 px-4 text-slate-600">{{ row.unit_of_measure }}</td>
-                      <td class="py-3.5 px-4 tabular-nums font-semibold text-slate-900">
-                        {{ row.stock_on_hand }}
-                      </td>
-                      <td class="py-3.5 px-4">
-                        <bm-status-badge [status]="row.status"></bm-status-badge>
-                      </td>
+          @if (filteredInventory().length === 0) {
+            <bm-empty-state
+              title="No inventory items found"
+              description="No maintenance inventory items match your current filter criteria."
+              actionLabel="+ Create Inventory Item"
+              (action)="openInventoryModal()"
+            ></bm-empty-state>
+          } @else {
+            <div class="bm-card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr
+                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      <th scope="col" class="py-3.5 px-4">SKU</th>
+                      <th scope="col" class="py-3.5 px-4">Item Name</th>
+                      <th scope="col" class="py-3.5 px-4">Unit of Measure</th>
+                      <th scope="col" class="py-3.5 px-4">Stock on Hand</th>
+                      <th scope="col" class="py-3.5 px-4">Status</th>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="5" class="p-10 text-center text-slate-500 font-medium">
-                        No inventory items found matching your filters.
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (row of paginatedInventory(); track row.id) {
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3.5 px-4 font-semibold text-emerald-700 tabular-nums">
+                          {{ row.sku }}
+                        </td>
+                        <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.name }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ row.unit_of_measure }}</td>
+                        <td class="py-3.5 px-4 tabular-nums font-semibold text-slate-900">
+                          {{ row.stock_on_hand }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <bm-status-badge [status]="row.status"></bm-status-badge>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
 
-            @if (filteredInventory().length > 0) {
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
               ></bm-pagination>
-            }
-          </div>
+            </div>
+          }
         }
 
         @if (section() === 'work-orders') {
-          <div class="bm-card overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr
-                    class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
-                  >
-                    <th class="py-3.5 px-4">Number</th>
-                    <th class="py-3.5 px-4">Property</th>
-                    <th class="py-3.5 px-4">Title</th>
-                    <th class="py-3.5 px-4">Vendor</th>
-                    <th class="py-3.5 px-4">Priority</th>
-                    <th class="py-3.5 px-4">Status</th>
-                    <th class="py-3.5 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  @for (row of paginatedWorkOrders(); track row.id) {
-                    <tr class="hover:bg-slate-50/60 transition-colors">
-                      <td class="py-3.5 px-4 font-semibold tabular-nums">
-                        <a
-                          [routerLink]="['/app/maintenance/work-orders', row.id]"
-                          class="text-emerald-700 hover:underline"
-                          >{{ row.work_order_no }}</a
-                        >
-                      </td>
-                      <td class="py-3.5 px-4 font-medium text-slate-800">
-                        {{ row.property?.name || row.property?.property_code || '—' }}
-                      </td>
-                      <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.title }}</td>
-                      <td class="py-3.5 px-4 text-slate-700">{{ row.vendor?.name || '—' }}</td>
-                      <td class="py-3.5 px-4">
-                        <bm-status-badge [status]="row.priority"></bm-status-badge>
-                      </td>
-                      <td class="py-3.5 px-4">
-                        <bm-status-badge [status]="row.status"></bm-status-badge>
-                      </td>
-                      <td class="py-3.5 px-4 text-right">
-                        <select
-                          class="bm-input !h-8 text-xs font-medium"
-                          [value]="row.status"
-                          (change)="changeStatus(row.id, $any($event.target).value)"
-                        >
-                          <option value="open">open</option>
-                          <option value="assigned">assigned</option>
-                          <option value="in_progress">in_progress</option>
-                          <option value="completed">completed</option>
-                          <option value="cancelled">cancelled</option>
-                        </select>
-                      </td>
+          @if (filteredWorkOrders().length === 0) {
+            <bm-empty-state
+              title="No work orders found"
+              description="No maintenance work orders match your current filter criteria."
+              actionLabel="+ Create Work Order"
+              (action)="navigateToCreate()"
+            ></bm-empty-state>
+          } @else {
+            <div class="bm-card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr
+                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      <th scope="col" class="py-3.5 px-4">Number</th>
+                      <th scope="col" class="py-3.5 px-4">Property</th>
+                      <th scope="col" class="py-3.5 px-4">Title</th>
+                      <th scope="col" class="py-3.5 px-4">Vendor</th>
+                      <th scope="col" class="py-3.5 px-4">Priority</th>
+                      <th scope="col" class="py-3.5 px-4">Status</th>
+                      <th scope="col" class="py-3.5 px-4 text-right">Action</th>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="7" class="p-10 text-center text-slate-500 font-medium">
-                        No work orders found matching your filters.
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (row of paginatedWorkOrders(); track row.id) {
+                      <tr class="hover:bg-slate-50/60 transition-colors">
+                        <td class="py-3.5 px-4 font-semibold tabular-nums">
+                          <a
+                            [routerLink]="['/app/maintenance/work-orders', row.id]"
+                            class="text-emerald-700 hover:underline"
+                          >
+                            {{ row.work_order_no }}
+                          </a>
+                        </td>
+                        <td class="py-3.5 px-4 font-medium text-slate-800">
+                          {{ row.property?.name || row.property?.property_code || '—' }}
+                        </td>
+                        <td class="py-3.5 px-4 font-medium text-slate-900">{{ row.title }}</td>
+                        <td class="py-3.5 px-4 text-slate-700">{{ row.vendor?.name || '—' }}</td>
+                        <td class="py-3.5 px-4">
+                          <bm-status-badge [status]="row.priority"></bm-status-badge>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <bm-status-badge [status]="row.status"></bm-status-badge>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <select
+                            class="bm-input !h-8 text-xs font-medium"
+                            [value]="row.status"
+                            [attr.aria-label]="'Change status for ' + row.work_order_no"
+                            (change)="changeStatus(row, $event)"
+                          >
+                            <option value="open">Open</option>
+                            <option value="assigned">Assigned</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
 
-            @if (filteredWorkOrders().length > 0) {
               <bm-pagination
                 [meta]="paginationMeta()"
                 (pageChange)="currentPage.set($event)"
               ></bm-pagination>
-            }
-          </div>
+            </div>
+          }
         }
       }
 
-      @if (showForm()) {
-        <div
-          class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 bm-modal-backdrop"
+      <!-- Create Inventory Item Modal -->
+      <bm-modal
+        [isOpen]="showInventoryModal()"
+        title="Create Inventory Item"
+        subtitle="Add a new stock item to branch maintenance inventory."
+        [busy]="saving()"
+        [error]="modalError()"
+        (closed)="closeInventoryModal()"
+      >
+        <form
+          id="inventory-item-form"
+          [formGroup]="inventoryForm"
+          (ngSubmit)="saveInventory()"
+          class="space-y-4"
         >
-          <div
-            class="bg-white rounded-2xl lg:rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-2xl max-h-[90vh] overflow-y-auto overflow-hidden bm-modal-content"
-          >
-            <div
-              class="px-6 py-4.5 bg-white border-b border-slate-100 flex justify-between items-center sticky top-0 z-10"
-            >
-              <h2 class="text-lg font-bold text-slate-900 tracking-tight">Create {{ title() }}</h2>
-              <button
-                type="button"
-                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 text-lg font-bold inline-flex items-center justify-center transition cursor-pointer"
-                (click)="showForm.set(false)"
-              >
-                ×
-              </button>
+          <div>
+            <label for="inv-sku" class="block text-xs font-semibold text-slate-800 mb-1.5">
+              SKU <span class="text-rose-600">*</span>
+            </label>
+            <input
+              id="inv-sku"
+              class="bm-input w-full text-sm"
+              placeholder="e.g. AC-FIL-01"
+              formControlName="sku"
+            />
+          </div>
+          <div>
+            <label for="inv-name" class="block text-xs font-semibold text-slate-800 mb-1.5">
+              Item Name <span class="text-rose-600">*</span>
+            </label>
+            <input
+              id="inv-name"
+              class="bm-input w-full text-sm"
+              placeholder="e.g. AC Filter 18x24"
+              formControlName="name"
+            />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="inv-uom" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                Unit of Measure <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="inv-uom"
+                class="bm-input w-full text-sm"
+                placeholder="piece, box, meter"
+                formControlName="unit_of_measure"
+              />
             </div>
-            <div class="p-6">
-              @if (section() === 'vendors') {
-                <form [formGroup]="vendorForm" (ngSubmit)="saveVendor()" class="space-y-4">
-                  <input class="bm-input" placeholder="Vendor name *" formControlName="name" />
-                  <input
-                    class="bm-input"
-                    placeholder="+971 50 000 0000"
-                    formControlName="phone"
-                    (input)="onPhoneInput($event)"
-                  />
-                  <input class="bm-input" placeholder="Email" formControlName="email" />
-                  <div class="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      class="bm-btn bm-btn-secondary"
-                      (click)="showForm.set(false)"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      class="bm-btn bm-btn-primary"
-                      [disabled]="vendorForm.invalid || saving()"
-                    >
-                      @if (saving()) {
-                        <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
-                      } @else {
-                        Save Vendor
-                      }
-                    </button>
-                  </div>
-                </form>
-              }
-
-              @if (section() === 'inventory') {
-                <form [formGroup]="inventoryForm" (ngSubmit)="saveInventory()" class="space-y-4">
-                  <input class="bm-input" placeholder="SKU *" formControlName="sku" />
-                  <input class="bm-input" placeholder="Item name *" formControlName="name" />
-                  <input
-                    class="bm-input"
-                    placeholder="Unit of measure"
-                    formControlName="unit_of_measure"
-                  />
-                  <input
-                    class="bm-input"
-                    type="number"
-                    placeholder="Opening quantity"
-                    formControlName="opening_quantity"
-                  />
-                  <div class="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      class="bm-btn bm-btn-secondary"
-                      (click)="showForm.set(false)"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      class="bm-btn bm-btn-primary"
-                      [disabled]="inventoryForm.invalid || saving()"
-                    >
-                      @if (saving()) {
-                        <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
-                      } @else {
-                        Save Item
-                      }
-                    </button>
-                  </div>
-                </form>
-              }
-
-              @if (section() === 'work-orders') {
-                <form [formGroup]="workOrderForm" (ngSubmit)="saveWorkOrder()" class="space-y-4">
-                  <select class="bm-input" formControlName="property_id">
-                    <option value="">Select property *</option>
-                    @for (p of properties(); track p.id) {
-                      <option [value]="p.id">{{ p.property_code }} — {{ p.name }}</option>
-                    }
-                  </select>
-                  <select class="bm-input" formControlName="vendor_id">
-                    <option value="">Select vendor</option>
-                    @for (v of vendors(); track v.id) {
-                      <option [value]="v.id">{{ v.name }}</option>
-                    }
-                  </select>
-                  <input class="bm-input" placeholder="Title *" formControlName="title" />
-                  <textarea
-                    class="bm-input"
-                    rows="3"
-                    placeholder="Issue / request details"
-                    formControlName="description"
-                  ></textarea>
-                  <div class="grid grid-cols-2 gap-3">
-                    <select class="bm-input" formControlName="priority">
-                      <option value="low">Low</option>
-                      <option value="normal">Normal</option>
-                      <option value="high">High</option>
-                      <option value="urgent">Urgent</option>
-                    </select>
-                    <input
-                      class="bm-input"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="Service charge"
-                      formControlName="service_charge"
-                    />
-                  </div>
-                  <div formArrayName="lines" class="space-y-3">
-                    <div class="flex justify-between items-center pt-2">
-                      <h3 class="font-semibold text-sm text-slate-800">Line items</h3>
-                      <button
-                        type="button"
-                        class="text-emerald-700 text-xs font-semibold hover:underline"
-                        (click)="addLine()"
-                      >
-                        + Add line
-                      </button>
-                    </div>
-                    @for (line of lines.controls; track $index) {
-                      <div
-                        [formGroupName]="$index"
-                        class="grid grid-cols-1 md:grid-cols-5 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100"
-                      >
-                        <select class="bm-input" formControlName="line_type">
-                          <option value="service">Service</option>
-                          <option value="inventory">Inventory</option>
-                        </select>
-                        <input
-                          class="bm-input md:col-span-2"
-                          placeholder="Particulars"
-                          formControlName="description"
-                        />
-                        <select class="bm-input" formControlName="inventory_item_id">
-                          <option value="">Inventory item</option>
-                          @for (i of inventory(); track i.id) {
-                            <option [value]="i.id">{{ i.name }} ({{ i.stock_on_hand }})</option>
-                          }
-                        </select>
-                        <input
-                          class="bm-input"
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          placeholder="Qty"
-                          formControlName="quantity"
-                        />
-                        <input
-                          class="bm-input"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          placeholder="Unit cost"
-                          formControlName="unit_cost"
-                        />
-                        <button
-                          type="button"
-                          class="text-rose-600 text-xs font-semibold md:col-span-5 text-right"
-                          (click)="removeLine($index)"
-                        >
-                          Remove Line
-                        </button>
-                      </div>
-                    }
-                  </div>
-                  <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button
-                      type="button"
-                      class="bm-btn bm-btn-secondary"
-                      (click)="showForm.set(false)"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      class="bm-btn bm-btn-primary"
-                      [disabled]="workOrderForm.invalid || saving()"
-                    >
-                      @if (saving()) {
-                        <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
-                      } @else {
-                        Create Work Order
-                      }
-                    </button>
-                  </div>
-                </form>
-              }
+            <div>
+              <label for="inv-qty" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                Opening Quantity <span class="text-rose-600">*</span>
+              </label>
+              <input
+                id="inv-qty"
+                class="bm-input w-full text-sm tabular-nums"
+                type="number"
+                min="0"
+                placeholder="0"
+                formControlName="opening_quantity"
+              />
             </div>
           </div>
+        </form>
+
+        <div modal-footer class="flex items-center gap-3">
+          <button
+            type="button"
+            class="bm-btn bm-btn-secondary text-xs"
+            [disabled]="saving()"
+            (click)="closeInventoryModal()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="inventory-item-form"
+            class="bm-btn bm-btn-primary text-xs"
+            [disabled]="inventoryForm.invalid || saving()"
+          >
+            @if (saving()) {
+              <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
+            } @else {
+              Save Item
+            }
+          </button>
         </div>
-      }
+      </bm-modal>
     </div>
   `,
 })
-export class MaintenanceComponent {
-  private api = inject(MaintenanceApiService);
-  private propertiesApi = inject(PropertiesApiService);
-  private route = inject(ActivatedRoute);
-  private fb = inject(FormBuilder);
+export class MaintenanceComponent implements OnInit {
+  private readonly api = inject(MaintenanceApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly branchContext = inject(BranchContextService);
+  private readonly confirmService = inject(BmConfirmService);
+  private readonly toast = inject(BmToastService);
+  private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly reload$ = new Subject<void>();
 
   section = signal('work-orders');
   title = signal('Work Orders');
@@ -544,15 +523,15 @@ export class MaintenanceComponent {
   currentPage = signal(1);
   pageSize = signal(10);
   loading = signal(true);
-  showForm = signal(false);
+  showInventoryModal = signal(false);
   saving = signal(false);
   error = signal<string | null>(null);
+  modalError = signal<string | null>(null);
   vendors = signal<Vendor[]>([]);
   inventory = signal<InventoryItem[]>([]);
   workOrders = signal<WorkOrder[]>([]);
-  properties = signal<Property[]>([]);
 
-  filteredVendors = computed(() => {
+  readonly filteredVendors = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const st = this.selectedStatus();
     return this.vendors().filter((v) => {
@@ -566,7 +545,7 @@ export class MaintenanceComponent {
     });
   });
 
-  filteredInventory = computed(() => {
+  readonly filteredInventory = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const st = this.selectedStatus();
     return this.inventory().filter((i) => {
@@ -576,7 +555,7 @@ export class MaintenanceComponent {
     });
   });
 
-  filteredWorkOrders = computed(() => {
+  readonly filteredWorkOrders = computed(() => {
     const q = this.searchQuery().toLowerCase().trim();
     const st = this.selectedStatus();
     const pr = this.selectedPriority();
@@ -593,13 +572,13 @@ export class MaintenanceComponent {
     });
   });
 
-  currentFilteredRows = computed(() => {
+  readonly currentFilteredRows = computed(() => {
     if (this.section() === 'vendors') return this.filteredVendors();
     if (this.section() === 'inventory') return this.filteredInventory();
     return this.filteredWorkOrders();
   });
 
-  paginationMeta = computed<PaginationMeta>(() => {
+  readonly paginationMeta = computed<PaginationMeta>(() => {
     const total = this.currentFilteredRows().length;
     const page = this.currentPage();
     const size = this.pageSize();
@@ -609,43 +588,31 @@ export class MaintenanceComponent {
     return { current_page: page, per_page: size, total, last_page: lastPage, from, to };
   });
 
-  paginatedVendors = computed(() => {
+  readonly paginatedVendors = computed(() => {
     const page = this.currentPage();
     const size = this.pageSize();
     const start = (page - 1) * size;
     return this.filteredVendors().slice(start, start + size);
   });
 
-  paginatedInventory = computed(() => {
+  readonly paginatedInventory = computed(() => {
     const page = this.currentPage();
     const size = this.pageSize();
     const start = (page - 1) * size;
     return this.filteredInventory().slice(start, start + size);
   });
 
-  paginatedWorkOrders = computed(() => {
+  readonly paginatedWorkOrders = computed(() => {
     const page = this.currentPage();
     const size = this.pageSize();
     const start = (page - 1) * size;
     return this.filteredWorkOrders().slice(start, start + size);
   });
 
-  hasActiveFilters = computed(
+  readonly hasActiveFilters = computed(
     () =>
       !!this.searchQuery() || this.selectedStatus() !== 'all' || this.selectedPriority() !== 'all',
   );
-
-  vendorForm = this.fb.nonNullable.group({
-    name: ['', Validators.required],
-    phone: ['+971 ', [uaePhoneValidator()]],
-    email: [''],
-  });
-
-  onPhoneInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const formatted = formatUaePhone(input.value);
-    this.vendorForm.get('phone')?.setValue(formatted, { emitEvent: false });
-  }
 
   inventoryForm = this.fb.nonNullable.group({
     sku: ['', Validators.required],
@@ -654,101 +621,96 @@ export class MaintenanceComponent {
     opening_quantity: [0, [Validators.required, Validators.min(0)]],
   });
 
-  workOrderForm = this.fb.nonNullable.group({
-    property_id: ['', Validators.required],
-    vendor_id: [''],
-    title: ['', Validators.required],
-    description: [''],
-    priority: ['normal', Validators.required],
-    service_charge: [0, [Validators.min(0)]],
-    lines: this.fb.array([this.lineForm()]),
-  });
+  ngOnInit(): void {
+    const routeData$ = this.route.data.pipe(
+      tap((data) => {
+        this.section.set(data['section'] || 'work-orders');
+        this.title.set(data['title'] || 'Work Orders');
+        this.clearFilters();
+      }),
+    );
 
-  constructor() {
-    this.route.data.subscribe((data) => {
-      this.section.set(data['section'] || 'work-orders');
-      this.title.set(data['title'] || 'Work Orders');
-      this.clearFilters();
-      this.load();
-    });
+    merge(routeData$, this.branchContext.branchChanged$, this.reload$)
+      .pipe(
+        switchMap(() => {
+          const sec = this.section();
+          const hasData =
+            (sec === 'vendors' && this.vendors().length > 0) ||
+            (sec === 'inventory' && this.inventory().length > 0) ||
+            (sec === 'work-orders' && this.workOrders().length > 0);
+          if (!hasData) {
+            this.loading.set(true);
+          }
+          this.error.set(null);
+
+          if (sec === 'vendors') {
+            return this.api.vendors().pipe(
+              tap((r) => {
+                this.vendors.set(r.data);
+                this.loading.set(false);
+              }),
+              catchError((e) => {
+                this.error.set(e.message || 'Failed to load vendors.');
+                this.loading.set(false);
+                return EMPTY;
+              }),
+            );
+          }
+
+          if (sec === 'inventory') {
+            return this.api.inventory().pipe(
+              tap((r) => {
+                this.inventory.set(r.data);
+                this.loading.set(false);
+              }),
+              catchError((e) => {
+                this.error.set(e.message || 'Failed to load inventory.');
+                this.loading.set(false);
+                return EMPTY;
+              }),
+            );
+          }
+
+          return this.api.workOrders().pipe(
+            tap((r) => {
+              this.workOrders.set(r.data);
+              this.loading.set(false);
+            }),
+            catchError((e) => {
+              this.error.set(e.message || 'Failed to load work orders.');
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
   }
 
-  get lines(): FormArray {
-    return this.workOrderForm.controls.lines;
+  load(): void {
+    this.reload$.next();
   }
 
-  lineForm() {
-    return this.fb.nonNullable.group({
-      line_type: ['service', Validators.required],
-      inventory_item_id: [''],
-      description: ['', Validators.required],
-      quantity: [1, [Validators.required, Validators.min(0.01)]],
-      unit_cost: [0, [Validators.required, Validators.min(0)]],
-    });
-  }
-
-  addLine() {
-    this.lines.push(this.lineForm());
-  }
-
-  removeLine(index: number) {
-    if (this.lines.length > 1) this.lines.removeAt(index);
-  }
-
-  load(silent = false) {
-    const hasData =
-      (this.section() === 'vendors' && this.vendors().length > 0) ||
-      (this.section() === 'inventory' && this.inventory().length > 0) ||
-      (this.section() === 'work-orders' && this.workOrders().length > 0);
-
-    if (!silent && !hasData) {
-      this.loading.set(true);
-    }
-    this.error.set(null);
-
-    const checkComplete = () => {
-      this.loading.set(false);
-    };
-
+  navigateToCreate(): void {
     if (this.section() === 'vendors') {
-      this.api.vendors().subscribe({
-        next: (r) => {
-          this.vendors.set(r.data);
-          checkComplete();
-        },
-        error: (e) => {
-          this.error.set(e.message);
-          checkComplete();
-        },
-      });
-    } else if (this.section() === 'inventory') {
-      this.api.inventory().subscribe({
-        next: (r) => {
-          this.inventory.set(r.data);
-          checkComplete();
-        },
-        error: (e) => {
-          this.error.set(e.message);
-          checkComplete();
-        },
-      });
+      this.router.navigate(['/app/customers/vendors/new']);
     } else if (this.section() === 'work-orders') {
-      this.api.workOrders().subscribe({
-        next: (r) => {
-          this.workOrders.set(r.data);
-          checkComplete();
-        },
-        error: (e) => {
-          this.error.set(e.message);
-          checkComplete();
-        },
-      });
-      this.api.vendors().subscribe({ next: (r) => this.vendors.set(r.data) });
-      this.api.inventory().subscribe({ next: (r) => this.inventory.set(r.data) });
-      this.propertiesApi
-        .getProperties({ per_page: 100, status: 'active' })
-        .subscribe({ next: (r) => this.properties.set(r.data) });
+      this.router.navigate(['/app/maintenance/work-orders/new']);
+    } else {
+      this.openInventoryModal();
     }
+  }
+
+  openInventoryModal(): void {
+    this.modalError.set(null);
+    this.showInventoryModal.set(true);
+  }
+
+  closeInventoryModal(): void {
+    if (this.saving()) return;
+    this.showInventoryModal.set(false);
+    this.modalError.set(null);
   }
 
   onSearchChange(q: string): void {
@@ -775,79 +737,70 @@ export class MaintenanceComponent {
     this.currentPage.set(1);
   }
 
-  saveVendor() {
-    if (this.vendorForm.invalid) return;
-    this.saving.set(true);
-    this.api.createVendor(this.vendorForm.getRawValue()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.showForm.set(false);
-        this.vendorForm.reset();
-        this.load(true);
-      },
-      error: (e) => {
-        this.saving.set(false);
-        this.error.set(e.message);
-      },
-    });
-  }
-
-  saveInventory() {
+  saveInventory(): void {
     if (this.inventoryForm.invalid) return;
     this.saving.set(true);
-    this.api.createInventory(this.inventoryForm.getRawValue()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.showForm.set(false);
-        this.inventoryForm.reset({
-          sku: '',
-          name: '',
-          unit_of_measure: 'piece',
-          opening_quantity: 0,
-        });
-        this.load(true);
-      },
-      error: (e) => {
-        this.saving.set(false);
-        this.error.set(e.message);
-      },
-    });
-  }
-
-  saveWorkOrder() {
-    if (this.workOrderForm.invalid) return;
-    this.saving.set(true);
-    const value = this.workOrderForm.getRawValue();
+    this.modalError.set(null);
     this.api
-      .createWorkOrder({
-        ...value,
-        property_id: Number(value.property_id),
-        vendor_id: value.vendor_id ? Number(value.vendor_id) : null,
-        service_charge: Number(value.service_charge),
-        lines: value.lines.map((line) => ({
-          ...line,
-          inventory_item_id: line.inventory_item_id ? Number(line.inventory_item_id) : null,
-          quantity: Number(line.quantity),
-          unit_cost: Number(line.unit_cost),
-        })),
-      })
+      .createInventory(this.inventoryForm.getRawValue())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.showForm.set(false);
-          this.load(true);
+          this.showInventoryModal.set(false);
+          this.inventoryForm.reset({
+            sku: '',
+            name: '',
+            unit_of_measure: 'piece',
+            opening_quantity: 0,
+          });
+          this.toast.success('Inventory item created');
+          this.load();
         },
         error: (e) => {
           this.saving.set(false);
-          this.error.set(e.message);
+          this.modalError.set(e.error?.message || e.message || 'Failed to create inventory item.');
         },
       });
   }
 
-  changeStatus(id: number, status: string) {
-    this.api.updateWorkOrderStatus(id, status).subscribe({
-      next: () => this.load(),
-      error: (e) => this.error.set(e.message),
-    });
+  async changeStatus(row: WorkOrder, event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const newStatus = select.value;
+    if (newStatus === row.status) return;
+
+    if (newStatus === 'completed' || newStatus === 'cancelled') {
+      const confirmed = await this.confirmService.confirm({
+        title:
+          newStatus === 'completed'
+            ? `Mark ${row.work_order_no} as Completed?`
+            : `Cancel ${row.work_order_no}?`,
+        message:
+          newStatus === 'completed'
+            ? 'Completing this work order finalizes operational progress.'
+            : 'Cancelling this work order will mark it as cancelled.',
+        confirmLabel: newStatus === 'completed' ? 'Mark Completed' : 'Cancel Work Order',
+        isDanger: newStatus === 'cancelled',
+      });
+
+      if (!confirmed) {
+        select.value = row.status;
+        return;
+      }
+    }
+
+    this.api
+      .updateWorkOrderStatus(row.id, newStatus)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.success('Work order status updated');
+          this.load();
+        },
+        error: (e) => {
+          select.value = row.status;
+          this.toast.error('Status update failed', e.error?.message || e.message);
+        },
+      });
   }
 }

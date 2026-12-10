@@ -14,23 +14,23 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         code: 'INTERNAL_SERVER_ERROR',
       };
 
-      if (error.error && typeof error.error === 'object') {
+      if (error.status === 0) {
+        normalizedError.message =
+          'Unable to reach the server. Please check your internet connection and try again.';
+        normalizedError.code = 'NETWORK_ERROR';
+      } else if (error.error && typeof error.error === 'object' && !(error.error instanceof ProgressEvent)) {
         normalizedError = {
           message: error.error.message || normalizedError.message,
           code: error.error.code || (error.status === 422 ? 'VALIDATION_ERROR' : 'ERROR'),
           errors: error.error.errors,
           request_id: error.error.request_id,
         };
-      } else if (error.status === 0) {
-        normalizedError.message =
-          'Unable to connect to backend server. Please verify backend (Laravel) is running at http://127.0.0.1:8001.';
-        normalizedError.code = 'NETWORK_ERROR';
       } else if (error.status === 404) {
-        normalizedError.message =
-          'API endpoint not found (404). Please check backend routing and proxy configuration.';
+        normalizedError.message = 'The requested resource could not be found.';
         normalizedError.code = 'NOT_FOUND';
       } else if (typeof error.error === 'string' && error.error.includes('<!DOCTYPE html>')) {
-        normalizedError.message = `Backend returned non-JSON response (${error.status}). Check backend proxy configuration.`;
+        normalizedError.message =
+          'The service is temporarily unavailable. Please try again in a moment.';
         normalizedError.code = 'INVALID_RESPONSE';
       } else if (error.message) {
         normalizedError.message = error.message;

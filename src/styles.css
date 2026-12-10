@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Anta&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Poppins:wght@400;500;600;700&display=swap');
 @import 'dirham/css';
 @import 'tailwindcss';
 
 @theme {
-  --font-poppins: 'Poppins', 'Instrument Sans', sans-serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 
   --color-brand-950: #022C22;
   --color-brand-900: #064E3B;
@@ -15,12 +15,12 @@
   --color-brand-100: #D1FAE5;
   --color-brand-50:  #ECFDF5;
 
-  --color-ink: #101214;
-  --color-ink-soft: #2B2F31;
+  --color-ink: #0F172A;
+  --color-ink-soft: #334155;
 
-  --color-surface-200: #E9EEEA;
-  --color-surface-100: #F1F4F1;
-  --color-surface-50:  #F7F9F6;
+  --color-surface-200: #E2E8F0;
+  --color-surface-100: #F1F5F9;
+  --color-surface-50:  #F8FAFC;
 
   --color-lime-accent: #DFFF62;
 }
@@ -38,7 +38,7 @@
   --bm-white: #ffffff;
   --bm-ink: #0f172a;
   --bm-ink-soft: #334155;
-  --bm-muted: #64748b;
+  --bm-muted: #475569;
   --bm-line: #e2e8f0;
 
   --bm-mint: #10b981;
@@ -141,15 +141,28 @@ body {
   border: 1px solid var(--bm-line);
   background-color: var(--bm-surface);
   color: var(--bm-ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   transition: all 0.15s ease-in-out;
 }
 
+@media (min-width: 640px) {
+  .bm-input {
+    font-size: 14px;
+  }
+}
+
+textarea.bm-input {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
 .bm-input:focus {
   outline: none;
-  border-color: var(--bm-ink);
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.1);
+  border-color: var(--bm-pine);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.14);
 }
 
 .bm-input:disabled {
@@ -220,7 +233,7 @@ dirham-symbol svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: var(--bm-radius-control);
   font-weight: 500;
@@ -228,6 +241,18 @@ dirham-symbol svg {
   transition: all 0.15s ease-in-out;
   cursor: pointer;
   border: none;
+}
+
+@media (min-width: 640px) {
+  .bm-btn {
+    min-height: 40px;
+    height: 40px;
+  }
+}
+
+.bm-btn:focus-visible {
+  outline: 2px solid var(--bm-pine);
+  outline-offset: 2px;
 }
 
 .bm-btn:disabled {
@@ -334,7 +359,7 @@ dirham-symbol svg {
 }
 
 .font-poppins {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* UI/UX Micro-Interactions & Tactile Animations */
@@ -387,5 +412,30 @@ dirham-symbol svg {
 
 .animate-scale-up {
   animation: bmScaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wave-bottom,
+  .animate-wave-bottom-slow,
+  .animate-bm-top-loader,
+  .animate-pulse {
+    animation-play-state: paused !important;
+  }
+}
+
+@media print {
+  html,
+  body,
+  bm-layout,
+  main {
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .bm-no-print {
+    display: none !important;
+  }
 }
 

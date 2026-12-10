@@ -1,7 +1,16 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
@@ -10,6 +19,8 @@ import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { TenantAgreementsApiService } from '../../core/api/tenant-agreements-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { TenantAgreement } from '../../shared/models/agreement.models';
@@ -19,6 +30,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 @Component({
   selector: 'bm-tenant-agreements-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterLink,
@@ -30,6 +42,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmErrorStateComponent,
     BmLoadingStateComponent,
     BmConfirmDialogComponent,
+    BmMoneyComponent,
   ],
   template: `
     <bm-page-header title="Tenant Agreements" subtitle="Leasing contracts with tenants">
@@ -38,14 +51,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
       </a>
     </bm-page-header>
 
-    <!-- Top KPI Summary Strip (NO NESTED CARDS - Clean text and icons) -->
+    <!-- Top KPI Summary Strip -->
     <div class="bm-card p-5 mb-6">
       <div
         class="grid grid-cols-2 md:grid-cols-4 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100"
       >
         <div class="space-y-1">
           <div
-            class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+            class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -53,6 +66,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -61,7 +75,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
               />
             </svg>
-            <span>Total Leases</span>
+            <span>Total Contracts</span>
           </div>
           <div class="text-2xl font-bold text-slate-900 tabular-nums">
             {{ paginationMeta()?.total || agreements().length }}
@@ -78,6 +92,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -86,7 +101,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <span>Active / Commenced</span>
+            <span>Active (Page)</span>
           </div>
           <div class="text-2xl font-bold text-emerald-700 tabular-nums">
             {{ activeCount() }}
@@ -103,6 +118,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -111,7 +127,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <span>Draft / Pending</span>
+            <span>Pending (Page)</span>
           </div>
           <div class="text-2xl font-bold text-amber-700 tabular-nums">
             {{ pendingCount() }}
@@ -120,7 +136,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
         <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
           <div
-            class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+            class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -128,6 +144,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -136,11 +153,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <span>Total Rent Value</span>
+            <span>Page Value</span>
           </div>
           <div class="text-2xl font-bold text-slate-900 tabular-nums">
-            <span class="text-xs font-medium text-slate-400 mr-1">AED</span>
-            <span>{{ totalPortfolioValue() | number: '1.2-2' }}</span>
+            <bm-money [amount]="totalPortfolioValue()" size="0.8em"></bm-money>
           </div>
         </div>
       </div>
@@ -156,6 +172,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
         ></bm-search-input>
 
         <select
+          aria-label="Filter tenant agreements by status"
           [value]="selectedStatus()"
           (change)="onStatusChange($event)"
           class="bm-input !w-auto text-xs font-medium"
@@ -201,16 +218,16 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]"
+                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
               >
-                <th class="py-3.5 px-4">Agreement No</th>
-                <th class="py-3.5 px-4">Tenant</th>
-                <th class="py-3.5 px-4">Leased Property</th>
-                <th class="py-3.5 px-4">Lease Period</th>
-                <th class="py-3.5 px-4">Total Amount</th>
-                <th class="py-3.5 px-4">Mode</th>
-                <th class="py-3.5 px-4">Status</th>
-                <th class="py-3.5 px-4 text-right">Actions</th>
+                <th scope="col" class="py-3.5 px-4">Agreement No</th>
+                <th scope="col" class="py-3.5 px-4">Tenant</th>
+                <th scope="col" class="py-3.5 px-4">Leased Property</th>
+                <th scope="col" class="py-3.5 px-4">Lease Period</th>
+                <th scope="col" class="py-3.5 px-4">Total Amount</th>
+                <th scope="col" class="py-3.5 px-4">Mode</th>
+                <th scope="col" class="py-3.5 px-4">Status</th>
+                <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -219,11 +236,11 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   <td class="py-3.5 px-4 font-semibold text-slate-800 tabular-nums">
                     <a
                       [routerLink]="['/app/tenant-agreements', agr.id]"
-                      class="hover:text-emerald-600 transition-colors"
+                      class="hover:text-emerald-700 transition-colors"
                     >
                       {{ agr.agreement_no }}
                       @if (agr.file_no) {
-                        <span class="block text-[10px] text-slate-500 font-normal"
+                        <span class="block text-[10px] text-slate-600 font-normal"
                           >File: {{ agr.file_no }}</span
                         >
                       }
@@ -233,13 +250,25 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     {{ getTenantName(agr) }}
                   </td>
                   <td class="py-3.5 px-4 font-medium text-slate-800">
-                    {{ getLeasedPropertySummary(agr) }}
+                    <div class="inline-flex items-center gap-1.5 flex-wrap">
+                      <span>{{ getLeasedPropertySummary(agr) }}</span>
+                      @if ((agr.properties?.length || 0) > 1) {
+                        <span
+                          class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold"
+                        >
+                          +{{ agr.properties!.length - 1 }} more
+                        </span>
+                      }
+                    </div>
                   </td>
                   <td class="py-3.5 px-4 text-slate-600 tabular-nums">
                     {{ formatDate(agr.start_date) }} &rarr; {{ formatDate(agr.end_date) }}
                   </td>
                   <td class="py-3.5 px-4 font-semibold text-slate-900 tabular-nums">
-                    {{ agr.currency_code }} {{ agr.total_amount | number: '1.2-2' }}
+                    <bm-money
+                      [amount]="agr.total_amount"
+                      [currency]="agr.currency_code || 'AED'"
+                    ></bm-money>
                   </td>
                   <td class="py-3.5 px-4">
                     <bm-status-badge [status]="agr.payment_mode"></bm-status-badge>
@@ -253,7 +282,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                         [routerLink]="['/app/tenant-agreements', agr.id]"
                         title="View Agreement Details"
                         aria-label="View Agreement Details"
-                        class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
+                        class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -261,6 +290,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
+                          aria-hidden="true"
                         >
                           <path
                             stroke-linecap="round"
@@ -282,7 +312,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                           [routerLink]="['/app/tenant-agreements', agr.id, 'edit']"
                           title="Edit Draft Agreement"
                           aria-label="Edit Draft Agreement"
-                          class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
+                          class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -290,6 +320,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
+                            aria-hidden="true"
                           >
                             <path
                               stroke-linecap="round"
@@ -301,13 +332,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                         </a>
                       }
 
-                      @if (agr.status !== 'terminated') {
+                      @if (canTerminate(agr)) {
                         <button
                           type="button"
                           (click)="confirmTerminate(agr)"
                           title="Terminate Agreement"
                           aria-label="Terminate Agreement"
-                          class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs"
+                          class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -315,6 +346,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
+                            aria-hidden="true"
                           >
                             <path
                               stroke-linecap="round"
@@ -351,17 +383,22 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
       confirmLabel="Terminate Agreement"
       [isDanger]="true"
       [isSubmitting]="isTerminating()"
+      [errorMessage]="terminateError()"
       (confirm)="executeTerminate()"
-      (cancel)="terminateDialogOpen.set(false)"
+      (cancel)="closeTerminateDialog()"
     ></bm-confirm-dialog>
   `,
 })
-export class TenantAgreementsListComponent implements OnInit, OnDestroy {
+export class TenantAgreementsListComponent implements OnInit {
   formatDate = formatUaeDate;
   private api = inject(TenantAgreementsApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private branchContext = inject(BranchContextService);
+  private toast = inject(BmToastService);
+  private destroyRef = inject(DestroyRef);
+
+  private readonly refreshTrigger$ = new Subject<void>();
 
   agreements = signal<TenantAgreement[]>([]);
   paginationMeta = signal<PaginationMeta | undefined>(undefined);
@@ -375,6 +412,9 @@ export class TenantAgreementsListComponent implements OnInit, OnDestroy {
   terminateDialogOpen = signal(false);
   selectedAgreement = signal<TenantAgreement | null>(null);
   isTerminating = signal(false);
+  terminateError = signal<string | null>(null);
+
+  hasActiveFilters = computed(() => !!(this.searchQuery() || this.selectedStatus()));
 
   activeCount = computed(
     () =>
@@ -389,45 +429,53 @@ export class TenantAgreementsListComponent implements OnInit, OnDestroy {
     this.agreements().reduce((acc, a) => acc + (Number(a.total_amount) || 0), 0),
   );
 
-  private branchSub?: Subscription;
-
   ngOnInit(): void {
-    this.route.queryParams.subscribe((queryParams) => {
-      this.searchQuery.set(queryParams['search'] || '');
-      this.selectedStatus.set(queryParams['status'] || '');
-      this.currentPage.set(Number(queryParams['page']) || 1);
-      this.loadAgreements();
-    });
+    combineLatest([
+      this.route.queryParams,
+      this.branchContext.branchChanged$.pipe(startWith(null)),
+      this.refreshTrigger$.pipe(startWith(undefined)),
+    ])
+      .pipe(
+        switchMap(([queryParams]) => {
+          const search = queryParams['search'] || '';
+          const status = queryParams['status'] || '';
+          const page = Number(queryParams['page']) || 1;
+          this.searchQuery.set(search);
+          this.selectedStatus.set(status);
+          this.currentPage.set(page);
 
-    this.branchSub = this.branchContext.branchChanged$.subscribe(() => {
-      this.loadAgreements();
-    });
+          if (this.agreements().length === 0) {
+            this.isLoading.set(true);
+          }
+          this.error.set(null);
+
+          return this.api
+            .getAgreements({
+              page,
+              per_page: 25,
+              search,
+              status,
+            })
+            .pipe(
+              catchError((err) => {
+                this.error.set(err?.message || 'Failed to load tenant agreements.');
+                this.isLoading.set(false);
+                return of(null);
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.agreements.set(res.data);
+        this.paginationMeta.set(res.meta);
+        this.isLoading.set(false);
+      });
   }
 
-  loadAgreements(silent = false): void {
-    if (!silent && this.agreements().length === 0) {
-      this.isLoading.set(true);
-    }
-    this.error.set(null);
-
-    this.api
-      .getAgreements({
-        page: this.currentPage(),
-        per_page: 25,
-        search: this.searchQuery(),
-        status: this.selectedStatus(),
-      })
-      .subscribe({
-        next: (res) => {
-          this.agreements.set(res.data);
-          this.paginationMeta.set(res.meta);
-          this.isLoading.set(false);
-        },
-        error: (err) => {
-          this.error.set(err.message || 'Failed to load tenant agreements.');
-          this.isLoading.set(false);
-        },
-      });
+  loadAgreements(): void {
+    this.refreshTrigger$.next();
   }
 
   updateQueryParams(): void {
@@ -467,8 +515,10 @@ export class TenantAgreementsListComponent implements OnInit, OnDestroy {
     this.updateQueryParams();
   }
 
-  hasActiveFilters(): boolean {
-    return !!(this.searchQuery() || this.selectedStatus());
+  canTerminate(agr: TenantAgreement): boolean {
+    return agr.available_actions
+      ? agr.available_actions.includes('terminate')
+      : ['active', 'commenced', 'approved', 'on_hold'].includes(agr.status);
   }
 
   getTenantName(agr: TenantAgreement): string {
@@ -481,8 +531,12 @@ export class TenantAgreementsListComponent implements OnInit, OnDestroy {
   getLeasedPropertySummary(agr: TenantAgreement): string {
     if (!agr.properties || agr.properties.length === 0) return '—';
     const first = agr.properties[0];
-    if (first.property) return `${first.property.name} (${first.property.unit_number})`;
-    return `Property ID: ${first.property_id}`;
+    if (first.property) {
+      return first.property.unit_number
+        ? `${first.property.name} (${first.property.unit_number})`
+        : first.property.name || first.property.property_code || 'Assigned Property';
+    }
+    return 'Assigned Property';
   }
 
   navigateToCreate(): void {
@@ -491,28 +545,36 @@ export class TenantAgreementsListComponent implements OnInit, OnDestroy {
 
   confirmTerminate(agr: TenantAgreement): void {
     this.selectedAgreement.set(agr);
+    this.terminateError.set(null);
     this.terminateDialogOpen.set(true);
+  }
+
+  closeTerminateDialog(): void {
+    this.terminateDialogOpen.set(false);
+    this.terminateError.set(null);
   }
 
   executeTerminate(): void {
     const agr = this.selectedAgreement();
-    if (!agr) return;
+    if (!agr || this.isTerminating()) return;
 
     this.isTerminating.set(true);
-    this.api.terminateAgreement(agr.id).subscribe({
-      next: () => {
-        this.isTerminating.set(false);
-        this.terminateDialogOpen.set(false);
-        this.loadAgreements();
-      },
-      error: (err) => {
-        this.isTerminating.set(false);
-        this.error.set(err.message || 'Failed to terminate tenant agreement.');
-      },
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.branchSub?.unsubscribe();
+    this.terminateError.set(null);
+    this.api
+      .terminateAgreement(agr.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isTerminating.set(false);
+          this.terminateDialogOpen.set(false);
+          this.terminateError.set(null);
+          this.toast.success('Agreement terminated');
+          this.loadAgreements();
+        },
+        error: (err) => {
+          this.isTerminating.set(false);
+          this.terminateError.set(err?.message || 'Failed to terminate tenant agreement.');
+        },
+      });
   }
 }

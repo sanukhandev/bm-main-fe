@@ -74,6 +74,8 @@ export interface CreatePropertyDto {
   notes?: string | null;
 }
 
+export type UpdatePropertyDto = Partial<CreatePropertyDto>;
+
 export interface PropertyReceipt {
   id: number;
   document_no: string;

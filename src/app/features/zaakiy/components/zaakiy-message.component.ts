@@ -26,6 +26,7 @@ export interface ZaakiyProposalUiState {
 
 export interface ZaakiyMessageModel {
   id?: number;
+  localId?: string;
   role: 'user' | 'model';
   text: string;
   blocks: ZaakiyStructuredBlock[];

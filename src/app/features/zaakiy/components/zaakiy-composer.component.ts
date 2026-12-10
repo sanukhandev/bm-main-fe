@@ -1,4 +1,14 @@
-import { Component, Input, Output, EventEmitter, ViewChild, ElementRef } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -6,23 +16,24 @@ import { FormsModule } from '@angular/forms';
   selector: 'bm-zaakiy-composer',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form (ngSubmit)="submit()" class="space-y-2">
-      <!-- Signature Gemini Soft Pill Input -->
+    <form (ngSubmit)="submit()" class="space-y-1.5">
+      <!-- Soft Pill Input -->
       <div
-        class="flex items-end gap-2 rounded-[28px] bg-slate-100/85 hover:bg-slate-100 focus-within:bg-white border border-transparent focus-within:border-slate-200 focus-within:shadow-md px-3.5 py-2 transition-all duration-200"
+        class="flex items-end gap-2 rounded-[28px] bg-slate-100/85 hover:bg-slate-100 focus-within:bg-white border border-slate-200/70 focus-within:border-emerald-600/60 focus-within:shadow-md px-3.5 py-2 transition-all duration-200"
       >
         <textarea
           #inputArea
           [ngModel]="draft"
           (ngModelChange)="draftChange.emit($event)"
+          (input)="autoResize()"
           name="message"
           rows="1"
-          [disabled]="isLoading"
           (keydown.enter)="onEnter($event)"
           placeholder="Ask Zaakiy"
           aria-label="Ask Zaakiy"
-          class="flex-1 resize-none border-0 bg-transparent px-2 py-2 text-[15px] text-slate-800 placeholder-slate-400 focus:outline-none disabled:opacity-60 max-h-36 min-h-[40px] font-poppins leading-snug"
+          class="flex-1 resize-none border-0 bg-transparent px-2 py-2 text-[15px] text-slate-800 placeholder-slate-500 focus:outline-none max-h-36 min-h-[40px] leading-snug select-text"
         ></textarea>
 
         <div class="flex items-center gap-1.5 shrink-0 pb-0.5">
@@ -32,7 +43,7 @@ import { FormsModule } from '@angular/forms';
               (click)="onStop.emit()"
               aria-label="Stop generating"
               title="Stop generating"
-              class="w-9 h-9 rounded-full bg-slate-900 hover:bg-slate-700 text-white flex items-center justify-center transition cursor-pointer"
+              class="min-w-10 min-h-10 rounded-full bg-slate-900 hover:bg-slate-700 text-white flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition cursor-pointer"
             >
               <span class="w-3 h-3 rounded-[2px] bg-white"></span>
             </button>
@@ -41,10 +52,10 @@ import { FormsModule } from '@angular/forms';
               type="submit"
               [disabled]="!draft.trim()"
               aria-label="Send message to Zaakiy"
-              class="w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer"
+              class="min-w-10 min-h-10 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition cursor-pointer"
               [ngClass]="{
                 'bg-slate-900 hover:bg-emerald-700 text-white shadow-xs': draft.trim(),
-                'bg-transparent text-slate-300 cursor-not-allowed': !draft.trim()
+                'bg-transparent text-slate-500 cursor-not-allowed opacity-60': !draft.trim()
               }"
             >
               <svg
@@ -54,6 +65,7 @@ import { FormsModule } from '@angular/forms';
                 viewBox="0 0 24 24"
                 stroke="currentColor"
                 stroke-width="2.25"
+                aria-hidden="true"
               >
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
               </svg>
@@ -62,14 +74,17 @@ import { FormsModule } from '@angular/forms';
         </div>
       </div>
 
-      <p class="text-center text-[11px] text-slate-400 font-normal">
-        Zaakiy uses verified branch ERP data. Proposed actions always require your confirmation.
-      </p>
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-2 text-[11px] select-text">
+        <span class="text-slate-500">Enter to send · Shift+Enter for new line</span>
+        <span class="text-slate-600">
+          Zaakiy uses verified branch ERP data. Proposed actions always require your confirmation.
+        </span>
+      </div>
     </form>
   `,
   styles: [],
 })
-export class ZaakiyComposerComponent {
+export class ZaakiyComposerComponent implements OnChanges {
   @Input() draft = '';
   @Output() draftChange = new EventEmitter<string>();
   @Input() isLoading = false;
@@ -78,8 +93,27 @@ export class ZaakiyComposerComponent {
 
   @ViewChild('inputArea') inputRef?: ElementRef<HTMLTextAreaElement>;
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['isLoading'] && changes['isLoading'].previousValue === true && changes['isLoading'].currentValue === false) {
+      queueMicrotask(() => {
+        this.inputRef?.nativeElement.focus();
+      });
+    }
+    if (changes['draft'] && !this.draft) {
+      this.resetHeight();
+    }
+  }
+
+  autoResize(): void {
+    const el = this.inputRef?.nativeElement;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }
+
   onEnter(event: Event): void {
     const kb = event as KeyboardEvent;
+    if (kb.isComposing || kb.keyCode === 229) return;
     if (!kb.shiftKey) {
       kb.preventDefault();
       this.submit();
@@ -89,6 +123,14 @@ export class ZaakiyComposerComponent {
   submit(): void {
     if (this.draft.trim() && !this.isLoading) {
       this.onSend.emit();
+      this.resetHeight();
+    }
+  }
+
+  private resetHeight(): void {
+    const el = this.inputRef?.nativeElement;
+    if (el) {
+      el.style.height = 'auto';
     }
   }
 }

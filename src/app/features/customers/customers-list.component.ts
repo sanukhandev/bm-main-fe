@@ -19,6 +19,10 @@ import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -46,6 +50,7 @@ interface CustomerRowViewModel {
     BmErrorStateComponent,
     BmLoadingStateComponent,
     BmConfirmDialogComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <bm-page-header
@@ -269,180 +274,198 @@ interface CustomerRowViewModel {
         (action)="navigateToCreate()"
       ></bm-empty-state>
     } @else {
-      <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+      <div
+        class="space-y-3 transition-opacity duration-150"
+        [class.opacity-60]="isFetching()"
+      >
+        @for (row of customerRows(); track row.customer.id) {
+          <bm-record-card [accent]="getCardAccent(row.customer.status)">
+            <div card-header>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                >
+                  {{ row.customer.customer_code }}
+                </span>
+                <a
+                  [routerLink]="['/app/customers', row.customer.id]"
+                  class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                >
+                  {{ row.customer.display_name }}
+                </a>
+                <bm-status-badge [status]="row.customer.status"></bm-status-badge>
+                <bm-status-badge [status]="row.customer.customer_type"></bm-status-badge>
+              </div>
+              @if (
+                row.customer.legal_name &&
+                row.customer.legal_name !== row.customer.display_name
+              ) {
+                <div class="text-xs text-slate-600 mt-0.5">
+                  {{ row.customer.legal_name }}
+                </div>
+              }
+            </div>
+
+            <div card-actions class="flex flex-wrap items-center gap-2">
+              <a
+                [routerLink]="['/app/customers', row.customer.id]"
+                title="View Details"
+                [attr.aria-label]="'View ' + row.customer.display_name"
+                class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
               >
-                <th scope="col" class="py-3.5 px-4">Customer Code</th>
-                <th scope="col" class="py-3.5 px-4">Display Name</th>
-                <th scope="col" class="py-3.5 px-4">Type</th>
-                <th scope="col" class="py-3.5 px-4">Roles</th>
-                <th scope="col" class="py-3.5 px-4">Phone / Email</th>
-                <th scope="col" class="py-3.5 px-4">Status</th>
-                <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody
-              class="divide-y divide-slate-100 transition-opacity duration-150"
-              [class.opacity-60]="isFetching()"
-            >
-              @for (row of customerRows(); track row.customer.id) {
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  <td class="py-3.5 px-4 font-semibold text-slate-800 tabular-nums">
-                    {{ row.customer.customer_code }}
-                  </td>
-                  <td class="py-3.5 px-4 font-medium text-slate-900">
-                    <a
-                      [routerLink]="['/app/customers', row.customer.id]"
-                      class="hover:text-emerald-700 transition-colors font-semibold"
-                    >
-                      {{ row.customer.display_name }}
-                    </a>
-                    @if (
-                      row.customer.legal_name &&
-                      row.customer.legal_name !== row.customer.display_name
-                    ) {
-                      <div class="text-[11px] text-slate-600 font-normal">
-                        {{ row.customer.legal_name }}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                <span>View</span>
+              </a>
+              <a
+                [routerLink]="
+                  role()
+                    ? [
+                        '/app/customers',
+                        role() === 'owner'
+                          ? 'owners'
+                          : role() === 'tenant'
+                            ? 'tenants'
+                            : 'vendors',
+                        row.customer.id,
+                        'edit',
+                      ]
+                    : ['/app/customers', row.customer.id, 'edit']
+                "
+                title="Edit Customer"
+                [attr.aria-label]="'Edit ' + row.customer.display_name"
+                class="min-h-9 px-3 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
+                </svg>
+                <span>Edit</span>
+              </a>
+              @if (row.customer.status !== 'archived') {
+                <button
+                  type="button"
+                  (click)="confirmArchive(row.customer)"
+                  title="Archive Customer"
+                  [attr.aria-label]="'Archive ' + row.customer.display_name"
+                  class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+                    />
+                  </svg>
+                  <span>Archive</span>
+                </button>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Contact Numbers
+                </div>
+                @if (row.visiblePhones.length > 0) {
+                  <div class="space-y-1">
+                    @for (phone of row.visiblePhones; track phone.type + phone.number) {
+                      <div class="flex flex-wrap items-center gap-1.5 text-[#334155]">
+                        <span
+                          class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-[10px] font-semibold uppercase tracking-wide text-slate-600"
+                        >
+                          {{ phone.label }}
+                        </span>
+                        <span class="font-medium tabular-nums select-text">{{ phone.number }}</span>
                       </div>
                     }
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="row.customer.customer_type"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <div class="flex items-center gap-1 flex-wrap">
-                      @for (r of row.customer.roles || []; track r) {
-                        <bm-status-badge [status]="r"></bm-status-badge>
-                      }
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-4 text-slate-700">
-                    @if (row.visiblePhones.length > 0) {
-                      @for (phone of row.visiblePhones; track phone.type + phone.number) {
-                        <div class="whitespace-nowrap">
-                          <span class="text-[10px] uppercase tracking-wide text-slate-600 mr-1.5">
-                            {{ phone.label }}
-                          </span>
-                          {{ phone.number }}
-                        </div>
-                      }
-                      @if (row.extraPhoneCount > 0) {
-                        <div class="text-[11px] text-slate-600">
-                          +{{ row.extraPhoneCount }} more
-                        </div>
-                      }
-                    } @else {
-                      <div>—</div>
-                    }
-                    @if (row.customer.email) {
-                      <div class="text-[11px] text-slate-600">{{ row.customer.email }}</div>
-                    }
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="row.customer.status"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <a
-                        [routerLink]="['/app/customers', row.customer.id]"
-                        title="View Details"
-                        [attr.aria-label]="'View ' + row.customer.display_name"
-                        class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
+                    @if (row.extraPhoneCount > 0) {
+                      <span
+                        class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600"
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                          />
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                          />
-                        </svg>
-                      </a>
-                      <a
-                        [routerLink]="
-                          role()
-                            ? [
-                                '/app/customers',
-                                role() === 'owner'
-                                  ? 'owners'
-                                  : role() === 'tenant'
-                                    ? 'tenants'
-                                    : 'vendors',
-                                row.customer.id,
-                                'edit',
-                              ]
-                            : ['/app/customers', row.customer.id, 'edit']
-                        "
-                        title="Edit Customer"
-                        [attr.aria-label]="'Edit ' + row.customer.display_name"
-                        class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                          />
-                        </svg>
-                      </a>
-                      @if (row.customer.status !== 'archived') {
-                        <button
-                          type="button"
-                          (click)="confirmArchive(row.customer)"
-                          title="Archive Customer"
-                          [attr.aria-label]="'Archive ' + row.customer.display_name"
-                          class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs cursor-pointer"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-                            />
-                          </svg>
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+                        +{{ row.extraPhoneCount }} more
+                      </span>
+                    }
+                  </div>
+                } @else {
+                  <div class="text-slate-600">—</div>
+                }
+              </div>
 
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Email
+                </div>
+                @if (row.customer.email) {
+                  <a
+                    [href]="'mailto:' + row.customer.email"
+                    class="text-[#334155] hover:text-[#047857] font-medium break-all select-text transition-colors"
+                  >
+                    {{ row.customer.email }}
+                  </a>
+                } @else {
+                  <div class="text-slate-600">—</div>
+                }
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Assigned Roles
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  @if ((row.customer.roles || []).length > 0) {
+                    @for (r of row.customer.roles || []; track r) {
+                      <bm-status-badge [status]="r"></bm-status-badge>
+                    }
+                  } @else {
+                    <span class="text-slate-600">—</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </bm-record-card>
+        }
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
         <bm-pagination
           [meta]="paginationMeta()"
           (pageChange)="onPageChange($event)"
@@ -676,6 +699,19 @@ export class CustomersListComponent implements OnInit {
         : type === 'other'
           ? 'Other'
           : 'Contact';
+  }
+
+  getCardAccent(status?: string | null): BmRecordCardAccent {
+    switch ((status || '').toLowerCase()) {
+      case 'active':
+        return 'emerald';
+      case 'inactive':
+        return 'amber';
+      case 'archived':
+        return 'slate';
+      default:
+        return 'none';
+    }
   }
 
   navigateToCreate(): void {

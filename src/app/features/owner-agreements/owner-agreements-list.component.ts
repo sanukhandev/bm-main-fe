@@ -20,6 +20,10 @@ import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -43,6 +47,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmLoadingStateComponent,
     BmConfirmDialogComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <bm-page-header
@@ -216,149 +221,172 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
         (action)="navigateToCreate()"
       ></bm-empty-state>
     } @else {
-      <div class="bm-card overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-              >
-                <th scope="col" class="py-3.5 px-4">Agreement No</th>
-                <th scope="col" class="py-3.5 px-4">Owner</th>
-                <th scope="col" class="py-3.5 px-4">Property Count</th>
-                <th scope="col" class="py-3.5 px-4">Period</th>
-                <th scope="col" class="py-3.5 px-4">Total Amount</th>
-                <th scope="col" class="py-3.5 px-4">Mode</th>
-                <th scope="col" class="py-3.5 px-4">Status</th>
-                <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @for (agr of agreements(); track agr.id) {
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  <td class="py-3.5 px-4 font-semibold text-slate-800 tabular-nums">
-                    <a
-                      [routerLink]="['/app/owner-agreements', agr.id]"
-                      class="hover:text-emerald-700 transition-colors"
-                    >
-                      {{ agr.agreement_no }}
-                      @if (agr.file_no) {
-                        <span class="block text-[10px] text-slate-600 font-normal"
-                          >File: {{ agr.file_no }}</span
-                        >
-                      }
-                    </a>
-                  </td>
-                  <td class="py-3.5 px-4 font-medium text-slate-900">
-                    {{ getOwnerName(agr) }}
-                  </td>
-                  <td class="py-3.5 px-4 tabular-nums text-slate-700">
-                    {{ getPropertyCount(agr) }} property asset(s)
-                  </td>
-                  <td class="py-3.5 px-4 text-slate-600 tabular-nums">
-                    {{ formatDate(agr.start_date) }} &rarr; {{ formatDate(agr.end_date) }}
-                  </td>
-                  <td class="py-3.5 px-4 font-semibold text-slate-900 tabular-nums">
-                    <bm-money
-                      [amount]="agr.total_amount"
-                      [currency]="agr.currency_code || 'AED'"
-                    ></bm-money>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="agr.payment_mode"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="agr.status"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <a
-                        [routerLink]="['/app/owner-agreements', agr.id]"
-                        title="View Agreement Details"
-                        aria-label="View Agreement Details"
-                        class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                          />
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                          />
-                        </svg>
-                      </a>
-
-                      @if (agr.status === 'draft' || agr.status === 'pending_approval') {
-                        <a
-                          [routerLink]="['/app/owner-agreements', agr.id, 'edit']"
-                          title="Edit Draft Agreement"
-                          aria-label="Edit Draft Agreement"
-                          class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
-                        </a>
-                      }
-
-                      @if (canTerminate(agr)) {
-                        <button
-                          type="button"
-                          (click)="confirmTerminate(agr)"
-                          title="Terminate Agreement"
-                          aria-label="Terminate Agreement"
-                          class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                            />
-                          </svg>
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
+      <div class="space-y-3">
+        @for (agr of agreements(); track agr.id) {
+          <bm-record-card [accent]="getCardAccent(agr.status)">
+            <div card-header>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                >
+                  {{ agr.agreement_no }}
+                </span>
+                <a
+                  [routerLink]="['/app/owner-agreements', agr.id]"
+                  class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                >
+                  {{ getOwnerName(agr) !== '—' ? getOwnerName(agr) : agr.agreement_no }}
+                </a>
+                <bm-status-badge [status]="agr.status"></bm-status-badge>
+              </div>
+              @if (agr.file_no) {
+                <div class="text-xs text-slate-600 mt-0.5 tabular-nums">
+                  File: {{ agr.file_no }}
+                </div>
               }
-            </tbody>
-          </table>
-        </div>
+            </div>
 
+            <div card-actions class="flex flex-wrap items-center gap-2">
+              <bm-money
+                [amount]="agr.total_amount"
+                [currency]="agr.currency_code || 'AED'"
+                class="text-base font-extrabold text-[#0F172A] mr-2 tabular-nums"
+              ></bm-money>
+
+              <a
+                [routerLink]="['/app/owner-agreements', agr.id]"
+                title="View Agreement Details"
+                [attr.aria-label]="'View ' + agr.agreement_no"
+                class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                <span>View</span>
+              </a>
+
+              @if (agr.status === 'draft' || agr.status === 'pending_approval') {
+                <a
+                  [routerLink]="['/app/owner-agreements', agr.id, 'edit']"
+                  title="Edit Draft Agreement"
+                  [attr.aria-label]="'Edit ' + agr.agreement_no"
+                  class="min-h-9 px-3 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                  <span>Edit</span>
+                </a>
+              }
+
+              @if (canTerminate(agr)) {
+                <button
+                  type="button"
+                  (click)="confirmTerminate(agr)"
+                  title="Terminate Agreement"
+                  [attr.aria-label]="'Terminate ' + agr.agreement_no"
+                  class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                    />
+                  </svg>
+                  <span>Terminate</span>
+                </button>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Property Owner
+                </div>
+                <div class="font-semibold text-[#0F172A] break-words">
+                  {{ getOwnerName(agr) }}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Managed Assets
+                </div>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-xs font-semibold text-[#334155] tabular-nums"
+                >
+                  {{ getPropertyCount(agr) }} {{ getPropertyCount(agr) === 1 ? 'property' : 'properties' }}
+                </span>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Contract Period
+                </div>
+                <div class="font-medium text-[#334155] tabular-nums">
+                  {{ formatDate(agr.start_date) }} &ndash; {{ formatDate(agr.end_date) }}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Payment Plan
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-medium text-[#334155] capitalize tabular-nums">
+                    {{ formatFrequency(agr.payment_frequency) }}
+                    @if (agr.payment_count) {
+                      · {{ agr.payment_count }} {{ agr.payment_count === 1 ? 'payment' : 'payments' }}
+                    }
+                  </span>
+                  <bm-status-badge [status]="agr.payment_mode"></bm-status-badge>
+                </div>
+              </div>
+            </div>
+          </bm-record-card>
+        }
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
         <bm-pagination
           [meta]="paginationMeta()"
           (pageChange)="onPageChange($event)"
@@ -528,6 +556,29 @@ export class OwnerAgreementsListComponent implements OnInit {
     if ('data' in agr.properties && Array.isArray(agr.properties.data))
       return agr.properties.data.length;
     return 0;
+  }
+
+  formatFrequency(freq?: string | null): string {
+    return freq ? freq.replace(/_/g, ' ') : '—';
+  }
+
+  getCardAccent(status?: string | null): BmRecordCardAccent {
+    switch ((status || '').toLowerCase()) {
+      case 'commenced':
+      case 'approved':
+        return 'emerald';
+      case 'pending_approval':
+      case 'on_hold':
+        return 'amber';
+      case 'terminated':
+      case 'cancelled':
+      case 'expired':
+        return 'rose';
+      case 'draft':
+        return 'slate';
+      default:
+        return 'none';
+    }
   }
 
   navigateToCreate(): void {

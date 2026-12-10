@@ -21,6 +21,10 @@ import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmConfirmDialogComponent } from '../../shared/components/bm-confirm-dialog/bm-confirm-dialog.component';
 import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
+import {
   BmComboboxComponent,
   ComboboxOption,
 } from '../../shared/components/bm-combobox/bm-combobox.component';
@@ -76,6 +80,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
     BmLoadingStateComponent,
     BmConfirmDialogComponent,
     BmComboboxComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <bm-page-header title="Properties" subtitle="Master list of leasable real estate assets">
@@ -465,183 +470,207 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
         (action)="navigateToCreate()"
       ></bm-empty-state>
     } @else {
-      <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-              >
-                <th scope="col" class="py-3.5 px-4">Code / Property No.</th>
-                <th scope="col" class="py-3.5 px-4">Property Name</th>
-                <th scope="col" class="py-3.5 px-4">Type</th>
-                <th scope="col" class="py-3.5 px-4">Owner</th>
-                <th scope="col" class="py-3.5 px-4">Location</th>
-                <th scope="col" class="py-3.5 px-4">Area (sq ft)</th>
-                <th scope="col" class="py-3.5 px-4">Rooms</th>
-                <th scope="col" class="py-3.5 px-4">Occupancy / Current Agreements</th>
-                <th scope="col" class="py-3.5 px-4">Status</th>
-                <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody
-              class="divide-y divide-slate-100 transition-opacity duration-150"
-              [class.opacity-60]="isFetching()"
-            >
-              @for (prop of properties(); track prop.id) {
-                <tr class="hover:bg-slate-50/60 transition-colors">
-                  <td class="py-3.5 px-4 font-semibold text-slate-800 tabular-nums">
-                    <div>{{ prop.property_code }}</div>
-                    <div class="text-[11px] text-slate-600 font-normal">
-                      Unit No.: {{ prop.unit_number }}
-                    </div>
-                  </td>
-                  <td class="py-3.5 px-4 font-medium text-slate-900">
-                    <a
-                      [routerLink]="['/app/properties', prop.id]"
-                      class="hover:text-emerald-700 transition-colors font-semibold"
-                    >
-                      {{ prop.name }}
-                    </a>
-                    @if (prop.building_name) {
-                      <div class="text-[11px] text-slate-600 font-normal">
-                        {{ prop.building_name }}
-                      </div>
-                    }
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="prop.property_type"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4 font-medium text-slate-900">
-                    {{ getOwnerName(prop) }}
-                  </td>
-                  <td class="py-3.5 px-4 text-slate-700">
-                    {{ prop.city || '—' }}
-                  </td>
-                  <td class="py-3.5 px-4 tabular-nums text-slate-900 font-medium">
-                    {{ prop.area ? prop.area : '—' }}
-                  </td>
-                  <td class="py-3.5 px-4 tabular-nums text-slate-900 font-medium">
-                    {{ prop.rooms_count ?? 0 }}
-                  </td>
-                  <td class="py-3.5 px-4 min-w-[220px]">
-                    @if (prop.occupancy_status) {
-                      <bm-status-badge [status]="prop.occupancy_status"></bm-status-badge>
-                    } @else {
-                      <span class="text-slate-600">—</span>
-                    }
-                    @if ((prop.rooms_count || 0) > 0) {
-                      <div class="text-[11px] text-slate-600 mt-1">
-                        {{ prop.occupied_rooms_count || 0 }} / {{ prop.rooms_count }} rooms leased
-                      </div>
-                    }
-                    @for (agreement of prop.active_tenant_agreements || []; track agreement.id) {
-                      <div class="mt-1 text-[11px] leading-4">
-                        <a
-                          [routerLink]="['/app/tenant-agreements', agreement.id]"
-                          class="font-semibold text-emerald-700 hover:underline"
-                          >{{ agreement.agreement_no }}</a
-                        >
-                        <span class="text-slate-600">
-                          · {{ agreement.tenant_name }} ·
-                          {{
-                            agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit'
-                          }}
-                          · {{ formatDate(agreement.start_date) }}–{{
-                            formatDate(agreement.end_date)
-                          }}</span
-                        >
-                      </div>
-                    }
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <bm-status-badge [status]="prop.status"></bm-status-badge>
-                  </td>
-                  <td class="py-3.5 px-4 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <a
-                        [routerLink]="['/app/properties', prop.id]"
-                        title="View Details"
-                        [attr.aria-label]="'View ' + prop.name"
-                        class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                          />
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                          />
-                        </svg>
-                      </a>
-                      <a
-                        [routerLink]="['/app/properties', prop.id, 'edit']"
-                        title="Edit Property"
-                        [attr.aria-label]="'Edit ' + prop.name"
-                        class="min-w-9 min-h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 inline-flex items-center justify-center transition shadow-2xs"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                          />
-                        </svg>
-                      </a>
-                      @if (prop.status !== 'archived') {
-                        <button
-                          type="button"
-                          (click)="confirmArchive(prop)"
-                          title="Archive Property"
-                          [attr.aria-label]="'Archive ' + prop.name"
-                          class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs cursor-pointer"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-                            />
-                          </svg>
-                        </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
+      <div
+        class="space-y-3 transition-opacity duration-150"
+        [class.opacity-60]="isFetching()"
+      >
+        @for (prop of properties(); track prop.id) {
+          <bm-record-card [accent]="getCardAccent(prop)">
+            <div card-header>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700 tabular-nums"
+                >
+                  {{ prop.property_code }}
+                </span>
+                <a
+                  [routerLink]="['/app/properties', prop.id]"
+                  class="text-sm sm:text-[15px] font-bold text-[#0F172A] hover:text-[#047857] transition-colors break-words"
+                >
+                  {{ prop.name }}
+                </a>
+                @if (prop.unit_number) {
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums"
+                  >
+                    Unit {{ prop.unit_number }}
+                  </span>
+                }
+                <bm-status-badge [status]="prop.status"></bm-status-badge>
+                <bm-status-badge [status]="prop.occupancy_status || 'vacant'"></bm-status-badge>
+              </div>
+              @if (prop.building_name) {
+                <div class="text-xs text-slate-600 mt-0.5">
+                  {{ prop.building_name }}
+                </div>
               }
-            </tbody>
-          </table>
-        </div>
+            </div>
 
+            <div card-actions class="flex flex-wrap items-center gap-2">
+              <a
+                [routerLink]="['/app/properties', prop.id]"
+                title="View Details"
+                [attr.aria-label]="'View ' + prop.name"
+                class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                <span>View</span>
+              </a>
+              <a
+                [routerLink]="['/app/properties', prop.id, 'edit']"
+                title="Edit Property"
+                [attr.aria-label]="'Edit ' + prop.name"
+                class="min-h-9 px-3 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
+                </svg>
+                <span>Edit</span>
+              </a>
+              @if (prop.status !== 'archived') {
+                <button
+                  type="button"
+                  (click)="confirmArchive(prop)"
+                  title="Archive Property"
+                  [attr.aria-label]="'Archive ' + prop.name"
+                  class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/70 text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+                    />
+                  </svg>
+                  <span>Archive</span>
+                </button>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Property Type &amp; Area
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <bm-status-badge [status]="prop.property_type"></bm-status-badge>
+                  @if (prop.area) {
+                    <span class="font-semibold text-[#0F172A] tabular-nums">
+                      {{ prop.area | number: '1.0-2' }} sq ft
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Owner
+                </div>
+                <div class="font-semibold text-[#0F172A] break-words">
+                  {{ getOwnerName(prop) }}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Location &amp; Landmark
+                </div>
+                <div class="text-[#334155] font-medium break-words">
+                  {{ getLocationSummary(prop) }}
+                </div>
+                @if (prop.landmark) {
+                  <div class="text-[11px] text-slate-600 mt-0.5 break-words">
+                    Near {{ prop.landmark }}
+                  </div>
+                }
+              </div>
+
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                  Rooms &amp; Utilities
+                </div>
+                <div class="text-[#334155] font-medium tabular-nums">
+                  @if ((prop.rooms_count || 0) > 0) {
+                    <span>{{ prop.occupied_rooms_count || 0 }} / {{ prop.rooms_count }} rooms leased</span>
+                  } @else {
+                    <span>{{ prop.rooms_count ?? 0 }} rooms</span>
+                  }
+                </div>
+                @if (prop.utilities_paid_by) {
+                  <div class="text-[11px] text-slate-600 mt-0.5 capitalize">
+                    Utilities: {{ prop.utilities_paid_by }}
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if ((prop.active_tenant_agreements?.length || 0) > 0) {
+              <div card-footer class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  Active Leases:
+                </span>
+                @for (agreement of prop.active_tenant_agreements || []; track agreement.id) {
+                  <a
+                    [routerLink]="['/app/tenant-agreements', agreement.id]"
+                    class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/80 text-[11px] transition-colors"
+                  >
+                    <span class="font-mono font-bold text-[#047857] tabular-nums">
+                      {{ agreement.agreement_no }}
+                    </span>
+                    <span class="text-[#334155] font-medium">· {{ agreement.tenant_name }}</span>
+                    <span class="text-slate-600 tabular-nums">
+                      · {{ agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit' }}
+                      · {{ formatDate(agreement.start_date) }}–{{ formatDate(agreement.end_date) }}
+                    </span>
+                  </a>
+                }
+              </div>
+            }
+          </bm-record-card>
+        }
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
         <bm-pagination
           [meta]="paginationMeta()"
           (pageChange)="onPageChange($event)"
@@ -894,6 +923,19 @@ export class PropertiesListComponent implements OnInit {
     if ('data' in prop.owner && prop.owner.data) return prop.owner.data.display_name;
     if ('display_name' in prop.owner) return prop.owner.display_name;
     return '—';
+  }
+
+  getLocationSummary(prop: Property): string {
+    const parts = [prop.city, prop.state_or_emirate].filter((part): part is string => !!part?.trim());
+    return parts.length > 0 ? parts.join(', ') : '—';
+  }
+
+  getCardAccent(prop: Property): BmRecordCardAccent {
+    if (prop.status === 'archived') return 'slate';
+    if (prop.status === 'inactive') return 'amber';
+    if (prop.occupancy_status === 'occupied') return 'blue';
+    if (prop.occupancy_status === 'partially_occupied') return 'amber';
+    return 'emerald';
   }
 
   navigateToCreate(): void {

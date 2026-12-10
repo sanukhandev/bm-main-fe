@@ -74,6 +74,7 @@ export interface TenantAgreementPropertyItem {
   property_id: number;
   source_owner_agreement_id?: number | null;
   property?: Property;
+  room_ids?: number[];
 }
 
 export interface TenantAgreement {
@@ -146,6 +147,7 @@ export interface AgreementInstallment {
   notes?: string | null;
   is_extra?: boolean;
   receipt?: PaymentReceipt | null;
+  receipts?: PaymentReceipt[];
 }
 
 export interface AgreementScheduleInput {

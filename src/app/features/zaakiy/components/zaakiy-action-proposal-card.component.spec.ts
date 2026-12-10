@@ -105,4 +105,38 @@ describe('ZaakiyActionProposalCardComponent', () => {
 
     expect(rejectSpy).toHaveBeenCalledWith('uuid-1');
   });
+
+  it('displays explicit High Risk text badge when risk_level is high and parses numeric overrides as numbers', () => {
+    const highRiskProposal: ZaakiyActionProposal = {
+      ...pendingProposal(),
+      proposal_id: 'uuid-high',
+      risk_level: 'high',
+      editable_fields: [
+        { key: 'amount', label: 'Amount (AED)', type: 'number', value: 185 },
+      ],
+    };
+
+    const fixture = create(highRiskProposal);
+    const confirmSpy = vi.fn();
+    fixture.componentInstance.onConfirm.subscribe(confirmSpy);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('High Risk');
+
+    const input = el.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    input.value = '250.5';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const confirmBtn = Array.from(el.querySelectorAll('button')).find((btn) =>
+      btn.textContent?.includes('Confirm & Execute'),
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+
+    expect(confirmSpy).toHaveBeenCalledWith({
+      proposalId: 'uuid-high',
+      overrides: { amount: 250.5 },
+    });
+  });
 });

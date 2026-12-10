@@ -6,6 +6,10 @@ export interface PaymentReceipt {
   id: number;
   document_no: string;
   direction: 'inward' | 'outward';
+  transaction_date?: string;
+  payment_mode?: PaymentMode;
+  amount?: string | number;
+  remarks?: string | null;
   created_at?: string;
   status?: string;
   voided_at?: string;

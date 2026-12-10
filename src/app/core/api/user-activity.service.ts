@@ -20,6 +20,7 @@ export class UserActivityService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   private branchContext = inject(BranchContextService);
+  private pendingPageViewTimer: ReturnType<typeof setTimeout> | null = null;
 
   track(action: UserActivityAction, page: string, metadata: Record<string, string> = {}): void {
     if (!this.auth.isAuthenticated() || !this.branchContext.activeBranchId()) return;
@@ -33,5 +34,22 @@ export class UserActivityService {
         },
       )
       .subscribe({ error: () => undefined });
+  }
+
+  trackPageView(page: string, debounceMs = 400): void {
+    this.cancelPendingPageView();
+    if (!this.auth.isAuthenticated() || !this.branchContext.activeBranchId()) return;
+
+    this.pendingPageViewTimer = setTimeout(() => {
+      this.pendingPageViewTimer = null;
+      this.track('viewed', page);
+    }, debounceMs);
+  }
+
+  cancelPendingPageView(): void {
+    if (this.pendingPageViewTimer !== null) {
+      clearTimeout(this.pendingPageViewTimer);
+      this.pendingPageViewTimer = null;
+    }
   }
 }

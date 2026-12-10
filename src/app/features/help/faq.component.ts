@@ -1,287 +1,270 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
+import { HelpGuideApiService, HelpGuidePage, HelpGuideSummary } from '../../core/api/help-guide-api.service';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
-
-type FaqCategory = 'Getting Started' | 'Leasing' | 'Finance' | 'Reports & AI' | 'Security';
-
-interface FaqItem {
-  category: FaqCategory;
-  question: string;
-  answer: string;
-  link?: { label: string; url: string };
-}
+import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
+import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.component';
 
 @Component({
   selector: 'bm-faq',
   standalone: true,
-  imports: [CommonModule, RouterLink, BmPageHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, RouterLink, BmPageHeaderComponent, BmLoadingStateComponent, ZaakiyWorkflowComponent],
   template: `
-    <div class="max-w-[1140px] w-full mx-auto pb-16">
+    <div class="max-w-[1140px] w-full mx-auto pb-16 font-sans text-[#0F172A]">
       <bm-page-header
-        title="Frequently Asked Questions"
-        subtitle="Practical answers for using Baithul Madeena ERP"
+        [title]="selectedGuide()?.title || 'Help & User Guide'"
+        [subtitle]="selectedGuide()?.summary || 'Step-by-step help for using Baithul Madeena ERP'"
+        [breadcrumbs]="[{ label: 'Help' }, { label: selectedGuide()?.title || 'User Guide' }]"
       >
-        <div class="flex flex-wrap gap-2">
-          <a routerLink="/app/zaakiy" class="bm-btn bm-btn-primary text-xs">Ask Zaakiy</a>
-          <a routerLink="/app/dashboard" class="bm-btn bm-btn-secondary text-xs">Dashboard</a>
-        </div>
+        <a routerLink="/app/zaakiy" class="bm-btn bm-btn-primary text-xs">Ask Zaakiy</a>
+        <a routerLink="/app/dashboard" class="bm-btn bm-btn-secondary text-xs">Dashboard</a>
       </bm-page-header>
 
-      <section class="bm-card p-4 sm:p-5 mb-5">
-        <label class="sr-only" for="faq-search">Search frequently asked questions</label>
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 mb-5 shadow-2xs">
+        <label for="guide-search" class="block text-xs font-semibold text-slate-700 mb-2">
+          Search the user guide
+        </label>
         <input
-          id="faq-search"
+          id="guide-search"
           class="bm-input w-full"
           type="search"
           [value]="query()"
-          (input)="updateQuery($event)"
-          placeholder="Search payments, agreements, reports, branches..."
+          (input)="search($event)"
+          placeholder="Search properties, agreements, payments, reports..."
+          autocomplete="off"
         />
-        <div class="flex flex-wrap gap-2 mt-3" aria-label="FAQ categories">
+        @if (selectedGuide()) {
           <button
             type="button"
-            (click)="category.set('All')"
-            [class.bg-slate-900]="category() === 'All'"
-            [class.text-white]="category() === 'All'"
-            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 cursor-pointer"
+            (click)="showAllGuides()"
+            class="mt-3 text-sm font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer"
           >
-            All
+            ← All guide topics
           </button>
-          @for (item of categories; track item) {
-            <button
-              type="button"
-              (click)="category.set(item)"
-              [class.bg-slate-900]="category() === item"
-              [class.text-white]="category() === item"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 cursor-pointer"
-            >
-              {{ item }}
-            </button>
-          }
-        </div>
-      </section>
-
-      <section class="space-y-3" aria-live="polite">
-        @for (item of filteredFaqs(); track item.question) {
-          <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <button
-              type="button"
-              class="w-full px-5 py-4 flex items-start justify-between gap-4 text-left cursor-pointer hover:bg-slate-50"
-              (click)="toggle(item.question)"
-              [attr.aria-expanded]="isOpen(item.question)"
-            >
-              <span>
-                <span
-                  class="block text-[10px] uppercase tracking-[0.16em] text-emerald-700 font-bold mb-1"
-                >
-                  {{ item.category }}
-                </span>
-                <span class="font-semibold text-slate-900">{{ item.question }}</span>
-              </span>
-              <span class="text-xl leading-none text-slate-400" aria-hidden="true">
-                {{ isOpen(item.question) ? '−' : '+' }}
-              </span>
-            </button>
-            @if (isOpen(item.question)) {
-              <div
-                class="px-5 pb-5 text-sm text-slate-600 leading-6 border-t border-slate-100 pt-4"
-              >
-                <p>{{ item.answer }}</p>
-                @if (item.link) {
-                  <a
-                    [routerLink]="item.link.url"
-                    class="inline-flex mt-3 text-emerald-700 font-semibold hover:underline"
-                  >
-                    {{ item.link.label }}
-                  </a>
-                }
-              </div>
-            }
-          </article>
-        } @empty {
-          <div class="bm-card p-10 text-center text-sm text-slate-500">
-            No FAQ entries match your search.
-          </div>
         }
       </section>
 
-      <section
-        class="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5 text-sm text-slate-700"
-      >
-        <p class="font-semibold text-emerald-900">Need a live answer?</p>
-        <p class="mt-1">
-          Ask Zaakiy about your authorized branch data, payments, agreements, properties or
-          maintenance.
-        </p>
-        <a
-          routerLink="/app/zaakiy"
-          class="inline-flex mt-3 text-emerald-800 font-semibold hover:underline"
-          >Open Zaakiy</a
-        >
-      </section>
+      @if (error()) {
+        <div role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          {{ error() }}
+        </div>
+      }
+
+      @if (loadingPage()) {
+        <bm-loading-state type="detail" />
+      } @else if (selectedGuide(); as guide) {
+        <article class="bm-card p-5 sm:p-7 space-y-7">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold text-slate-900">{{ guide.title }}</h1>
+              <p class="mt-1 text-sm text-slate-600">{{ guide.summary }}</p>
+            </div>
+            <a [routerLink]="guide.route" class="bm-btn bm-btn-secondary text-xs">Open this area</a>
+          </div>
+
+          @for (section of guide.sections; track section.title) {
+            <section class="space-y-3">
+              <h2 class="text-base font-bold text-slate-900">{{ section.title }}</h2>
+              @if (section.content?.length) {
+                <div class="space-y-2 text-sm leading-6 text-slate-700">
+                  @for (paragraph of section.content; track $index) { <p>{{ paragraph }}</p> }
+                </div>
+              }
+              @if (section.steps?.length) {
+                <ol class="space-y-3">
+                  @for (step of section.steps; track $index) {
+                    <li class="flex gap-3 rounded-xl bg-slate-50 p-3.5">
+                      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{{ $index + 1 }}</span>
+                      <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-slate-900">{{ step.title }}</h3>
+                        <p class="mt-1 text-sm leading-6 text-slate-600">{{ step.details }}</p>
+                      </div>
+                    </li>
+                  }
+                </ol>
+              }
+            </section>
+          }
+
+          @if (guide.fields?.length) {
+            <section class="space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Form fields</h2>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full min-w-[540px] text-left text-sm">
+                  <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+                    <tr><th scope="col" class="p-3">Field</th><th scope="col" class="p-3">What it means</th><th scope="col" class="p-3">When required</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    @for (field of guide.fields; track field.label) {
+                      <tr class="align-top">
+                        <th scope="row" class="p-3 font-semibold text-slate-800">{{ field.label }}</th>
+                        <td class="p-3 text-slate-600">{{ field.meaning }}</td>
+                        <td class="p-3 text-slate-600">
+                          <span class="font-semibold" [class.text-rose-700]="field.requirement === 'required'" [class.text-amber-700]="field.requirement === 'conditional'" [class.text-slate-500]="field.requirement === 'optional'">
+                            {{ field.requirement === 'required' ? 'Required' : field.requirement === 'conditional' ? 'Depends on the condition' : 'Optional' }}
+                          </span>
+                          @if (field.condition) { <span class="block mt-1">{{ field.condition }}</span> }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if (guide.workflow; as workflow) {
+            <bm-zaakiy-workflow [title]="workflow.title" [mermaid]="workflow.mermaid" [altText]="workflow.alt_text" />
+          }
+
+          @if (guide.permissions?.length) {
+            <section class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <h2 class="text-sm font-bold text-slate-900">Access and permissions</h2>
+              <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
+                @for (permission of guide.permissions; track $index) { <li>{{ permission }}</li> }
+              </ul>
+            </section>
+          }
+
+          @if (guide.troubleshooting?.length) {
+            <section class="space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Common problems</h2>
+              @for (item of guide.troubleshooting; track item.problem) {
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                  <h3 class="font-semibold text-amber-950">{{ item.problem }}</h3>
+                  <p class="mt-1 leading-6 text-amber-900">{{ item.solution }}</p>
+                </div>
+              }
+            </section>
+          }
+
+          <div class="border-t border-slate-100 pt-4 text-sm text-slate-600">
+            Need help completing this workflow?
+            <a routerLink="/app/zaakiy" class="font-semibold text-emerald-700 hover:underline">Ask Zaakiy in English, Arabic, or Malayalam.</a>
+          </div>
+        </article>
+      } @else if (loadingCatalog()) {
+        <bm-loading-state type="card" />
+      } @else {
+        <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="User guide topics">
+          @for (guide of guides(); track guide.id) {
+            <button
+              type="button"
+              (click)="openGuide(guide)"
+              class="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-2xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer"
+            >
+              <h2 class="font-bold text-slate-900 group-hover:text-emerald-800">{{ guide.title }}</h2>
+              <p class="mt-2 text-sm leading-6 text-slate-600">{{ guide.summary }}</p>
+              <span class="mt-4 inline-flex text-xs font-semibold text-emerald-700">Read guide →</span>
+            </button>
+          } @empty {
+            <div class="bm-card p-8 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-3">
+              No guide topics match that search. Try a module name or ask Zaakiy.
+            </div>
+          }
+        </section>
+      }
     </div>
   `,
 })
 export class FaqComponent {
-  readonly categories: FaqCategory[] = [
-    'Getting Started',
-    'Leasing',
-    'Finance',
-    'Reports & AI',
-    'Security',
-  ];
+  private readonly api = inject(HelpGuideApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchTerms = new Subject<string>();
+
   readonly query = signal('');
-  readonly category = signal<FaqCategory | 'All'>('All');
-  readonly openQuestion = signal<string | null>(null);
+  readonly guides = signal<HelpGuideSummary[]>([]);
+  readonly selectedGuide = signal<HelpGuidePage | null>(null);
+  readonly loadingCatalog = signal(true);
+  readonly loadingPage = signal(false);
+  readonly error = signal<string | null>(null);
 
-  readonly faqs: FaqItem[] = [
-    {
-      category: 'Getting Started',
-      question: 'How do I confirm which branch I am working in?',
-      answer:
-        'Check the branch shown in the application header before creating or reviewing records. Branch changes reload branch-sensitive data.',
-    },
-    {
-      category: 'Getting Started',
-      question: 'What does the Dashboard show?',
-      answer:
-        'The Operational Dashboard shows owners, tenants, properties, current agreements, occupancy, expiring agreements, financial attention metrics when authorized, pending cheques and open work orders.',
-      link: { label: 'Open Dashboard', url: '/app/dashboard' },
-    },
-    {
-      category: 'Leasing',
-      question: 'How are owner and tenant codes generated?',
-      answer:
-        'Codes are generated by the system from the customer and branch context. Do not manually replace a generated code.',
-    },
-    {
-      category: 'Leasing',
-      question: 'How is a property code generated?',
-      answer:
-        'The property code uses branch, emirate, building, unit and property type inputs. Short codes are used where configured, building spaces become hyphens, and the code is generated by the system.',
-    },
-    {
-      category: 'Leasing',
-      question: 'Why can I not create a tenant agreement?',
-      answer:
-        'The property may be outside the owner agreement dates, already occupied for the selected dates, assigned to another branch, or the selected tenant/property/source agreement may be invalid.',
-    },
-    {
-      category: 'Leasing',
-      question: 'Why can I not edit an approved agreement?',
-      answer:
-        'Commercial fields and lifecycle status are protected after approval or commencement. Use the dedicated lifecycle action such as hold, extend, renew or terminate.',
-    },
-    {
-      category: 'Finance',
-      question: 'Which payment modes are supported?',
-      answer:
-        'Cash, Cheque and Bank Transfer are supported. Cheques require cheque details; bank transfers require the bank reference and transfer date.',
-    },
-    {
-      category: 'Finance',
-      question: 'What happens after a payment line is fully paid?',
-      answer:
-        'The line becomes paid and a receipt link is shown where supported. Select the link to open the receipt connected to the original financial transaction.',
-    },
-    {
-      category: 'Finance',
-      question: 'Can I pay more than the outstanding amount?',
-      answer:
-        'No. Overpayments are rejected. Paid and outstanding values are calculated by the backend from the installment and posted allocations.',
-    },
-    {
-      category: 'Finance',
-      question: 'What are the cheque statuses?',
-      answer:
-        'A cheque normally moves from Received to Deposited and then Cleared. Deposited cheques can be Bounced. Received or Deposited cheques can be Cancelled. Invalid transitions are rejected.',
-    },
-    {
-      category: 'Finance',
-      question: 'Who can void a transaction?',
-      answer:
-        'Only an authorized user with accounts.void permission can void a same-branch transaction. A reason is required and the original transaction remains in the history.',
-    },
-    {
-      category: 'Finance',
-      question: 'Why should I not click Submit twice?',
-      answer:
-        'Payment requests use duplicate-submission protection. Wait for the result; repeating the same request must not create a second transaction or receipt.',
-    },
-    {
-      category: 'Reports & AI',
-      question: 'Which reports are available?',
-      answer:
-        'Owner Agreements, Tenant Agreements, Agreement Expiry, Tenant Outstanding, Owner Payable, Inward Receipts, Outward Vouchers, Daily Cash Movement, Petty Cash and Intelligent Report are available.',
-      link: { label: 'Open Reports', url: '/app/reports/owner-agreements' },
-    },
-    {
-      category: 'Reports & AI',
-      question: 'What is the Intelligent Report?',
-      answer:
-        'It combines backend-calculated cash, operational profitability, collections, occupancy, maintenance, trends and deterministic leakage findings for a selected period. It is an operational management report, not a statutory Profit and Loss statement.',
-      link: { label: 'Open Intelligent Report', url: '/app/reports/intelligent' },
-    },
-    {
-      category: 'Reports & AI',
-      question: 'Can Zaakiy change ERP records?',
-      answer:
-        'No. Zaakiy is read-only. It can answer authorized questions, explain verified data and provide safe navigation links, but it cannot post, void, edit or delete records.',
-      link: { label: 'Open Zaakiy', url: '/app/zaakiy' },
-    },
-    {
-      category: 'Reports & AI',
-      question: 'What can I ask Zaakiy?',
-      answer:
-        'Ask about authorized branch data such as collections, outstanding balances, expiring agreements, available properties, occupancy, pending or bounced cheques, open maintenance and recent audit activity.',
-    },
-    {
-      category: 'Security',
-      question: 'Why is a financial section hidden?',
-      answer:
-        'Financial information requires accounts.view permission. Restricted does not mean zero; ask an administrator to review your permission if access is required.',
-    },
-    {
-      category: 'Security',
-      question: 'Why cannot I see a record from another branch?',
-      answer:
-        'Branch isolation is enforced by the backend. Confirm the active branch and contact a Branch Admin or Super Admin if the record should be available to you.',
-    },
-    {
-      category: 'Security',
-      question: 'What is the Audit Trail used for?',
-      answer:
-        'It records important successful actions, including agreement changes, payments, voids, cheque transitions, customer/property changes and work-order actions. It shows who changed what and when.',
-    },
-    {
-      category: 'Security',
-      question: 'What should I send when reporting a problem?',
-      answer:
-        'Send your username, active branch, page, record number, approximate time, action attempted, visible error and request ID if shown. Never send passwords, API keys, cookies or the server .env file.',
-    },
-  ];
+  constructor() {
+    this.loadGuides();
+    this.searchTerms
+      .pipe(
+        debounceTime(180),
+        distinctUntilChanged(),
+        switchMap((query) => this.api.getCatalog(query).pipe(catchError(() => {
+          this.error.set('Unable to search the user guide. Please try again.');
+          return of({ data: [] });
+        }))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ data }) => this.guides.set(data));
 
-  readonly filteredFaqs = computed(() => {
-    const query = this.query().trim().toLowerCase();
-    const category = this.category();
-    return this.faqs.filter((item) => {
-      const matchesCategory = category === 'All' || item.category === category;
-      const matchesQuery =
-        !query || `${item.question} ${item.answer} ${item.category}`.toLowerCase().includes(query);
-      return matchesCategory && matchesQuery;
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('guide')),
+        distinctUntilChanged(),
+        switchMap((pageId) => {
+          this.error.set(null);
+          if (!pageId) {
+            this.loadingPage.set(false);
+            return of(null);
+          }
+          this.loadingPage.set(true);
+          return this.api.getPage(pageId).pipe(
+            map((response) => response.data),
+            catchError(() => {
+              this.error.set('Unable to load this guide. Please try again.');
+              return of(null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((guide) => {
+        this.selectedGuide.set(guide);
+        this.loadingPage.set(false);
+      });
+  }
+
+  search(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.query.set(value);
+    this.error.set(null);
+    if (value.trim() && this.selectedGuide()) {
+      this.showAllGuides();
+    }
+    this.searchTerms.next(value);
+  }
+
+  openGuide(guide: HelpGuideSummary): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { guide: guide.id },
+      queryParamsHandling: 'merge',
     });
-  });
-
-  toggle(question: string): void {
-    this.openQuestion.update((current) => (current === question ? null : question));
   }
 
-  isOpen(question: string): boolean {
-    return this.openQuestion() === question;
+  showAllGuides(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { guide: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  updateQuery(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  private loadGuides(): void {
+    this.api
+      .getCatalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => {
+          this.guides.set(data);
+          this.loadingCatalog.set(false);
+        },
+        error: () => {
+          this.error.set('Unable to load the user guide. Please try again.');
+          this.loadingCatalog.set(false);
+        },
+      });
   }
 }

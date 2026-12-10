@@ -1,23 +1,41 @@
-import { Component, OnInit, inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, catchError, combineLatest, startWith, switchMap } from 'rxjs';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { CustomersApiService } from '../../core/api/customers-api.service';
+import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Customer, CustomerProfile } from '../../shared/models/customer.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-customer-detail',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterLink,
     BmStatusBadgeComponent,
     BmLoadingStateComponent,
     BmErrorStateComponent,
+    BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -31,7 +49,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <div>
             <a
               [routerLink]="backRoute()"
-              class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-700 transition mb-1"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition mb-1"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -39,6 +57,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -47,9 +66,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   d="M15 19l-7-7 7-7"
                 />
               </svg>
-              Back to {{ isOwner() ? 'Owners' : isTenant() ? 'Tenants' : 'Customers' }}
+              Back to {{ backLabel() }}
             </a>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]">
                 {{ customer()!.display_name }}
               </h1>
@@ -65,8 +84,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
-            <a [routerLink]="backRoute()" class="bm-btn bm-btn-secondary text-xs"> Back to List </a>
+          <div class="flex flex-wrap items-center gap-3">
             @if (isOwner()) {
               <a
                 [routerLink]="['/app/properties/new']"
@@ -92,16 +110,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 Create Tenant Agreement
               </a>
             }
-            <a
-              [routerLink]="['/app/customers', customer()!.id, 'edit']"
-              class="bm-btn bm-btn-primary text-xs"
-            >
+            <a [routerLink]="editRoute()" class="bm-btn bm-btn-primary text-xs">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="h-4 w-4 mr-1"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -130,7 +146,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <!-- Avatar & Basic Identity -->
             <div class="flex items-center gap-5">
               <div
-                class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-lg border border-emerald-500/30 shrink-0 select-none"
+                class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#0F172A] to-[#047857] text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-lg border border-emerald-700/30 shrink-0 select-none"
               >
                 {{ getInitials(customer()!.display_name) }}
               </div>
@@ -155,7 +171,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {{ customer()!.legal_name || customer()!.display_name }}
                 </h2>
-                <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
+                <div class="flex items-center gap-2 flex-wrap text-xs text-slate-600">
                   @for (role of customer()!.roles || []; track role) {
                     <span
                       class="inline-flex items-center gap-1 font-semibold text-slate-700 capitalize"
@@ -166,7 +182,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                           ? 'Property Owner'
                           : role === 'tenant'
                             ? 'Leasing Tenant'
-                            : role
+                            : role === 'vendor'
+                              ? 'Maintenance Vendor'
+                              : role
                       }}
                     </span>
                   }
@@ -178,7 +196,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <div
               class="flex flex-wrap items-center gap-3 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/80"
             >
-              @for (phone of phoneNumbers(); track $index) {
+              @for (phone of phoneNumbers(); track phone.type + phone.number) {
                 <a
                   [href]="'tel:' + phone.number"
                   class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition"
@@ -189,6 +207,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       stroke-linecap="round"
@@ -211,6 +230,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       stroke-linecap="round"
@@ -231,6 +251,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -239,9 +260,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
                   />
                 </svg>
-                <span
-                  >{{ customer()!.city || 'Dubai' }}, {{ customer()!.country_code || 'AE' }}</span
-                >
+                <span>
+                  {{ customer()!.city || '—'
+                  }}{{ customer()!.country_code ? ', ' + customer()!.country_code : '' }}
+                </span>
               </div>
             </div>
           </div>
@@ -252,13 +274,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <div
             class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
           >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider"
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"
               >Active Contracts</span
             >
             <div
               class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-baseline gap-2"
             >
-              <span>{{ allAgreements().length }}</span>
+              <span>{{ activeAgreementsCount() }}</span>
               <span class="text-xs font-semibold text-emerald-700">Agreements</span>
             </div>
           </div>
@@ -266,7 +288,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <div
             class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
           >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider"
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"
               >Linked Properties</span
             >
             <div
@@ -280,7 +302,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <div
             class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
           >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider"
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"
               >Total Transactions</span
             >
             <div
@@ -294,13 +316,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           <div
             class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:shadow-md transition"
           >
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider"
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"
               >Account Status</span
             >
             <div
               class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 flex items-center gap-2"
             >
-              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="w-3 h-3 rounded-full shrink-0" [ngClass]="statusDotClass()"></span>
               <span class="capitalize">{{ customer()!.status || 'Active' }}</span>
             </div>
           </div>
@@ -323,6 +345,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
+                      aria-hidden="true"
                     >
                       <path
                         stroke-linecap="round"
@@ -336,7 +359,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     <h3 class="text-base font-bold text-slate-900">
                       {{ isOwner() ? 'Owned Properties' : 'Leased Properties' }}
                     </h3>
-                    <p class="text-xs text-slate-500">
+                    <p class="text-xs text-slate-600">
                       Real estate assets associated with this profile
                     </p>
                   </div>
@@ -349,64 +372,74 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               @if (profile()?.properties?.length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                      >
-                        <th class="py-2.5 px-3">Property Code</th>
-                        <th class="py-2.5 px-3">Name / Building</th>
-                        <th class="py-2.5 px-3">Unit Number</th>
-                        <th class="py-2.5 px-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (property of profile()!.properties; track property.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3 font-semibold text-emerald-800">
-                            <a
-                              [routerLink]="['/app/properties', property.id]"
-                              class="hover:underline flex items-center gap-1"
-                            >
-                              <span>{{ property.property_code }}</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-3.5 w-3.5 opacity-60"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                                />
-                              </svg>
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 text-slate-900 font-medium">
+                <div class="space-y-3">
+                  @for (property of profile()!.properties; track property.id) {
+                    <bm-record-card [compact]="true" [accent]="propertyAccent(property.status)">
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-xs font-bold"
+                        >
+                          {{ property.property_code }}
+                        </span>
+                        <a
+                          [routerLink]="['/app/properties', property.id]"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>{{ property.name || property.building_name || property.property_code }}</span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5 opacity-60"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                            />
+                          </svg>
+                        </a>
+                        <bm-status-badge [status]="property.status || 'active'"></bm-status-badge>
+                      </div>
+
+                      <div card-actions>
+                        <a
+                          [routerLink]="['/app/properties', property.id]"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          Open Property
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Building / Name
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-900">
                             {{ property.name || property.building_name || '—' }}
-                          </td>
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Unit Number
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ property.unit_number || '—' }}
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge
-                              [status]="property.status || 'active'"
-                            ></bm-status-badge>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
               } @else {
                 <div
                   class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200"
                 >
-                  <p class="text-xs text-slate-500 font-medium">
+                  <p class="text-xs text-slate-600 font-medium">
                     No properties linked to this profile yet.
                   </p>
                 </div>
@@ -426,6 +459,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
+                      aria-hidden="true"
                     >
                       <path
                         stroke-linecap="round"
@@ -437,172 +471,181 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </div>
                   <div>
                     <h3 class="text-base font-bold text-slate-900">Agreements & Contracts</h3>
-                    <p class="text-xs text-slate-500">Legal lease and management contracts</p>
+                    <p class="text-xs text-slate-600">Legal lease and management contracts</p>
                   </div>
                 </div>
                 <span
                   class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60"
                 >
-                  {{ allAgreements().length }} Active
+                  {{ activeAgreementsCount() }} Active
                 </span>
               </div>
 
               @if (allAgreements().length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                      >
-                        <th class="py-2.5 px-3">Type</th>
-                        <th class="py-2.5 px-3">Agreement No</th>
-                        <th class="py-2.5 px-3">Period Range</th>
-                        <th class="py-2.5 px-3">Status</th>
-                        <th class="py-2.5 px-3 text-right">Contract Amount</th>
-                        <th class="py-2.5 px-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (agreement of allAgreements(); track agreement.type + agreement.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3">
-                            <span
-                              class="capitalize text-xs font-semibold px-2 py-0.5 rounded"
-                              [class.bg-emerald-50]="agreement.type === 'owner'"
-                              [class.text-emerald-700]="agreement.type === 'owner'"
-                              [class.bg-blue-50]="agreement.type === 'tenant'"
-                              [class.text-blue-700]="agreement.type === 'tenant'"
-                            >
-                              {{ agreement.type }}
-                            </span>
-                          </td>
-                          <td class="py-3 px-3 font-semibold text-emerald-800">
-                            <a
-                              [routerLink]="
-                                agreement.type === 'owner'
-                                  ? ['/app/owner-agreements', agreement.id]
-                                  : ['/app/tenant-agreements', agreement.id]
-                              "
-                              class="hover:underline flex items-center gap-1"
-                            >
-                              <span>{{ agreement.agreement_no }}</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-3.5 w-3.5 opacity-60"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                                />
-                              </svg>
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
-                            {{ formatDate(agreement.start_date) }} – {{ formatDate(agreement.end_date) }}
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge [status]="agreement.status"></bm-status-badge>
-                          </td>
-                          <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
-                            <dirham-symbol
-                              size="0.85em"
-                              weight="bold"
-                              class="mr-1 text-slate-500 select-none"
-                            ></dirham-symbol>
-                            <span>{{ formatMoney(agreement.total_amount) }}</span>
-                          </td>
-                          <td class="py-3 px-3 text-right">
-                            <a
-                              [routerLink]="agreementRoute(agreement.type, agreement.id)"
-                              [queryParams]="{ action: 'add-payment-line' }"
-                              class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap"
-                            >
-                              Add Payment Line
-                            </a>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                <div class="space-y-3">
+                  @for (agreement of allAgreements(); track agreement.type + agreement.id) {
+                    <bm-record-card
+                      [compact]="true"
+                      [accent]="agreement.type === 'owner' ? 'emerald' : 'blue'"
+                    >
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="capitalize text-xs font-semibold px-2 py-0.5 rounded-md"
+                          [class.bg-emerald-50]="agreement.type === 'owner'"
+                          [class.text-emerald-700]="agreement.type === 'owner'"
+                          [class.bg-blue-50]="agreement.type === 'tenant'"
+                          [class.text-blue-700]="agreement.type === 'tenant'"
+                        >
+                          {{ agreement.type }}
+                        </span>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>{{ agreement.agreement_no }}</span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5 opacity-60"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                            />
+                          </svg>
+                        </a>
+                        <bm-status-badge [status]="agreement.status"></bm-status-badge>
+                      </div>
+
+                      <div card-actions class="flex flex-wrap items-center gap-2">
+                        <div class="text-sm font-extrabold text-slate-900 tabular-nums mr-1">
+                          <bm-money
+                            [amount]="agreement.total_amount"
+                            size="0.85em"
+                            symbolClass="text-slate-600"
+                          />
+                        </div>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          [queryParams]="{ action: 'add-payment-line' }"
+                          class="min-h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition whitespace-nowrap"
+                        >
+                          Add Payment Line
+                        </a>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          Open
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Period Range
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                            {{ formatDate(agreement.start_date) }} –
+                            {{ formatDate(agreement.end_date) }}
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Payment Schedule
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-700">
+                            {{ agreement.payment_lines.length }}
+                            {{ agreement.payment_lines.length === 1 ? 'Line' : 'Lines' }}
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
                 @for (
                   agreement of allAgreements();
                   track agreement.type + '-lines-' + agreement.id
                 ) {
                   @if (agreement.payment_lines.length) {
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-4 space-y-3">
-                      <div class="flex items-center justify-between">
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
                         <h4 class="text-xs font-bold text-slate-800">
                           Payment Lines · {{ agreement.agreement_no }}
                         </h4>
                         <a
                           [routerLink]="agreementRoute(agreement.type, agreement.id)"
                           [queryParams]="{ action: 'add-payment-line' }"
-                          class="text-xs font-semibold text-emerald-700 hover:underline"
+                          class="min-h-9 px-3 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition"
                         >
                           Add Payment Line
                         </a>
                       </div>
-                      <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                          <thead>
-                            <tr
-                              class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                            >
-                              <th class="py-2 px-2">Line</th>
-                              <th class="py-2 px-2">Particulars</th>
-                              <th class="py-2 px-2">Due</th>
-                              <th class="py-2 px-2 text-right">Amount</th>
-                              <th class="py-2 px-2">Status</th>
-                              <th class="py-2 px-2 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody class="divide-y divide-slate-200">
-                            @for (line of agreement.payment_lines; track line.line_type + line.id) {
-                              <tr>
-                                <td class="py-2 px-2 font-semibold text-slate-800">
-                                  {{ line.line_no }}
-                                </td>
-                                <td class="py-2 px-2 text-slate-600">
-                                  {{ line.particulars || line.category || '—' }}
-                                </td>
-                                <td class="py-2 px-2 text-slate-600">{{ formatDate(line.due_date) }}</td>
-                                <td class="py-2 px-2 text-right font-semibold tabular-nums">
-                                  AED {{ formatMoney(line.amount) }}
-                                </td>
-                                <td class="py-2 px-2">
-                                  <bm-status-badge [status]="line.status"></bm-status-badge>
-                                </td>
-                                <td class="py-2 px-2 text-right">
-                                  @if (line.receipt?.document_no) {
-                                    <a
-                                      [routerLink]="receiptRoute(line.receipt!.direction)"
-                                      [queryParams]="{ search: line.receipt!.document_no }"
-                                      class="text-xs font-semibold text-emerald-700 hover:underline"
-                                    >
-                                      {{
-                                        line.receipt!.direction === 'inward' ? 'Receipt' : 'Voucher'
-                                      }}
-                                    </a>
-                                  } @else {
-                                    <a
-                                      [routerLink]="agreementRoute(agreement.type, agreement.id)"
-                                      [queryParams]="paymentLineParams(line)"
-                                      class="text-xs font-semibold text-blue-700 hover:underline"
-                                    >
-                                      Post Payment
-                                    </a>
-                                  }
-                                </td>
-                              </tr>
-                            }
-                          </tbody>
-                        </table>
+                      <div class="space-y-2.5">
+                        @for (line of agreement.payment_lines; track line.line_type + line.id) {
+                          <bm-record-card [compact]="true" [accent]="paymentStatusAccent(line.status)">
+                            <div card-header class="flex flex-wrap items-center gap-2">
+                              <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                              >
+                                #{{ line.line_no }}
+                              </span>
+                              <span class="text-xs font-bold text-slate-900">
+                                {{ line.particulars || line.category || '—' }}
+                              </span>
+                              <bm-status-badge [status]="line.status"></bm-status-badge>
+                            </div>
+
+                            <div card-actions class="flex flex-wrap items-center gap-2">
+                              <div class="text-sm font-extrabold text-slate-900 tabular-nums mr-1">
+                                <bm-money [amount]="line.amount" size="0.85em" />
+                              </div>
+                              @if (line.receipt?.document_no) {
+                                <a
+                                  [routerLink]="receiptRoute(line.receipt!.direction)"
+                                  [queryParams]="{ search: line.receipt!.document_no }"
+                                  class="min-h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition"
+                                >
+                                  {{ line.receipt!.direction === 'inward' ? 'Receipt' : 'Voucher' }}
+                                </a>
+                              } @else {
+                                <a
+                                  [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                                  [queryParams]="paymentLineParams(line)"
+                                  class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center text-xs font-semibold transition"
+                                >
+                                  Post Payment
+                                </a>
+                              }
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  Due Date
+                                </div>
+                                <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                                  {{ formatDate(line.due_date) }}
+                                </div>
+                              </div>
+                              @if (line.receipt?.document_no) {
+                                <div>
+                                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                    Receipt / Voucher No
+                                  </div>
+                                  <div class="mt-0.5 font-mono text-xs font-semibold text-emerald-800">
+                                    {{ line.receipt!.document_no }}
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          </bm-record-card>
+                        }
                       </div>
                     </div>
                   }
@@ -611,7 +654,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div
                   class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200"
                 >
-                  <p class="text-xs text-slate-500 font-medium">
+                  <p class="text-xs text-slate-600 font-medium">
                     No contracts or agreements found.
                   </p>
                 </div>
@@ -631,6 +674,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
+                      aria-hidden="true"
                     >
                       <path
                         stroke-linecap="round"
@@ -642,7 +686,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </div>
                   <div>
                     <h3 class="text-base font-bold text-slate-900">Transaction History</h3>
-                    <p class="text-xs text-slate-500">Financial receipts and payment audit log</p>
+                    <p class="text-xs text-slate-600">Financial receipts and payment audit log</p>
                   </div>
                 </div>
               </div>
@@ -654,59 +698,72 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </p>
                 </div>
               } @else if (profile()?.transactions?.data?.length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold"
-                      >
-                        <th class="py-2.5 px-3">Date</th>
-                        <th class="py-2.5 px-3">Document No</th>
-                        <th class="py-2.5 px-3">Payment Mode</th>
-                        <th class="py-2.5 px-3">Agreement</th>
-                        <th class="py-2.5 px-3 text-right">Amount</th>
-                        <th class="py-2.5 px-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (transaction of profile()!.transactions.data; track transaction.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
+                <div class="space-y-3">
+                  @for (transaction of profile()!.transactions.data; track transaction.id) {
+                    <bm-record-card
+                      [compact]="true"
+                      [accent]="transaction.direction === 'inward' ? 'emerald' : 'rose'"
+                    >
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <a
+                          [routerLink]="receiptRoute(transaction.direction)"
+                          [queryParams]="{ search: transaction.document_no }"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline font-mono"
+                        >
+                          {{ transaction.document_no }}
+                        </a>
+                        <bm-status-badge [status]="transaction.direction"></bm-status-badge>
+                        <bm-status-badge [status]="transaction.status"></bm-status-badge>
+                      </div>
+
+                      <div card-actions class="flex flex-wrap items-center gap-2">
+                        <div class="text-sm font-extrabold text-slate-900 tabular-nums">
+                          <bm-money
+                            [amount]="transaction.amount"
+                            size="0.85em"
+                            symbolClass="text-slate-600"
+                          />
+                        </div>
+                        <a
+                          [routerLink]="receiptRoute(transaction.direction)"
+                          [queryParams]="{ search: transaction.document_no }"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          {{ transaction.direction === 'inward' ? 'View Receipt' : 'View Voucher' }}
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Date
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ formatDate(transaction.transaction_date) }}
-                          </td>
-                          <td class="py-3 px-3 font-semibold text-slate-900">
-                            <a
-                              [routerLink]="receiptRoute(transaction.direction)"
-                              [queryParams]="{ search: transaction.document_no }"
-                              class="hover:underline text-emerald-800"
-                            >
-                              {{ transaction.document_no }}
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 capitalize text-slate-700">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Payment Mode
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 capitalize">
                             {{ transaction.payment_mode.replace('_', ' ') }}
-                          </td>
-                          <td class="py-3 px-3 text-slate-600">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Linked Agreements
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-700">
                             {{ transaction.agreement_numbers.join(', ') || '—' }}
-                          </td>
-                          <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
-                            <dirham-symbol
-                              size="0.85em"
-                              weight="bold"
-                              class="mr-1 text-slate-500 select-none"
-                            ></dirham-symbol>
-                            <span>{{ formatMoney(transaction.amount) }}</span>
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge [status]="transaction.status"></bm-status-badge>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
                 @if (profile()!.transactions.truncated) {
-                  <p class="text-[11px] text-slate-400 mt-2 font-medium">
+                  <p class="text-[11px] text-slate-600 mt-2 font-medium">
                     Showing the latest 100 transactions.
                   </p>
                 }
@@ -714,7 +771,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div
                   class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200"
                 >
-                  <p class="text-xs text-slate-500 font-medium">
+                  <p class="text-xs text-slate-600 font-medium">
                     No recorded transactions for this profile.
                   </p>
                 </div>
@@ -730,28 +787,28 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center justify-between"
               >
                 <span>Master Record Info</span>
-                <span class="text-xs text-slate-400 font-mono font-normal"
+                <span class="text-xs text-slate-600 font-mono font-normal"
                   >ID: #{{ customer()!.id }}</span
                 >
               </h3>
 
               <div class="space-y-3.5 text-xs">
                 <div>
-                  <span class="text-slate-400 font-medium block">Customer Type</span>
+                  <span class="text-slate-600 font-medium block">Customer Type</span>
                   <div class="mt-1">
                     <bm-status-badge [status]="customer()!.customer_type"></bm-status-badge>
                   </div>
                 </div>
 
                 <div>
-                  <span class="text-slate-400 font-medium block">Official Legal Name</span>
+                  <span class="text-slate-600 font-medium block">Official Legal Name</span>
                   <span class="font-semibold text-slate-900 mt-1 block">
                     {{ customer()!.legal_name || customer()!.display_name }}
                   </span>
                 </div>
 
                 <div>
-                  <span class="text-slate-400 font-medium block">Identity / Registration No</span>
+                  <span class="text-slate-600 font-medium block">Identity / Registration No</span>
                   <span class="font-bold text-slate-900 mt-1 block font-mono">
                     {{ customer()!.identity_no || customer()!.company_registration_no || '—' }}
                     @if (customer()!.identity_verified && customer()!.identity_no) {
@@ -766,14 +823,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
 
                 <div>
-                  <span class="text-slate-400 font-medium block">TRN Tax Registration</span>
+                  <span class="text-slate-600 font-medium block">TRN Tax Registration</span>
                   <span class="font-semibold text-slate-900 mt-1 block font-mono">
                     {{ customer()!.tax_registration_no || '—' }}
                   </span>
                 </div>
 
                 <div class="pt-2 border-t border-slate-100">
-                  <span class="text-slate-400 font-medium block mb-1.5">Assigned Roles</span>
+                  <span class="text-slate-600 font-medium block mb-1.5">Assigned Roles</span>
                   <div class="flex gap-1.5 flex-wrap">
                     @for (r of customer()!.roles || []; track r) {
                       <bm-status-badge [status]="r"></bm-status-badge>
@@ -784,14 +841,41 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             @if (isOwner() && customer()!.representative) {
-              <div class="rounded-2xl border border-blue-200/90 bg-blue-50/40 p-6 shadow-2xs space-y-3">
-                <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-blue-100">Owner Representative</h3>
+              <div
+                class="rounded-2xl border border-blue-200/90 bg-blue-50/40 p-6 shadow-2xs space-y-3"
+              >
+                <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-blue-100">
+                  Owner Representative
+                </h3>
                 <div class="text-xs space-y-2">
-                  <div><span class="text-slate-400 font-medium block">Name</span><span class="font-semibold text-slate-900">{{ customer()!.representative!.name }}</span></div>
-                  <div><span class="text-slate-400 font-medium block">Relationship</span><span class="font-semibold text-slate-900">{{ customer()!.representative!.relationship || '—' }}</span></div>
-                  <div><span class="text-slate-400 font-medium block">Emirates ID</span><span class="font-semibold text-slate-900 font-mono">{{ customer()!.representative!.identity_no }}</span></div>
+                  <div>
+                    <span class="text-slate-600 font-medium block">Name</span>
+                    <span class="font-semibold text-slate-900">{{
+                      customer()!.representative!.name
+                    }}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-600 font-medium block">Relationship</span>
+                    <span class="font-semibold text-slate-900">{{
+                      customer()!.representative!.relationship || '—'
+                    }}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-600 font-medium block">Emirates ID</span>
+                    <span class="font-semibold text-slate-900 font-mono">{{
+                      customer()!.representative!.identity_no
+                    }}</span>
+                  </div>
                   @if (customer()!.representative!.phone) {
-                    <div><span class="text-slate-400 font-medium block">Phone</span><a class="font-semibold text-blue-700 hover:underline" [href]="'tel:' + customer()!.representative!.phone">{{ customer()!.representative!.phone }}</a></div>
+                    <div>
+                      <span class="text-slate-600 font-medium block">Phone</span>
+                      <a
+                        class="font-semibold text-blue-700 hover:underline"
+                        [href]="'tel:' + customer()!.representative!.phone"
+                      >
+                        {{ customer()!.representative!.phone }}
+                      </a>
+                    </div>
                   }
                 </div>
               </div>
@@ -819,6 +903,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       stroke-linecap="round"
@@ -828,9 +913,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     />
                   </svg>
                   <span>
-                    {{ customer()!.city || '' }}
-                    {{ customer()!.state_or_emirate ? ', ' + customer()!.state_or_emirate : '' }}
-                    {{ customer()!.country_code ? ' (' + customer()!.country_code + ')' : '' }}
+                    {{ customer()!.city || '—'
+                    }}{{ customer()!.state_or_emirate ? ', ' + customer()!.state_or_emirate : ''
+                    }}{{ customer()!.country_code ? ' (' + customer()!.country_code + ')' : '' }}
                   </span>
                 </div>
               </div>
@@ -854,25 +939,47 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
   `,
 })
 export class CustomerDetailComponent implements OnInit {
-  formatDate = formatUaeDate;
-  private api = inject(CustomersApiService);
-  private route = inject(ActivatedRoute);
+  readonly formatDate = formatUaeDate;
+  private readonly api = inject(CustomersApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly branchContext = inject(BranchContextService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly reload$ = new Subject<void>();
 
   customer = signal<Customer | null>(null);
   profile = signal<CustomerProfile | null>(null);
   isLoading = signal(true);
   error = signal<string | null>(null);
 
-  isOwner = computed(() => this.customer()?.roles?.includes('owner') ?? false);
-  isTenant = computed(() => this.customer()?.roles?.includes('tenant') ?? false);
+  readonly isOwner = computed(() => this.customer()?.roles?.includes('owner') ?? false);
+  readonly isTenant = computed(() => this.customer()?.roles?.includes('tenant') ?? false);
+  readonly isVendor = computed(() => this.customer()?.roles?.includes('vendor') ?? false);
 
-  backRoute = computed(() => {
+  readonly backRoute = computed(() => {
     if (this.isOwner()) return '/app/customers/owners';
     if (this.isTenant()) return '/app/customers/tenants';
+    if (this.isVendor()) return '/app/customers/vendors';
     return '/app/customers';
   });
 
-  allAgreements = computed(() => [
+  readonly backLabel = computed(() => {
+    if (this.isOwner()) return 'Owners';
+    if (this.isTenant()) return 'Tenants';
+    if (this.isVendor()) return 'Vendors';
+    return 'Customers';
+  });
+
+  readonly editRoute = computed(() => {
+    const id = this.customer()?.id;
+    if (!id) return ['/app/customers'];
+    if (this.isOwner()) return ['/app/customers/owners', id, 'edit'];
+    if (this.isTenant()) return ['/app/customers/tenants', id, 'edit'];
+    if (this.isVendor()) return ['/app/customers/vendors', id, 'edit'];
+    return ['/app/customers', id, 'edit'];
+  });
+
+  readonly allAgreements = computed(() => [
     ...(this.profile()?.agreements?.owner || []).map((agreement) => ({
       ...agreement,
       type: 'owner' as const,
@@ -883,30 +990,68 @@ export class CustomerDetailComponent implements OnInit {
     })),
   ]);
 
+  readonly activeAgreementsCount = computed(
+    () =>
+      this.allAgreements().filter((a) => {
+        const s = (a.status || '').toLowerCase();
+        return s === 'active' || s === 'commenced';
+      }).length,
+  );
+
+  readonly statusDotClass = computed(() => {
+    const s = (this.customer()?.status || 'active').toLowerCase();
+    if (s === 'active') return 'bg-emerald-500 motion-safe:animate-pulse';
+    if (s === 'inactive') return 'bg-amber-500';
+    return 'bg-slate-400';
+  });
+
+  readonly phoneNumbers = computed<{ type: string; number: string }[]>(() => {
+    const customer = this.customer();
+    if (!customer) return [];
+    return customer.phone_numbers?.length
+      ? customer.phone_numbers
+      : customer.phone
+        ? [{ type: 'contact', number: customer.phone }]
+        : [];
+  });
+
   ngOnInit(): void {
-    this.loadCustomer();
-  }
-
-  loadCustomer(silent = false): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!id) return;
-
-    if (!silent && !this.customer()) {
-      this.isLoading.set(true);
-    }
-    this.error.set(null);
-
-    this.api.getCustomerProfile(id).subscribe({
-      next: (res) => {
+    combineLatest([
+      this.route.paramMap,
+      this.branchContext.branchChanged$.pipe(startWith(null)),
+      this.reload$.pipe(startWith(null)),
+    ])
+      .pipe(
+        switchMap(([params]) => {
+          const id = Number(params.get('id'));
+          if (!id) {
+            this.error.set('Invalid customer ID.');
+            this.isLoading.set(false);
+            return EMPTY;
+          }
+          if (!this.customer() || this.customer()?.id !== id) {
+            this.isLoading.set(true);
+          }
+          this.error.set(null);
+          return this.api.getCustomerProfile(id).pipe(
+            catchError((err) => {
+              this.error.set(err.message || 'Customer not found.');
+              this.isLoading.set(false);
+              return EMPTY;
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
         this.customer.set(res.data.customer);
         this.profile.set(res.data.profile);
         this.isLoading.set(false);
-      },
-      error: (err) => {
-        this.error.set(err.message || 'Customer not found.');
-        this.isLoading.set(false);
-      },
-    });
+      });
+  }
+
+  loadCustomer(): void {
+    this.reload$.next();
   }
 
   getInitials(name?: string | null): string {
@@ -916,11 +1061,6 @@ export class CustomerDetailComponent implements OnInit {
       return (parts[0][0] + parts[1][0]).toUpperCase();
     }
     return name.slice(0, 2).toUpperCase();
-  }
-
-  formatMoney(val: string | number | undefined | null): string {
-    const num = Number(val || 0);
-    return num.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   agreementRoute(type: 'owner' | 'tenant', id: number): string[] {
@@ -933,17 +1073,35 @@ export class CustomerDetailComponent implements OnInit {
     return direction === 'inward' ? '/app/accounts/inward' : '/app/accounts/outward';
   }
 
-  phoneNumbers(): { type: string; number: string }[] {
-    const customer = this.customer();
-    if (!customer) return [];
-    return customer.phone_numbers?.length
-      ? customer.phone_numbers
-      : customer.phone
-        ? [{ type: 'contact', number: customer.phone }]
-        : [];
-  }
-
   paymentLineParams(line: { line_type: string; id: number }): Record<string, number> {
     return line.line_type === 'scheduled' ? { payment_line: line.id } : {};
+  }
+
+  propertyAccent(status?: string | null): BmRecordCardAccent {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'occupied' || normalized === 'active' || normalized === 'available') {
+      return 'emerald';
+    }
+    if (normalized === 'maintenance' || normalized === 'under_maintenance') {
+      return 'amber';
+    }
+    if (normalized === 'inactive' || normalized === 'archived') {
+      return 'rose';
+    }
+    return 'slate';
+  }
+
+  paymentStatusAccent(status?: string | null): BmRecordCardAccent {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'paid' || normalized === 'cleared' || normalized === 'completed') {
+      return 'emerald';
+    }
+    if (normalized === 'overdue' || normalized === 'defaulted') {
+      return 'rose';
+    }
+    if (normalized === 'partially_paid') {
+      return 'amber';
+    }
+    return 'slate';
   }
 }

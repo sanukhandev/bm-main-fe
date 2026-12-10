@@ -19,6 +19,7 @@
     "@angular/router": "^21.2.24",
     "@tailwindcss/vite": "^4.3.3",
     "dirham": "^1.5.3",
+    "mermaid": "^12.4.1",
     "rxjs": "~7.8.0",
     "tailwindcss": "^4.3.3",
     "tslib": "^2.3.0"

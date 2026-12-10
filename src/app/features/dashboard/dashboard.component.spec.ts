@@ -1,8 +1,11 @@
-import { Injector, signal } from '@angular/core';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountsApiService } from '../../core/api/accounts-api.service';
 import { DashboardApiService, DashboardMetrics } from '../../core/api/dashboard-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { DashboardComponent } from './dashboard.component';
 
@@ -87,35 +90,48 @@ describe('DashboardComponent', () => {
       dashboardApi?: any;
       accountsApi?: any;
       activeBranch?: any;
+      canViewAccounts?: boolean;
     } = {},
   ) {
     const dashboardApi = options.dashboardApi || { getMetrics: vi.fn(() => of(metrics)) };
     const accountsApi = options.accountsApi || { getDashboard: vi.fn(() => of(accounts)) };
+    const canViewAccounts = options.canViewAccounts ?? true;
+    const authService = {
+      hasPermission: vi.fn((perm: string) => perm === 'accounts.view' && canViewAccounts),
+    };
     const branchContext = {
-      activeBranch: signal(options.activeBranch ?? { id: 1, name: 'Dubai' }),
+      activeBranch: signal(
+        options.activeBranch === undefined ? { id: 1, name: 'Dubai' } : options.activeBranch,
+      ),
       branchChanged$: new Subject<null>(),
     };
 
-    const injector = Injector.create({
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
       providers: [
-        { provide: DashboardComponent, useClass: DashboardComponent },
+        provideRouter([]),
         { provide: DashboardApiService, useValue: dashboardApi },
         { provide: AccountsApiService, useValue: accountsApi },
+        { provide: AuthService, useValue: authService },
         { provide: BranchContextService, useValue: branchContext },
       ],
     });
 
+    const fixture = TestBed.createComponent(DashboardComponent);
+
     return {
-      component: injector.get(DashboardComponent),
+      fixture,
+      component: fixture.componentInstance,
       dashboardApi,
       accountsApi,
+      authService,
       branchContext,
     };
   }
 
   it('loads operational metrics and accounts snapshot on init', () => {
-    const { component } = createComponent();
-    component.ngOnInit();
+    const { fixture, component } = createComponent();
+    fixture.detectChanges();
 
     expect(component.isLoading()).toBe(false);
     expect(component.error()).toBeNull();
@@ -125,16 +141,18 @@ describe('DashboardComponent', () => {
   });
 
   it('handles net cash movement calculations', () => {
-    const { component } = createComponent();
-    component.ngOnInit();
+    const { fixture, component } = createComponent();
+    fixture.detectChanges();
     expect(component.isNetMovementNegative()).toBe(false);
+    expect(component.isNetMovementPositive()).toBe(true);
+    expect(component.isNetMovementZero()).toBe(false);
     expect(component.formatMoney('12500')).toBe('12,500.00');
   });
 
   it('shows loading state when API request is pending', () => {
     const dashboardApi = { getMetrics: vi.fn(() => NEVER) };
-    const { component } = createComponent({ dashboardApi });
-    component.ngOnInit();
+    const { fixture, component } = createComponent({ dashboardApi });
+    fixture.detectChanges();
 
     expect(component.isLoading()).toBe(true);
     expect(component.metrics()).toBeNull();
@@ -144,8 +162,8 @@ describe('DashboardComponent', () => {
     const dashboardApi = {
       getMetrics: vi.fn(() => throwError(() => new Error('Dashboard unavailable'))),
     };
-    const { component } = createComponent({ dashboardApi });
-    component.ngOnInit();
+    const { fixture, component } = createComponent({ dashboardApi });
+    fixture.detectChanges();
 
     expect(component.isLoading()).toBe(false);
     expect(component.error()).toBe('Dashboard unavailable');
@@ -161,8 +179,8 @@ describe('DashboardComponent', () => {
       total_tenant_agreements: 0,
     };
     const dashboardApi = { getMetrics: vi.fn(() => of(emptyMetrics)) };
-    const { component } = createComponent({ dashboardApi, activeBranch: null });
-    component.ngOnInit();
+    const { fixture, component } = createComponent({ dashboardApi, activeBranch: null });
+    fixture.detectChanges();
 
     expect(component.error()).toBeNull();
     expect(component.metrics()?.total_owners).toBe(0);
@@ -170,10 +188,71 @@ describe('DashboardComponent', () => {
 
   it('handles restricted financial values safely', () => {
     const dashboardApi = { getMetrics: vi.fn(() => of({ ...metrics, financial_attention: null })) };
-    const { component } = createComponent({ dashboardApi });
-    component.ngOnInit();
+    const { fixture, component } = createComponent({ dashboardApi });
+    fixture.detectChanges();
 
     expect(component.error()).toBeNull();
     expect(component.metrics()?.financial_attention).toBeNull();
+  });
+
+  it('renders real occupancyRate, real work orders, and zero hardcoded dummy strings (92%, 78%, 8.2%)', () => {
+    const { fixture } = createComponent();
+    fixture.detectChanges();
+
+    const text: string = fixture.nativeElement.textContent;
+    const occupancyEl = fixture.nativeElement.querySelector(
+      '[data-testid="portfolio-occupancy-rate"]',
+    );
+    const workOrdersEl = fixture.nativeElement.querySelector(
+      '[data-testid="open-work-orders-count"]',
+    );
+    const collectionEl = fixture.nativeElement.querySelector(
+      '[data-testid="collection-progress-pct"]',
+    );
+
+    // 36 / (36 + 20) = 64%
+    expect(occupancyEl?.textContent.trim()).toBe('64%');
+    // Real open_work_orders = 6 (not hardcoded 4)
+    expect(workOrdersEl?.textContent.trim()).toBe('6');
+    // Real collection: month_inward 12000 + cheques 5000 / (12000+5000+12500=29500) = 41% + 17% = 58%
+    expect(collectionEl?.textContent.trim()).toBe('58%');
+
+    expect(text).not.toContain('92%');
+    expect(text).not.toContain('78%');
+    expect(text).not.toContain('8.2%');
+    expect(text).toContain('Ask Zaakiy for real-time collection, occupancy, and expiring lease insights for Dubai');
+  });
+
+  it('does not call accountsApi.getDashboard and hides 0.00 financial metrics when user lacks accounts.view', () => {
+    const { fixture, accountsApi } = createComponent({ canViewAccounts: false });
+    fixture.detectChanges();
+
+    expect(accountsApi.getDashboard).not.toHaveBeenCalled();
+
+    const operationalHero = fixture.nativeElement.querySelector(
+      '[data-testid="operational-portfolio-hero"]',
+    );
+    const financialHero = fixture.nativeElement.querySelector('[data-testid="financial-hero"]');
+    const restrictedCard = fixture.nativeElement.querySelector(
+      '[data-testid="accounts-restricted-card"]',
+    );
+
+    expect(operationalHero).toBeTruthy();
+    expect(financialHero).toBeNull();
+    expect(restrictedCard).toBeTruthy();
+    expect(fixture.nativeElement.textContent).not.toContain('0.00');
+  });
+
+  it('displays inline rose error alert instead of 0.00 when accounts API fails', () => {
+    const accountsApi = {
+      getDashboard: vi.fn(() => throwError(() => new Error('Accounts service offline'))),
+    };
+    const { fixture } = createComponent({ accountsApi, canViewAccounts: true });
+    fixture.detectChanges();
+
+    const errorAlert = fixture.nativeElement.querySelector('[data-testid="accounts-error-alert"]');
+    expect(errorAlert).toBeTruthy();
+    expect(errorAlert.textContent).toContain('Accounts service offline');
+    expect(fixture.nativeElement.textContent).not.toContain('0.00');
   });
 });

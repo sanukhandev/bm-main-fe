@@ -1,16 +1,29 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 @Component({
   selector: 'bm-search-input',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div [class]="'relative ' + containerClass">
       <div
-        class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 z-10"
+        class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 z-10"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -18,6 +31,7 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
+          aria-hidden="true"
         >
           <path
             stroke-linecap="round"
@@ -28,17 +42,20 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
         </svg>
       </div>
       <input
+        #searchEl
         type="text"
         [value]="value"
         (input)="onInput($event)"
         [placeholder]="placeholder"
-        class="bm-input bm-input-search text-xs text-slate-900 placeholder:text-slate-400"
+        [attr.aria-label]="ariaLabel"
+        class="bm-input bm-input-search text-xs text-slate-900 placeholder:text-slate-500"
       />
       @if (value) {
         <button
           type="button"
           (click)="clear()"
-          class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer z-10"
+          aria-label="Clear search"
+          class="absolute inset-y-0 right-1 my-auto min-w-9 min-h-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer z-10 transition"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -46,6 +63,7 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"
@@ -59,18 +77,22 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
     </div>
   `,
 })
-export class BmSearchInputComponent implements OnInit, OnDestroy {
+export class BmSearchInputComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild('searchEl') searchEl?: ElementRef<HTMLInputElement>;
+
   @Input() value = '';
   @Input() placeholder = 'Search...';
+  @Input() ariaLabel = 'Search';
   @Input() containerClass = 'w-full sm:w-80 md:w-96 max-w-lg';
   @Output() searchChange = new EventEmitter<string>();
 
-  private searchSubject = new Subject<string>();
-  private sub?: Subscription;
+  private readonly searchSubject = new Subject<string>();
 
   ngOnInit(): void {
-    this.sub = this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged())
+    this.searchSubject
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((val) => this.searchChange.emit(val));
   }
 
@@ -85,7 +107,7 @@ export class BmSearchInputComponent implements OnInit, OnDestroy {
     this.searchSubject.next('');
   }
 
-  ngOnDestroy(): void {
-    this.sub?.unsubscribe();
+  focus(): void {
+    this.searchEl?.nativeElement.focus();
   }
 }

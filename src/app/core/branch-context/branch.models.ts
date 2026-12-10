@@ -3,6 +3,7 @@ export interface Branch {
   code: string;
   name: string;
   legal_name?: string | null;
+  license_id?: string | null;
   phone?: string | null;
   email?: string | null;
   address_line_1?: string | null;

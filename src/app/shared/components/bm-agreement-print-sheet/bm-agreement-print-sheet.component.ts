@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, inject } from '@angular/core';
 import { Branch } from '../../../core/branch-context/branch.models';
 import { Customer } from '../../models/customer.models';
 import { OwnerAgreement, TenantAgreement } from '../../models/agreement.models';
-import { Property, PropertyUtility } from '../../models/property.models';
+import { Property } from '../../models/property.models';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
 type PrintableAgreement = OwnerAgreement | TenantAgreement;
@@ -20,21 +20,12 @@ export interface PrintableParty {
 export type PrintableProperty = Partial<Property> & {
   property?: Partial<Property> | null;
   property_id?: number | null;
+  room_ids?: number[];
 };
 
 interface PrintableClause {
   en: string;
   ar: string;
-}
-
-export interface PrintableAmenityRow {
-  name: string;
-  nameAr: string;
-  identifier: string;
-  provider: string;
-  mode: string;
-  payableBy: string;
-  payableByAr: string;
 }
 
 const AGREEMENT_PRINT_STYLES = `
@@ -84,6 +75,7 @@ const AGREEMENT_PRINT_STYLES = `
   .print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .print-table th, .print-table td { border: 1px solid #000; padding: 1.25mm 1.5mm; vertical-align: middle; overflow-wrap: anywhere; font-size: 7.6pt; line-height: 1.25; }
   .capitalize-text { text-transform: capitalize; }
+  .room-subtext { font-size: 6.8pt; font-weight: 400; }
   .party-table th, .party-table td { width: 25%; }
   .owner-party-table th, .owner-party-table td { width: 20%; }
   .property-table th:nth-child(1), .property-table td:nth-child(1) { width: 19%; }
@@ -95,10 +87,9 @@ const AGREEMENT_PRINT_STYLES = `
   .property-table th:nth-child(7), .property-table td:nth-child(7) { width: 10%; }
   .property-table th:nth-child(8), .property-table td:nth-child(8) { width: 20%; }
   .property-table .empty-row td { text-align: center; }
-  .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 28%; }
-  .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 25%; }
-  .services-table th:nth-child(3), .services-table td:nth-child(3) { width: 24%; }
-  .services-table th:nth-child(4), .services-table td:nth-child(4) { width: 23%; }
+  .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 23%; }
+  .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 44%; }
+  .services-table th:nth-child(3), .services-table td:nth-child(3) { width: 33%; }
   .payment-table th:nth-child(1), .payment-table td:nth-child(1) { width: 14%; }
   .payment-table th:nth-child(2), .payment-table td:nth-child(2) { width: 22%; }
   .payment-table th:nth-child(3), .payment-table td:nth-child(3) { width: 18%; }
@@ -124,6 +115,7 @@ const AGREEMENT_PRINT_STYLES = `
   selector: 'bm-agreement-print-sheet',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="agreement-print-sheet" aria-label="Printable agreement">
       <header class="print-header">
@@ -141,7 +133,7 @@ const AGREEMENT_PRINT_STYLES = `
         </div>
       </header>
 
-      <ng-container *ngIf="isOwnerAgreement; else lessorDetails">
+      @if (isOwnerAgreement) {
         <section class="print-section">
           <h2>OWNER DETAILS / بيانات المالك</h2>
           <table class="print-table party-table owner-party-table">
@@ -160,17 +152,16 @@ const AGREEMENT_PRINT_STYLES = `
                   <strong>{{ partyName(firstParty, firstPartyName) }}</strong>
                 </td>
                 <td>
-                  <strong>{{ business.name }}</strong>
+                  <strong>{{ ownerLeaserName() }}</strong>
                 </td>
                 <td>{{ partyAddress(firstParty, !isOwnerAgreement) }}</td>
-                <td>{{ partyIdentity(firstParty, !isOwnerAgreement) }}</td>
-                <td>{{ partyContact(firstParty, !isOwnerAgreement) }}</td>
+                <td>{{ ownerRepresentativeIdentity() }}</td>
+                <td>{{ ownerRepresentativePhone() }}</td>
               </tr>
             </tbody>
           </table>
         </section>
-      </ng-container>
-      <ng-template #lessorDetails>
+      } @else {
         <section class="print-section">
           <h2>LESSOR DETAILS / بيانات المؤجر</h2>
           <table class="print-table party-table lessor-table">
@@ -185,43 +176,41 @@ const AGREEMENT_PRINT_STYLES = `
             <tbody>
               <tr>
                 <td>
-                  <strong>{{ business.name }}</strong>
+                  <strong>{{ branchBusinessName() }}</strong>
                 </td>
-                <td>{{ partyAddress(firstParty, true) }}</td>
-                <td>{{ partyIdentity(firstParty, true) }}</td>
-                <td>{{ partyContact(firstParty, true) }}</td>
+                <td>{{ branchBusinessAddress() }}</td>
+                <td>{{ branchBusinessLicense() }}</td>
+                <td>{{ branchBusinessContact() }}</td>
               </tr>
             </tbody>
           </table>
         </section>
-      </ng-template>
+      }
 
       <section class="print-section">
         <h2>TENANT DETAILS / بيانات المستأجر</h2>
-        <table
-          *ngIf="isOwnerAgreement; else tenancyTenantDetails"
-          class="print-table party-table tenant-table"
-        >
-          <thead>
-            <tr>
-              <th>Tenant Name / اسم المستأجر</th>
-              <th>Address / العنوان</th>
-              <th>License / ID No / رقم الرخصة/الهوية</th>
-              <th>Contact / التواصل</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <strong>{{ business.name }}</strong>
-              </td>
-              <td>{{ partyAddress(secondParty, true) }}</td>
-              <td>{{ partyIdentity(secondParty, true) }}</td>
-              <td>{{ partyContact(secondParty, true) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <ng-template #tenancyTenantDetails>
+        @if (isOwnerAgreement) {
+          <table class="print-table party-table tenant-table">
+            <thead>
+              <tr>
+                <th>Tenant Name / اسم المستأجر</th>
+                <th>Address / العنوان</th>
+                <th>License / ID No / رقم الرخصة/الهوية</th>
+                <th>Contact / التواصل</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>{{ branchBusinessName() }}</strong>
+                </td>
+                <td>{{ branchBusinessAddress() }}</td>
+                <td>{{ branchBusinessLicense() }}</td>
+                <td>{{ branchBusinessContact() }}</td>
+              </tr>
+            </tbody>
+          </table>
+        } @else {
           <table class="print-table party-table tenant-table">
             <thead>
               <tr>
@@ -244,7 +233,7 @@ const AGREEMENT_PRINT_STYLES = `
               </tr>
             </tbody>
           </table>
-        </ng-template>
+        }
       </section>
 
       <section class="print-section">
@@ -253,8 +242,8 @@ const AGREEMENT_PRINT_STYLES = `
           <thead>
             <tr>
               <th>Category</th>
-              <th>Unit</th>
-              <th>UNIT NO:</th>
+              <th>Unit No:</th>
+              <th>Number of Units</th>
               <th>PLOT NO:</th>
               <th>{{ isOwnerAgreement ? 'File no' : 'FILE NO' }}</th>
               <th>Usage</th>
@@ -263,51 +252,64 @@ const AGREEMENT_PRINT_STYLES = `
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let property of properties">
-              <td class="capitalize-text">
-                {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
-              </td>
-              <td>{{ propertyUnitsInside(property) }}</td>
-              <td>{{ getPropertyField(property, 'unit_number') }}</td>
-              <td>{{ getPropertyField(property, 'plot_number') }}</td>
-              <td>{{ display(agreement.file_no) }}</td>
-              <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
-              <td>{{ getPropertyField(property, 'landmark') }}</td>
-              <td>{{ propertyAddress(property) }}</td>
-            </tr>
-            <tr *ngIf="properties.length === 0" class="empty-row">
-              <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
-            </tr>
+            @for (property of properties; track $index) {
+              <tr>
+                <td class="capitalize-text">
+                  {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
+                </td>
+                <td>{{ getPropertyField(property, 'unit_number') }}</td>
+                <td>{{ propertyUnitsCount(property) }}</td>
+                <td>{{ getPropertyField(property, 'plot_number') }}</td>
+                <td>{{ display(agreement.file_no) }}</td>
+                <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
+                <td>{{ getPropertyField(property, 'landmark') }}</td>
+                <td>{{ propertyAddress(property) }}</td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
 
       <section class="print-section">
-        <h2>ELECTRICITY, WATER, SEWAGE, AC AND FURNITURE</h2>
+        <h2>PROPERTY ROOMS AND PROVIDED UTILITIES</h2>
         <table
           class="print-table services-table"
           [ngClass]="isOwnerAgreement ? 'owner-services-table' : 'tenant-services-table'"
         >
           <thead>
             <tr>
-              <th>Etihad W&amp;E Account No / Premise ID</th>
-              <th>Payed By ({{ isOwnerAgreement ? 'Leaser / Tenant' : 'Tenant / Leaser' }})</th>
-              <th>
-                Furniture ({{ isOwnerAgreement ? 'Include / Exclude' : 'Including / Excluding' }})
-              </th>
-              <th>Aircondition (With / Without)</th>
+              <th>Room No.</th>
+              <th>Additional Details</th>
+              <th>Provided Utilities</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>{{ utilityAccountNumbers }}</td>
-              <td>{{ paidBy }}</td>
-              <td>{{ furnitureValue }}</td>
-              <td>{{ airConditionValue }}</td>
-            </tr>
-            <tr *ngIf="amenityNotes" class="amenity-notes-row">
-              <td colspan="4"><strong>Remarks:</strong> {{ amenityNotes }}</td>
-            </tr>
+            @for (room of printableRooms; track $index) {
+              <tr>
+                <td>
+                  <strong>{{ room.room_number }}</strong>
+                  <div class="room-subtext">{{ room.property_label }}</div>
+                </td>
+                <td>{{ room.details }}</td>
+                <td>
+                  {{ room.utilities }}
+                  <div class="room-subtext">Paid by: {{ room.paid_by }}</div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="3">No room details recorded</td>
+              </tr>
+            }
+            @if (amenityNotes) {
+              <tr class="amenity-notes-row">
+                <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
@@ -345,9 +347,9 @@ const AGREEMENT_PRINT_STYLES = `
             <tr>
               <th>Total Rent</th>
               <th>In Words</th>
-              <th>Mode of Pay<br />(Cash / Cheque)</th>
-              <th>No of Pay<br />(1,2,4,6,8,10,12)</th>
-              <th>Deposit (Cash, Dated Cheque, Undated Cheque)</th>
+              <th>Mode of Pay</th>
+              <th>No of Pay</th>
+              <th>Security Deposit</th>
             </tr>
           </thead>
           <tbody>
@@ -365,39 +367,45 @@ const AGREEMENT_PRINT_STYLES = `
         </table>
       </section>
 
-      <section class="print-section" *ngIf="agreement.additional_payments?.length">
-        <h2>OTHER PAYMENT TERMS / شروط دفع أخرى</h2>
-        <table class="print-table">
-          <thead>
-            <tr>
-              <th>Particulars / التفاصيل</th>
-              <th>Due Date / الاستحقاق</th>
-              <th>Amount / المبلغ</th>
-              <th>Mode / الطريقة</th>
-              <th>Terms / الشروط</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let item of agreement.additional_payments">
-              <td>{{ display(item.particulars) }}</td>
-              <td>{{ formatDate(item.due_date) }}</td>
-              <td>{{ money(item.amount) }}</td>
-              <td>{{ formatPaymentMode(item.payment_mode) }}</td>
-              <td>{{ display(item.terms) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      @if (agreement.additional_payments?.length) {
+        <section class="print-section">
+          <h2>OTHER PAYMENT TERMS / شروط دفع أخرى</h2>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th>Particulars / التفاصيل</th>
+                <th>Due Date / الاستحقاق</th>
+                <th>Amount / المبلغ</th>
+                <th>Mode / الطريقة</th>
+                <th>Terms / الشروط</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of agreement.additional_payments; track $index) {
+                <tr>
+                  <td>{{ display(item.particulars) }}</td>
+                  <td>{{ formatDate(item.due_date) }}</td>
+                  <td>{{ money(item.amount) }}</td>
+                  <td>{{ formatPaymentMode(item.payment_mode) }}</td>
+                  <td>{{ display(item.terms) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
 
       <section class="print-section">
         <h2>TERMS AND CONDITIONS / الشروط والأحكام</h2>
         <table class="print-table terms-table">
           <tbody>
-            <tr *ngFor="let clause of clauses; let i = index">
-              <td>{{ i + 1 }}.</td>
-              <td>{{ clause.en }}</td>
-              <td dir="rtl">{{ clause.ar }}</td>
-            </tr>
+            @for (clause of clauses; track $index; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}.</td>
+                <td>{{ clause.en }}</td>
+                <td dir="rtl">{{ clause.ar }}</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
@@ -438,7 +446,7 @@ export class BmAgreementPrintSheetComponent {
   readonly business = {
     name: 'BAITHUL MADEENA REAL ESTATE',
     licenseId: '1014157',
-    address: 'Office 000, Business Bay, Dubai, United Arab Emirates',
+    address: 'United Arab Emirates',
     contact: '092236364, 055 4191214',
   };
 
@@ -495,7 +503,10 @@ export class BmAgreementPrintSheetComponent {
     if (!source) return;
 
     const printWindow = window.open('', '_blank', 'popup');
-    if (!printWindow) return;
+    if (!printWindow) {
+      window.print();
+      return;
+    }
 
     const print = () => {
       printWindow.focus();
@@ -585,315 +596,43 @@ export class BmAgreementPrintSheetComponent {
     return this.display(terms);
   }
 
-  get paidBy(): string {
-    if (this.isOwnerAgreement) return '—';
-    return ['electricity', 'water', 'gas', 'cooling'].some((type) =>
-      this.isUtilityIncluded(type as 'electricity' | 'water' | 'gas' | 'cooling'),
-    )
-      ? 'Leaser / المؤجر'
-      : 'Tenant / المستأجر';
-  }
-
-  get furnitureValue(): string {
-    const values = this.getCommaSeparatedValues(
-      (property) =>
-        (this.propertyValue(property).utility_details || [])
-          .filter((utility) => utility.type === 'furniture')
-          .map((utility) => utility.details)
-          .filter(Boolean) as string[],
-    );
-    return values;
-  }
-
-  get airConditionValue(): string {
-    const values = this.getCommaSeparatedValues((property) => {
+  get printableRooms(): Array<{ room_number: string; property_label: string; details: string; utilities: string; paid_by: string }> {
+    return this.properties.flatMap((property) => {
       const value = this.propertyValue(property);
-      const utilityValues = (value.utility_details || [])
-        .filter((utility) => utility.type === 'cooling')
-        .flatMap((utility) => [utility.details, utility.provider, utility.connection_type])
-        .filter(Boolean) as string[];
-      return [value.cooling_provider, ...utilityValues].filter(Boolean) as string[];
+      const selectedRoomIds = new Set((property.room_ids || []).map(Number));
+      const rooms = (value.rooms || []).filter((room) => this.isOwnerAgreement || (room.id != null && selectedRoomIds.has(Number(room.id))));
+      const propertyName = value.building_name || value.name || value.property_code || 'Property';
+      const unitNumber = value.unit_number;
+      const propertyLabel = unitNumber && !propertyName.endsWith(` - ${unitNumber}`)
+        ? `${propertyName} - ${unitNumber}`
+        : propertyName;
+      return rooms.map((room) => ({
+        room_number: room.room_number,
+        property_label: propertyLabel,
+        details: room.details || '—',
+        utilities: room.utilities || '—',
+        paid_by: value.utilities_paid_by ? this.formatStatus(value.utilities_paid_by) : '—',
+      }));
     });
-    return values;
-  }
-
-  get utilityAccountNumbers(): string {
-    const values = this.amenityRows
-      .filter((row) => row.name !== 'Furniture')
-      .map((row) =>
-        row.identifier === '—'
-          ? `${row.name}: ${row.provider}`
-          : `${row.name}: ${row.identifier} (${row.provider})`,
-      );
-    return values.length > 0 ? values.join(' / ') : '—';
   }
 
   get depositAmount(): string {
-    const payment = this.agreement?.additional_payments?.find(
-      (item) => item.category === 'security',
-    );
-    return payment ? this.money(payment.amount) : 'NIL';
-  }
-
-  get hasRecordedUtilities(): boolean {
-    if (!this.properties?.length) return false;
-    return this.amenityRows.length > 0 || Boolean(this.amenityNotes);
+    const lines = [
+      ...(this.agreement?.installments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
+      ...(this.agreement?.additional_payments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
+    ];
+    const total = lines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
+    return total > 0 ? this.money(total.toFixed(2)) : 'NIL';
   }
 
   get amenityNotes(): string {
     const propertyNotes = this.properties.map((p) => this.propertyValue(p).notes).filter(Boolean);
     const agreementNotes = [this.agreement?.notes].filter(Boolean);
-    const all = Array.from(new Set([...propertyNotes, ...agreementNotes]));
-    return all.join(' · ');
+    return Array.from(new Set([...propertyNotes, ...agreementNotes])).join(' · ');
   }
-
-  get amenityRows(): PrintableAmenityRow[] {
-    if (!this.properties?.length) return [];
-
-    const rows: PrintableAmenityRow[] = [];
-
-    // 1. Electricity
-    const electricityIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const acc = val.electricity_account_number;
-      const utilAcc = (val.utility_details || [])
-        .filter((u) => u.type === 'electricity')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean);
-      return [acc, ...utilAcc].filter(Boolean) as string[];
-    });
-    const electricityProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = val.electricity_provider;
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'electricity')
-        .map((u) => u.provider)
-        .filter(Boolean);
-      return [prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (electricityIds !== '—' || electricityProviders !== '—') {
-      const electricityIncluded = this.isUtilityIncluded('electricity');
-      const electricityPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : electricityIncluded
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Electricity',
-        nameAr: 'الكهرباء',
-        identifier: electricityIds,
-        provider: electricityProviders !== '—' ? electricityProviders : 'EtihadWE / DEWA / SEWA',
-        mode: '',
-        payableBy: electricityPayable.en,
-        payableByAr: electricityPayable.ar,
-      });
-    }
-
-    // 2. Water
-    const waterIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'water')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean) as string[];
-    });
-    const waterProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'water')
-        .map((u) => u.provider)
-        .filter(Boolean) as string[];
-    });
-    if (waterIds !== '—' || waterProviders !== '—') {
-      const waterIncluded = this.isUtilityIncluded('water');
-      const waterPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : waterIncluded
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Water',
-        nameAr: 'المياه',
-        identifier: waterIds,
-        provider: waterProviders !== '—' ? waterProviders : 'Municipality / DEWA',
-        mode: '',
-        payableBy: waterPayable.en,
-        payableByAr: waterPayable.ar,
-      });
-    }
-
-    // 3. Sewage
-    const sewageIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'sewage')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean) as string[];
-    });
-    const sewageProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'sewage')
-        .map((u) => u.provider)
-        .filter(Boolean) as string[];
-    });
-    if (sewageIds !== '—' || sewageProviders !== '—') {
-      const sewagePayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Sewage',
-        nameAr: 'الصرف الصحي',
-        identifier: sewageIds,
-        provider: sewageProviders !== '—' ? sewageProviders : 'Municipality',
-        mode: '',
-        payableBy: sewagePayable.en,
-        payableByAr: sewagePayable.ar,
-      });
-    }
-
-    // 4. Gas
-    const gasIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const conn = val.gas_connection_number;
-      const utilConn = (val.utility_details || [])
-        .filter((u) => u.type === 'gas')
-        .map((u) => u.connection_number || u.account_number)
-        .filter(Boolean);
-      return [conn, ...utilConn].filter(Boolean) as string[];
-    });
-    const gasProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = [val.gas_provider, val.gas_connection_type].filter(Boolean);
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'gas')
-        .map((u) => [u.provider, u.connection_type].filter(Boolean).join(' '))
-        .filter(Boolean);
-      return [...prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (gasIds !== '—' || gasProviders !== '—') {
-      const gasPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : this.isUtilityIncluded('gas')
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Gas',
-        nameAr: 'الغاز',
-        identifier: gasIds,
-        provider: gasProviders !== '—' ? gasProviders : 'Central / Cylinder',
-        mode: '',
-        payableBy: gasPayable.en,
-        payableByAr: gasPayable.ar,
-      });
-    }
-
-    // 5. Cooling / AC
-    const coolingIds = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const acc = val.cooling_account_number;
-      const utilAcc = (val.utility_details || [])
-        .filter((u) => u.type === 'cooling')
-        .map((u) => u.account_number || u.connection_number)
-        .filter(Boolean);
-      return [acc, ...utilAcc].filter(Boolean) as string[];
-    });
-    const coolingProviders = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      const prov = val.cooling_provider;
-      const utilProv = (val.utility_details || [])
-        .filter((u) => u.type === 'cooling')
-        .map((u) => u.provider)
-        .filter(Boolean);
-      return [prov, ...utilProv].filter(Boolean) as string[];
-    });
-    if (coolingIds !== '—' || coolingProviders !== '—') {
-      const coolingPayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : this.isUtilityIncluded('cooling')
-          ? { en: 'Leaser', ar: 'المؤجر' }
-          : { en: 'Tenant', ar: 'المستأجر' };
-
-      rows.push({
-        name: 'Cooling / AC',
-        nameAr: 'التبريد والتكييف',
-        identifier: coolingIds,
-        provider: coolingProviders !== '—' ? coolingProviders : 'Split / Central AC',
-        mode: '',
-        payableBy: coolingPayable.en,
-        payableByAr: coolingPayable.ar,
-      });
-    }
-
-    // 6. Furniture
-    const furnitureDetails = this.getCommaSeparatedValues((p) => {
-      const val = this.propertyValue(p);
-      return (val.utility_details || [])
-        .filter((u) => u.type === 'furniture')
-        .map((u) => u.details)
-        .filter(Boolean) as string[];
-    });
-    if (furnitureDetails !== '—') {
-      const furniturePayable = this.isOwnerAgreement
-        ? { en: 'Owner', ar: 'المالك' }
-        : { en: 'Leaser', ar: 'المؤجر' };
-
-      rows.push({
-        name: 'Furniture',
-        nameAr: 'الأثاث',
-        identifier: '—',
-        provider: furnitureDetails,
-        mode: '',
-        payableBy: furniturePayable.en,
-        payableByAr: furniturePayable.ar,
-      });
-    }
-
-    return rows;
-  }
-
-  isUtilityIncluded(type: 'electricity' | 'water' | 'gas' | 'cooling'): boolean {
-    const text = `${this.agreement?.notes || ''} ${this.agreement?.terms_text || ''}`.toLowerCase();
-    if (type === 'electricity' || type === 'water') {
-      return (
-        text.includes('electricity') || text.includes('water') || text.includes('all utilities')
-      );
-    }
-    if (type === 'cooling') {
-      return (
-        text.includes('cooling') || text.includes('chiller free') || text.includes('ac included')
-      );
-    }
-    if (type === 'gas') {
-      return text.includes('gas included') || text.includes('all utilities');
-    }
-    return false;
-  }
-
-  getCommaSeparatedValues(extractor: (p: PrintableProperty) => string[]): string {
-    const values: string[] = [];
-    for (const prop of this.properties) {
-      const items = extractor(prop)
-        .map((v) => String(v).trim())
-        .filter(Boolean);
-      for (const item of items) {
-        if (!values.includes(item)) {
-          values.push(item);
-        }
-      }
-    }
-    return values.length > 0 ? values.join(', ') : '—';
-  }
-
-  propertyUnitsInside(property: PrintableProperty): string {
-    const name = this.getPropertyField(property, 'name');
-    const building = this.getPropertyField(property, 'building_name');
-    const code = this.getPropertyField(property, 'property_code');
-    return building !== '—' ? building : name !== '—' ? name : code;
+  propertyUnitsCount(property: PrintableProperty): string {
+    const value = this.propertyValue(property);
+    return String(value.rooms_count ?? value.rooms?.length ?? '—');
   }
 
   propertyFileAndCode(property: PrintableProperty): string {
@@ -940,6 +679,51 @@ export class BmAgreementPrintSheetComponent {
 
   partyCustomer(party: PrintableParty | null): Customer | null {
     return party?.customer || null;
+  }
+
+  branchBusinessName(): string {
+    return this.branch?.legal_name?.trim() || this.business.name;
+  }
+
+  branchBusinessAddress(): string {
+    const address = [
+      this.branch?.address_line_1,
+      this.branch?.address_line_2,
+      this.branch?.city,
+      this.branch?.state_or_emirate,
+    ].filter(Boolean).join(', ');
+    return address || this.business.address;
+  }
+
+  branchBusinessLicense(): string {
+    return this.branch?.license_id?.trim() || this.business.licenseId;
+  }
+
+  branchBusinessContact(): string {
+    return this.branch?.phone?.trim() || this.business.contact;
+  }
+
+  ownerLeaserName(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representative = customer?.representative;
+    if (!representative?.name) return this.partyName(this.firstParty, this.firstPartyName);
+    return `${representative.name}${representative.relationship ? ` (${representative.relationship})` : ''}`;
+  }
+
+  ownerRepresentativeIdentity(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representativeIdentity = customer?.representative?.identity_no;
+    return representativeIdentity
+      ? `${representativeIdentity} (L)`
+      : `${this.display(customer?.identity_no)} (O)`;
+  }
+
+  ownerRepresentativePhone(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representativePhone = customer?.representative?.phone;
+    return representativePhone
+      ? `${representativePhone} (L)`
+      : `${this.display(customer?.phone)} (O)`;
   }
 
   partyIdentity(party: PrintableParty | null, useBusiness: boolean): string {

@@ -48,6 +48,12 @@ export interface ZaakiyNavigationAction {
   query?: Record<string, unknown>;
 }
 
+export interface ZaakiyWorkflow {
+  title: string;
+  mermaid: string;
+  alt_text: string;
+}
+
 export interface ZaakiyDisambiguationCandidate {
   type: string;
   id: number;
@@ -108,6 +114,7 @@ export interface ZaakiyPersistedMessage {
   id: number;
   role: ZaakiyRole;
   text: string;
+  voice_text?: string | null;
   blocks: ZaakiyStructuredBlock[];
   actions: ZaakiyNavigationAction[];
   feedback?: ZaakiyFeedback | null;
@@ -132,6 +139,7 @@ export interface ZaakiyStructuredBlock {
     | 'sections'
     | 'warnings'
     | 'suggestions'
+    | 'workflow'
     | 'disambiguation'
     | 'action_proposal';
   metrics?: ZaakiyMetricCard[];
@@ -143,6 +151,7 @@ export interface ZaakiyStructuredBlock {
   sections?: Array<Record<string, unknown>>;
   warnings?: Array<Record<string, unknown>>;
   suggestions?: string[];
+  workflow?: ZaakiyWorkflow;
   query?: string;
   candidates?: ZaakiyDisambiguationCandidate[];
   proposal?: ZaakiyActionProposal;
@@ -151,8 +160,9 @@ export interface ZaakiyStructuredBlock {
 export type ZaakiyStructuredEventType = ZaakiyStructuredBlock['type'];
 
 export interface ZaakiyStreamEvent {
-  type: 'token' | 'done' | 'navigation' | 'status' | 'error' | ZaakiyStructuredEventType;
+  type: 'token' | 'done' | 'navigation' | 'status' | 'error' | 'voice_text' | ZaakiyStructuredEventType;
   text?: string;
+  voiceText?: string;
   label?: string;
   url?: string;
   query?: Record<string, unknown>;
@@ -173,6 +183,7 @@ const STRUCTURED_EVENT_TYPES: ZaakiyStructuredEventType[] = [
   'sections',
   'warnings',
   'suggestions',
+  'workflow',
   'disambiguation',
   'action_proposal',
 ];
@@ -205,6 +216,9 @@ export function normalizeZaakiyEvent(
       if (typeof payload['message_id'] === 'number') {
         event.messageId = payload['message_id'];
       }
+      if (typeof payload['voice_text'] === 'string' && payload['voice_text'].length <= 500) {
+        event.voiceText = payload['voice_text'];
+      }
     }
     if (payload['query'] && typeof payload['query'] === 'object') {
       event.query = payload['query'] as Record<string, unknown>;
@@ -213,6 +227,11 @@ export function normalizeZaakiyEvent(
       event.items = payload['items'] as ZaakiyNavigationAction[];
     }
     return event;
+  }
+  if (type === 'voice_text') {
+    return typeof payload['text'] === 'string' && payload['text'].length <= 500
+      ? { type: 'voice_text', voiceText: payload['text'] }
+      : null;
   }
   if (!type || !STRUCTURED_EVENT_TYPES.includes(type as ZaakiyStructuredEventType)) {
     return null;
@@ -231,6 +250,24 @@ export function normalizeZaakiyEvent(
         type: 'action_proposal',
         ...(proposal ? { proposal } : {}),
       },
+    };
+  }
+
+  if (type === 'workflow') {
+    const workflow = payload['workflow'];
+    if (!workflow || typeof workflow !== 'object') return null;
+    const values = workflow as Record<string, unknown>;
+    if (
+      typeof values['title'] !== 'string' ||
+      typeof values['mermaid'] !== 'string' ||
+      values['mermaid'].length > 6000 ||
+      typeof values['alt_text'] !== 'string'
+    ) {
+      return null;
+    }
+    return {
+      type: 'workflow',
+      block: { type: 'workflow', workflow: workflow as ZaakiyWorkflow },
     };
   }
 
@@ -290,6 +327,7 @@ export class ZaakiyApiService {
     history: ZaakiyHistoryItem[],
     conversationContext: ZaakiyConversationContext | null = null,
     threadId: string | null = null,
+    responseLanguage?: 'en-IN' | 'ml-IN' | 'ar-XA',
   ): Observable<ZaakiyStreamEvent> {
     return new Observable((subscriber) => {
       const controller = new AbortController();
@@ -301,6 +339,7 @@ export class ZaakiyApiService {
         body: JSON.stringify({
           message,
           ...(threadId ? { thread_id: threadId } : {}),
+          ...(responseLanguage ? { response_language: responseLanguage } : {}),
           history: history.slice(-20),
           ...(conversationContext ? { conversation_context: conversationContext } : {}),
         }),
@@ -346,6 +385,35 @@ export class ZaakiyApiService {
     });
   }
 
+  async createLiveVoiceToken(): Promise<string> {
+    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/live-token'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: this.buildHeaders(),
+      body: JSON.stringify({}),
+    });
+    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Gemini Live voice is unavailable.'));
+    const json = (await response.json()) as { token?: string };
+    if (!json.token) throw new Error('Gemini Live returned an invalid session token.');
+    return json.token;
+  }
+
+  async transcribeSpeech(audio: Blob): Promise<{ text: string; language: 'en-IN' | 'ml-IN' | 'ar-XA' }> {
+    const form = new FormData();
+    const extension = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'mp4' : 'webm';
+    form.append('audio', audio, `voice-input.${extension}`);
+    const headers = this.buildHeaders();
+    delete headers['Content-Type'];
+    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/transcribe'), {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: form,
+    });
+    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Unable to transcribe voice input.'));
+    return (await response.json()) as { text: string; language: 'en-IN' | 'ml-IN' | 'ar-XA' };
+  }
+
   async listThreads(): Promise<ZaakiyThreadSummary[]> {
     const response = await fetch(apiUrl('/api/v1/ai/zaakiy/threads'), {
       method: 'GET',
@@ -377,6 +445,7 @@ export class ZaakiyApiService {
           id: number;
           role: ZaakiyRole;
           text: string;
+          voice_text?: string | null;
           blocks?: unknown[];
           actions?: ZaakiyNavigationAction[];
           feedback?: ZaakiyFeedback | null;
@@ -393,6 +462,7 @@ export class ZaakiyApiService {
         id: msg.id,
         role: msg.role,
         text: msg.text,
+        voice_text: msg.voice_text ?? null,
         blocks: (msg.blocks || [])
           .map((item) => normalizePersistedBlock(item))
           .filter((item): item is ZaakiyStructuredBlock => item !== null),

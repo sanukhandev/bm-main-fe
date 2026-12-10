@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PaginationMeta } from '../../../core/api/api.models';
 
@@ -6,18 +6,19 @@ import { PaginationMeta } from '../../../core/api/api.models';
   selector: 'bm-pagination',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (meta && meta.total > 0) {
       <div
-        class="flex flex-col sm:flex-row items-center justify-between gap-4 py-3.5 px-6 bg-[#FBFAF7] border-t border-[#E5E0D8] text-xs text-[#1B1E1C]/60 font-medium"
+        class="flex flex-col sm:flex-row items-center justify-between gap-4 py-3.5 px-6 bg-slate-50/80 border-t border-slate-200 text-xs text-slate-600 font-medium"
       >
         <div>
           Showing
-          <span class="font-semibold text-[#1B1E1C] tabular-nums">{{ meta.from || 1 }}</span>
+          <span class="font-semibold text-slate-900 tabular-nums">{{ meta.from || 1 }}</span>
           to
-          <span class="font-semibold text-[#1B1E1C] tabular-nums">{{ meta.to || meta.total }}</span>
+          <span class="font-semibold text-slate-900 tabular-nums">{{ meta.to || meta.total }}</span>
           of
-          <span class="font-semibold text-[#1B1E1C] tabular-nums">{{ meta.total }}</span>
+          <span class="font-semibold text-slate-900 tabular-nums">{{ meta.total }}</span>
           results
         </div>
 
@@ -29,7 +30,7 @@ import { PaginationMeta } from '../../../core/api/api.models';
             [disabled]="meta.current_page <= 1"
             title="Previous Page"
             aria-label="Previous Page"
-            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5E0D8] bg-[#FBFAF7] hover:bg-[#F2EFE9] text-[#1B1E1C] text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
+            class="inline-flex items-center justify-center gap-1.5 min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -37,6 +38,7 @@ import { PaginationMeta } from '../../../core/api/api.models';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -53,22 +55,21 @@ import { PaginationMeta } from '../../../core/api/api.models';
             @for (p of pageNumbers; track $index) {
               @if (p === '...') {
                 <span
-                  class="w-8 h-8 flex items-center justify-center text-[#1B1E1C]/40 font-medium select-none"
+                  class="min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 flex items-center justify-center text-slate-500 font-medium select-none"
+                  aria-hidden="true"
                   >...</span
                 >
               } @else {
                 <button
                   type="button"
                   (click)="onPageChange(+p)"
-                  [class.bg-[#193D32]]="meta.current_page === p"
-                  [class.text-white]="meta.current_page === p"
-                  [class.font-semibold]="meta.current_page === p"
-                  [class.bg-[#FBFAF7]]="meta.current_page !== p"
-                  [class.text-[#1B1E1C]]="meta.current_page !== p"
-                  [class.hover:bg-[#F2EFE9]]="meta.current_page !== p"
-                  [class.border]="meta.current_page !== p"
-                  [class.border-[#E5E0D8]]="meta.current_page !== p"
-                  class="w-8 h-8 rounded-lg text-xs transition flex items-center justify-center tabular-nums"
+                  [attr.aria-current]="meta.current_page === p ? 'page' : null"
+                  [ngClass]="
+                    meta.current_page === p
+                      ? 'bg-[#0F172A] text-white font-semibold border border-[#0F172A]'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  "
+                  class="min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 rounded-lg text-xs transition flex items-center justify-center tabular-nums"
                 >
                   {{ p }}
                 </button>
@@ -83,7 +84,7 @@ import { PaginationMeta } from '../../../core/api/api.models';
             [disabled]="meta.current_page >= meta.last_page"
             title="Next Page"
             aria-label="Next Page"
-            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5E0D8] bg-[#FBFAF7] hover:bg-[#F2EFE9] text-[#1B1E1C] text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
+            class="inline-flex items-center justify-center gap-1.5 min-h-10 min-w-10 sm:min-h-8 sm:min-w-8 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span class="hidden md:inline">Next</span>
             <svg
@@ -92,6 +93,7 @@ import { PaginationMeta } from '../../../core/api/api.models';
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"

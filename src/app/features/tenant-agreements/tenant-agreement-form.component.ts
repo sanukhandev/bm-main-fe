@@ -1,30 +1,70 @@
-import { Component, OnInit, inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, of, switchMap } from 'rxjs';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
+import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
 import { TenantAgreementsApiService } from '../../core/api/tenant-agreements-api.service';
 import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
-import { AuthService } from '../../core/auth/auth.service';
 import { Customer } from '../../shared/models/customer.models';
 import { Property } from '../../shared/models/property.models';
 import { InstallmentItem, OwnerAgreement, PaymentMode } from '../../shared/models/agreement.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 import { generateInstallmentSchedule } from '../../shared/utils/installment-generator';
-
 import {
   BmComboboxComponent,
   ComboboxOption,
 } from '../../shared/components/bm-combobox/bm-combobox.component';
 
+interface ManualTenantAgreementPaymentLine {
+  id: number;
+  category: InstallmentItem['category'];
+  particulars: string;
+  due_date: string;
+  amount: number;
+}
+
+type TenantAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
+
+const ELIGIBLE_SOURCE_OA_STATUSES = new Set(['active', 'approved', 'commenced']);
+
+const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const start = control.get('start_date')?.value;
+  const end = control.get('end_date')?.value;
+  if (start && end && end < start) {
+    return { dateRangeInvalid: true };
+  }
+  return null;
+};
+
 @Component({
   selector: 'bm-tenant-agreement-form',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -32,6 +72,8 @@ import {
     BmPageHeaderComponent,
     BmLoadingStateComponent,
     BmErrorStateComponent,
+    BmMoneyComponent,
+    BmStatusBadgeComponent,
     BmComboboxComponent,
   ],
   template: `
@@ -46,10 +88,7 @@ import {
             : 'Draft a new tenant lease contract for a property asset'
         "
       >
-        <a
-          routerLink="/app/tenant-agreements"
-          class="bm-btn bm-btn-secondary text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs"
-        >
+        <a routerLink="/app/tenant-agreements" class="bm-btn bm-btn-secondary text-xs">
           Cancel
         </a>
       </bm-page-header>
@@ -63,14 +102,16 @@ import {
           <!-- Top Server Error Alert -->
           @if (serverError()) {
             <div
-              class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs"
+              role="alert"
+              class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-2.5 shadow-2xs"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 text-rose-600 shrink-0 mt-0.5"
+                class="h-4 w-4 text-rose-600 shrink-0 mt-0.5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -80,171 +121,201 @@ import {
                 />
               </svg>
               <div>
-                <div class="font-semibold text-rose-900 mb-0.5">Submission Error</div>
+                <div class="font-bold text-rose-900">Submission Error</div>
                 <div>{{ serverError() }}</div>
               </div>
             </div>
           }
 
-          <!-- SECTION 1: Agreement Identity & Tenant Selection -->
-          <div
-            class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
-          >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-              >
-                01
-              </div>
-              <div>
-                <h3 class="text-lg font-extrabold text-slate-900 tracking-tight">
-                  Agreement Identity & Tenant
-                </h3>
-                <p class="text-xs text-slate-500 font-normal">
-                  Contract reference code and leasing tenant customer assignment
-                </p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-              <div>
-                <label
-                  class="block text-[13px] font-semibold text-[#26312C] mb-2 flex items-center justify-between"
+          <!-- GRID ROW 1: IDENTITY & LEASE PERIOD -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+            <!-- SECTION 1: Agreement Identity & Tenant Selection -->
+            <div class="lg:col-span-6 bm-card p-5 space-y-3">
+              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 >
-                  <span>Agreement Number</span>
-                  <span class="text-[11px] text-slate-400 font-normal">System generated</span>
-                </label>
-                <input
-                  type="text"
-                  formControlName="agreement_no"
-                  placeholder="Assigned automatically on save"
-                  readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-400 placeholder:font-normal"
-                />
+                  01
+                </div>
+                <h2 class="text-sm font-extrabold text-slate-900">Agreement Identity & Tenant</h2>
               </div>
 
-              <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Tenant Customer <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <bm-combobox
-                  formControlName="tenant_customer_id"
-                  [options]="tenantOptions()"
-                  [locked]="tenantPrefilled()"
-                  placeholder="Search or select tenant..."
-                  searchPlaceholder="Search tenant by name, customer code, phone..."
-                  [invalid]="isFieldInvalid('tenant_customer_id')"
-                ></bm-combobox>
-                @if (isFieldInvalid('tenant_customer_id')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
-                    Tenant customer selection is required.
-                  </span>
-                }
-              </div>
-              <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">File No.</label>
-                <input
-                  type="text"
-                  formControlName="file_no"
-                  maxlength="100"
-                  placeholder="Manual file number (optional)"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10"
-                />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label
+                    for="tenantAgreementNo"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1 flex items-center justify-between"
+                  >
+                    <span>Agreement #</span>
+                    <span class="text-[10px] text-slate-600 font-normal">Auto</span>
+                  </label>
+                  <input
+                    id="tenantAgreementNo"
+                    type="text"
+                    formControlName="agreement_no"
+                    placeholder="Auto-generated on save"
+                    readonly
+                    class="bm-input bg-slate-50 text-slate-600 font-semibold tabular-nums cursor-not-allowed select-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    for="tenantFileNo"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    File No.
+                  </label>
+                  <input
+                    id="tenantFileNo"
+                    type="text"
+                    formControlName="file_no"
+                    maxlength="100"
+                    placeholder="Optional manual file #"
+                    class="bm-input"
+                  />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label
+                    for="tenantCustomerId"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Tenant Customer <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <bm-combobox
+                    inputId="tenantCustomerId"
+                    ariaLabel="Tenant Customer"
+                    formControlName="tenant_customer_id"
+                    [options]="tenantOptions()"
+                    [locked]="tenantPrefilled()"
+                    placeholder="Search or select tenant..."
+                    searchPlaceholder="Search tenant by name, customer code, phone..."
+                    (searchChange)="onTenantSearch($event)"
+                    [invalid]="isFieldInvalid('tenant_customer_id')"
+                  ></bm-combobox>
+                  @if (isFieldInvalid('tenant_customer_id')) {
+                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                      Tenant customer selection is required.
+                    </span>
+                  }
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- SECTION 2: Lease Period -->
-          <div
-            class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
-          >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-              >
-                02
-              </div>
-              <div>
-                <h3 class="text-lg font-extrabold text-slate-900 tracking-tight">
-                  Lease Term & Period
-                </h3>
-                <p class="text-xs text-slate-500 font-normal">
-                  Tenant tenancy commencement and expiration dates
-                </p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-              <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Lease Start Date <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <input
-                  type="date"
-                  formControlName="start_date"
-                  (change)="onDateChange()"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                />
-                @if (isFieldInvalid('start_date')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
-                    Lease start date is required.
-                  </span>
-                }
+            <!-- SECTION 2: Lease Period -->
+            <div class="lg:col-span-6 bm-card p-5 space-y-3">
+              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                >
+                  02
+                </div>
+                <h2 class="text-sm font-extrabold text-slate-900">Lease Term & Period</h2>
               </div>
 
-              <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Lease End Date <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <input
-                  type="date"
-                  formControlName="end_date"
-                  (change)="onDateChange()"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                />
-                @if (isFieldInvalid('end_date')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
-                    Lease end date is required.
-                  </span>
-                }
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label
+                    for="tenantStartDate"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Lease Start Date <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <input
+                    id="tenantStartDate"
+                    type="date"
+                    formControlName="start_date"
+                    (change)="onDateChange()"
+                    class="bm-input"
+                  />
+                  @if (isFieldInvalid('start_date')) {
+                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                      Lease start date is required.
+                    </span>
+                  }
+                </div>
+
+                <div>
+                  <label
+                    for="tenantEndDate"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Lease End Date <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <input
+                    id="tenantEndDate"
+                    type="date"
+                    formControlName="end_date"
+                    (change)="onDateChange()"
+                    class="bm-input"
+                  />
+                  @if (isFieldInvalid('end_date')) {
+                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                      Lease end date is required.
+                    </span>
+                  } @else if (hasDateRangeError()) {
+                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                      Lease end date must be on or after the start date.
+                    </span>
+                  }
+                </div>
+
+                <div class="sm:col-span-2 pt-1">
+                  <div
+                    class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs"
+                  >
+                    <span class="text-slate-600 font-medium">Contract Scope Status:</span>
+                    <span
+                      class="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]"
+                    >
+                      {{
+                        isEditMode()
+                          ? 'Editing Existing Tenant Lease'
+                          : 'New Tenant Lease Draft'
+                      }}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- SECTION 3: Source Owner Agreement & Leased Assets -->
-          <div
-            class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
-          >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
                 03
               </div>
               <div>
-                <h3 class="text-lg font-extrabold text-slate-900 tracking-tight">
+                <h2 class="text-sm font-extrabold text-slate-900">
                   Source Owner Agreement & Leased Assets
-                </h3>
-                <p class="text-xs text-slate-500 font-normal">
-                  Select source owner contract and property assets for this tenant lease
-                </p>
+                </h2>
               </div>
             </div>
 
             <div>
-              <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                Source Owner Agreement <span class="text-rose-600 font-bold ml-0.5">*</span>
+              <label
+                for="sourceOwnerAgreementId"
+                class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+              >
+                Source Owner Agreement <span class="text-rose-600 ml-0.5">*</span>
               </label>
               <bm-combobox
+                inputId="sourceOwnerAgreementId"
+                ariaLabel="Source Owner Agreement"
                 formControlName="source_owner_agreement_id"
                 [options]="sourceOwnerAgreementOptions()"
                 placeholder="Search or select source owner agreement..."
                 searchPlaceholder="Search agreement by reference number, owner name or dates..."
-                (change)="onAvailabilityInputsChange()"
+                (searchChange)="onOwnerAgreementSearch($event)"
+                (change)="onSourceOwnerAgreementChange()"
                 [invalid]="isFieldInvalid('source_owner_agreement_id')"
               ></bm-combobox>
               @if (isFieldInvalid('source_owner_agreement_id')) {
-                <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
+                <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
                   Source owner agreement is required.
                 </span>
               }
@@ -253,53 +324,67 @@ import {
             <!-- Selected Source Owner Agreement Summary Banner -->
             @if (selectedOwnerAgreement()) {
               <div
-                class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-4"
+                class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-4"
               >
                 <div class="space-y-0.5">
-                  <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                     Source Owner Contract
                   </div>
                   <div class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                     <span>{{ selectedOwnerAgreement()?.agreement_no }}</span>
-                    <span
-                      class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 capitalize"
-                    >
-                      {{ selectedOwnerAgreement()?.status }}
-                    </span>
+                    <bm-status-badge
+                      [status]="selectedOwnerAgreement()?.status || 'active'"
+                    ></bm-status-badge>
                   </div>
                   <div class="text-xs text-slate-600">
                     Owner:
                     <strong class="text-slate-900">{{
                       ownerName(selectedOwnerAgreement())
                     }}</strong>
-                    · Valid: {{ formatDate(selectedOwnerAgreement()?.start_date) }} to
+                    · Contract period: {{ formatDate(selectedOwnerAgreement()?.start_date) }} to
                     {{ formatDate(selectedOwnerAgreement()?.end_date) }}
                   </div>
                 </div>
               </div>
             }
 
-            @if (isCoverageOutsideOwnerAgreement()) {
-              <div
-                class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900"
-              >
-                The selected tenant dates extend beyond the source owner agreement. The property
-                remains selectable, but an authorized coverage override and reason are required when
-                creating this tenant agreement.
-              </div>
-            }
-
             <!-- Property Asset Selection Cards Grid -->
-            @if (!agreementForm.value.source_owner_agreement_id) {
+            @if (!selectedSourceOwnerAgreementId()) {
               <div
-                class="py-8 text-center text-xs text-slate-500 italic bg-slate-50/60 rounded-xl border border-slate-100"
+                class="py-6 text-center text-xs text-slate-600 italic bg-slate-50/60 rounded-xl border border-slate-100"
               >
                 Please select a source owner agreement above to view and select available
                 properties.
               </div>
+            } @else if (loadingProperties()) {
+              <div
+                class="py-6 text-center text-xs text-slate-600 bg-slate-50/60 rounded-xl border border-slate-100 flex items-center justify-center gap-2"
+              >
+                <svg
+                  class="animate-spin h-4 w-4 text-emerald-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  ></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                <span>Checking available properties for selected dates…</span>
+              </div>
             } @else if (availableProperties().length === 0) {
               <div
-                class="py-8 text-center text-xs text-amber-800 font-medium bg-amber-50/60 rounded-xl border border-amber-200/60"
+                class="py-6 text-center text-xs text-amber-800 font-medium bg-amber-50/60 rounded-xl border border-amber-200/60"
               >
                 No available property assets found for the selected source owner agreement and lease
                 dates.
@@ -307,11 +392,11 @@ import {
             } @else {
               <div class="space-y-3">
                 <div class="flex items-center justify-between gap-3">
-                  <label class="block text-[13px] font-semibold text-[#26312C]">
+                  <span class="block text-xs font-bold text-slate-800">
                     Select Covered Property Asset(s)
-                    <span class="text-rose-600 font-bold ml-0.5">*</span>
-                  </label>
-                  <span class="text-xs font-semibold text-slate-500">
+                    <span class="text-rose-600 ml-0.5">*</span>
+                  </span>
+                  <span class="text-xs font-semibold text-slate-600">
                     Selected:
                     <strong class="text-emerald-700 font-bold">{{
                       selectedPropertyIds().length
@@ -324,17 +409,19 @@ import {
                 <div class="relative">
                   <input
                     type="search"
+                    aria-label="Filter available properties"
                     [value]="propertySearch()"
                     (input)="onPropertySearch($event)"
                     placeholder="Filter properties by code, unit number or building..."
-                    class="w-full h-10 px-3.5 pl-9 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                    class="bm-input pl-9 text-xs"
                   />
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4 text-slate-400 absolute left-3 top-3 pointer-events-none"
+                    class="h-4 w-4 text-slate-500 absolute left-3 top-3 pointer-events-none"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       stroke-linecap="round"
@@ -345,47 +432,75 @@ import {
                   </svg>
                 </div>
 
-                <!-- Tactile Bento Property Cards Grid -->
+                <!-- Property Cards Grid -->
                 <div
                   class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-72 overflow-y-auto p-1"
                 >
                   @for (prop of filteredAvailableProperties(); track prop.id) {
-                    <label
-                      class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-600 hover:shadow-2xs cursor-pointer transition-all duration-150 relative"
+                    <div
+                      class="rounded-xl border border-slate-200 bg-white p-3.5 hover:border-emerald-600 transition-all"
                       [class.border-emerald-600]="isPropertySelected(prop.id)"
-                      [class.bg-emerald-50/20]="isPropertySelected(prop.id)"
-                      [class.ring-2]="isPropertySelected(prop.id)"
-                      [class.ring-emerald-500/10]="isPropertySelected(prop.id)"
+                      [class.bg-emerald-50/30]="isPropertySelected(prop.id)"
                     >
-                      <input
-                        type="checkbox"
-                        [checked]="isPropertySelected(prop.id)"
-                        (change)="toggleProperty(prop.id, $event)"
-                        class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300 mt-0.5 shrink-0 cursor-pointer"
-                      />
-                      <div class="text-xs overflow-hidden flex-1">
-                        <div class="flex items-center justify-between gap-1 mb-0.5">
-                          <span class="font-extrabold text-slate-900 truncate"
-                            >Unit {{ prop.unit_number }}</span
-                          >
-                          <span
-                            class="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0"
-                          >
-                            {{ prop.property_code }}
-                          </span>
+                      <label class="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          [checked]="isPropertySelected(prop.id)"
+                          (change)="toggleProperty(prop.id, $event)"
+                          class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4 w-4 border-slate-300 mt-0.5 shrink-0 cursor-pointer"
+                        />
+                        <div class="text-xs overflow-hidden flex-1">
+                          <div class="flex items-center justify-between gap-1 mb-0.5">
+                            <span class="font-extrabold text-slate-900 truncate"
+                              >Unit {{ prop.unit_number }}</span
+                            >
+                            <span
+                              class="font-mono text-[11px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0"
+                              >{{ prop.property_code }}</span
+                            >
+                          </div>
+                          <div class="text-slate-700 font-semibold truncate">{{ prop.name }}</div>
+                          <div class="text-slate-600 text-[11px] truncate mt-0.5">
+                            {{ prop.building_name || 'Building Asset' }} ·
+                            <span class="capitalize">{{ prop.property_type }}</span>
+                          </div>
                         </div>
-                        <div class="text-slate-700 font-semibold truncate">{{ prop.name }}</div>
-                        <div class="text-slate-500 text-[11px] truncate mt-0.5">
-                          {{ prop.building_name || 'Building Asset' }} ·
-                          <span class="capitalize">{{ prop.property_type }}</span>
+                      </label>
+                      @if (isPropertySelected(prop.id) && prop.rooms?.length) {
+                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                          <div class="text-[11px] font-semibold text-slate-600">
+                            Available rooms · select one or more
+                          </div>
+                          <div class="flex flex-wrap gap-2">
+                            @for (room of prop.rooms; track room.id) {
+                              @if (isRoomAvailable(prop, room.id!)) {
+                                <label
+                                  class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-1 text-[11px] text-slate-700 cursor-pointer"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    [checked]="isRoomSelected(prop.id, room.id!)"
+                                    (change)="toggleRoom(prop.id, room.id!, $event)"
+                                    class="rounded text-emerald-700 focus:ring-emerald-600 h-3.5 w-3.5 border-slate-300"
+                                  />
+                                  Room {{ room.room_number }}
+                                </label>
+                              }
+                            }
+                          </div>
+                          @if (isPropertySelected(prop.id) && !selectedRoomIds()[prop.id]?.length) {
+                            <div class="text-[11px] text-rose-600">
+                              Select at least one available room.
+                            </div>
+                          }
                         </div>
-                      </div>
-                    </label>
+                      }
+                    </div>
                   }
                 </div>
 
                 @if (isFieldInvalid('selected_property_ids')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
+                  <span class="text-xs font-medium text-rose-600 mt-1.5 block">
                     Please select at least one property asset for this tenancy contract.
                   </span>
                 }
@@ -394,71 +509,72 @@ import {
           </div>
 
           <!-- SECTION 4: Commercial Terms -->
-          <div
-            class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
-          >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
                 04
               </div>
-              <div>
-                <h3 class="text-lg font-extrabold text-slate-900 tracking-tight">
-                  Commercial & Rent Terms
-                </h3>
-                <p class="text-xs text-slate-500 font-normal">
-                  Total contract rent, number of payments, and payment mode
-                </p>
-              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Commercial & Rent Terms</h2>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Total Rent Amount (AED) <span class="text-rose-600 font-bold ml-0.5">*</span>
+                <label
+                  for="tenantTotalAmount"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Total Rent Amount <span class="text-rose-600 ml-0.5">*</span>
                 </label>
-                <div class="relative">
-                  <input
-                    type="number"
-                    step="0.01"
-                    formControlName="total_amount"
-                    placeholder="0.00"
-                    class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-semibold tabular-nums shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
-                  />
-                </div>
+                <input
+                  id="tenantTotalAmount"
+                  type="number"
+                  step="0.01"
+                  formControlName="total_amount"
+                  placeholder="0.00"
+                  class="bm-input font-bold tabular-nums"
+                />
                 @if (isFieldInvalid('total_amount')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
+                  <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
                     Valid rent amount is required.
                   </span>
                 }
               </div>
 
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Number of Payments <span class="text-rose-600 font-bold ml-0.5">*</span>
+                <label
+                  for="tenantPaymentCount"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Number of Payments <span class="text-rose-600 ml-0.5">*</span>
                 </label>
                 <input
+                  id="tenantPaymentCount"
                   type="number"
                   min="1"
                   max="36"
                   formControlName="payment_count"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium tabular-nums shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input tabular-nums"
                 />
                 @if (isFieldInvalid('payment_count')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
-                    Number of payments is required.
+                  <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                    Number of payments is required (1–36).
                   </span>
                 }
               </div>
 
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="tenantPaymentFrequency"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
                   Payment Frequency
                 </label>
                 <select
+                  id="tenantPaymentFrequency"
                   formControlName="payment_frequency"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="quarterly">Quarterly</option>
@@ -468,13 +584,13 @@ import {
               </div>
 
               <div>
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
-                  Payment Mode <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <select
-                  formControlName="payment_mode"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                <label
+                  for="tenantPaymentMode"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
+                  Payment Mode <span class="text-rose-600 ml-0.5">*</span>
+                </label>
+                <select id="tenantPaymentMode" formControlName="payment_mode" class="bm-input">
                   <option value="cash">Cash</option>
                   <option value="cheque">Cheque</option>
                   <option value="bank_transfer">Bank Transfer</option>
@@ -482,130 +598,273 @@ import {
               </div>
 
               <div class="md:col-span-2">
-                <label class="block text-[13px] font-semibold text-[#26312C] mb-2">
+                <label
+                  for="tenantNotes"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
                   Notes & Special Conditions
                 </label>
                 <input
+                  id="tenantNotes"
                   type="text"
                   formControlName="notes"
                   placeholder="Additional lease clauses or special conditions..."
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-sm font-medium shadow-2xs placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all duration-150"
+                  class="bm-input"
                 />
               </div>
             </div>
           </div>
 
           <!-- SECTION 5: Rent Schedule Preview -->
-          <div
-            class="bg-white rounded-[20px] p-6 lg:p-7 border border-slate-200/90 shadow-2xs space-y-5"
-          >
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-              >
-                05
-              </div>
-              <div>
-                <h3 class="text-lg font-extrabold text-slate-900 tracking-tight">
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                >
+                  05
+                </div>
+                <h2 class="text-sm font-extrabold text-slate-900">
                   Rent Installment Schedule Preview
-                </h3>
-                <p class="text-xs text-slate-500 font-normal">
-                  Informative schedule breakdown generated based on commercial terms
-                </p>
+                </h2>
               </div>
+
+              @if (installmentPreview().length > 0) {
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  <div class="text-xs flex items-center gap-2">
+                    <span class="text-slate-600">Rent Total:</span>
+                    <span
+                      class="font-extrabold tabular-nums px-2.5 py-0.5 rounded text-[11px] border inline-flex items-center gap-1"
+                      [class.bg-emerald-50]="scheduleMatchesTotal()"
+                      [class.text-emerald-800]="scheduleMatchesTotal()"
+                      [class.border-emerald-200]="scheduleMatchesTotal()"
+                      [class.bg-rose-50]="!scheduleMatchesTotal()"
+                      [class.text-rose-800]="!scheduleMatchesTotal()"
+                      [class.border-rose-200]="!scheduleMatchesTotal()"
+                    >
+                      <bm-money [amount]="scheduleTotal()"></bm-money>
+                      <span>/</span>
+                      <bm-money [amount]="agreementForm.value.total_amount || 0"></bm-money>
+                    </span>
+                  </div>
+                  @if (!scheduleMatchesTotal()) {
+                    <button
+                      type="button"
+                      (click)="distributeRemainder()"
+                      class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 text-[11px] font-semibold transition"
+                    >
+                      Distribute Remainder
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="addPaymentLine()"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 text-[11px] font-semibold transition"
+                  >
+                    + Add payment line
+                  </button>
+                </div>
+              }
             </div>
 
-            @if (installmentPreview().length > 0) {
-              <div class="border border-slate-200/80 rounded-xl overflow-hidden shadow-2xs">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]"
-                    >
-                      <th class="py-3 px-4">Payment No</th>
-                      <th class="py-3 px-4">Due Date</th>
-                      <th class="py-3 px-4">
-                        Reference / Particulars <span class="text-rose-600">*</span>
-                      </th>
-                      <th class="py-3 px-4 text-right">Rent Installment Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 font-medium">
-                    @for (item of installmentPreview(); track item.installment_number) {
-                      <tr class="hover:bg-slate-50/50 transition-colors">
-                        <td class="py-3 px-4 font-bold text-slate-800">
-                          Payment {{ item.installment_number }}
-                        </td>
-                        <td class="py-3 px-4">
-                          <input
-                            [value]="item.due_date"
-                            (input)="updateScheduleDate(item.installment_number, $event)"
-                            type="date"
-                            [min]="agreementForm.value.start_date || null"
-                            [max]="agreementForm.value.end_date || null"
-                            class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs tabular-nums"
-                            required
-                          />
-                        </td>
-                        <td class="py-3 px-4 min-w-[360px]">
-                          <div class="text-[10px] text-slate-400 font-mono truncate mb-1">
-                            {{ scheduleReference(item) }}
-                          </div>
-                          <div class="flex gap-2">
-                            <select
-                              [value]="item.category"
-                              (change)="updateScheduleCategory(item.installment_number, $event)"
-                              class="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                            >
-                              <option value="rent">Rent</option>
-                              <option value="security">Security</option>
-                              <option value="commission">Commission</option>
-                            </select>
-                            <input
-                              [value]="item.particulars"
-                              (input)="updateScheduleParticulars(item.installment_number, $event)"
-                              placeholder="Enter particulars"
-                              required
-                              class="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs"
-                            />
-                          </div>
-                        </td>
-                        <td class="py-3 px-4 text-right font-extrabold text-slate-900 tabular-nums">
-                          <div class="flex items-center justify-end gap-1">
-                            <dirham-symbol
-                              size="0.85em"
-                              weight="bold"
-                              class="mr-1 text-slate-400 select-none"
-                            ></dirham-symbol>
-                            <input
-                              [value]="item.amount"
-                              (input)="updateScheduleAmount(item.installment_number, $event)"
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              class="h-9 w-28 rounded-lg border border-slate-200 bg-white px-2 text-right text-xs tabular-nums"
-                              required
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              <div class="mt-3 flex items-center justify-end gap-2 text-xs">
-                <span class="text-slate-500">Schedule total:</span>
-                <span
-                  class="font-bold tabular-nums"
-                  [class.text-rose-700]="!scheduleMatchesTotal()"
-                  [class.text-emerald-700]="scheduleMatchesTotal()"
-                >
-                  AED {{ scheduleTotal() | number: '1.2-2' }} /
-                  {{ agreementForm.value.total_amount || 0 | number: '1.2-2' }}
+            @if (scheduleCustomizedNotice()) {
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-xs text-amber-900"
+              >
+                <span>
+                  Schedule dates/amounts customized — click Recalculate to reset to contract defaults.
                 </span>
+                <button
+                  type="button"
+                  (click)="recalculateSchedule()"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100 transition text-[11px]"
+                >
+                  Recalculate
+                </button>
+              </div>
+            }
+
+            @if (installmentPreview().length > 0) {
+              <div class="space-y-3">
+                @for (item of installmentPreview(); track item.installment_number) {
+                  <div
+                    class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 sm:p-4 hover:border-emerald-300/70 transition space-y-3"
+                  >
+                    <div
+                      class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70"
+                    >
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold tabular-nums shrink-0"
+                        >
+                          #{{ $index + 1 }}
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 shrink-0">
+                          Inst. {{ item.installment_number }}
+                        </span>
+                        <span class="text-[11px] text-slate-600 font-mono truncate">
+                          {{ scheduleReference(item) }}
+                        </span>
+                      </div>
+
+                      @if (item.manualLineId) {
+                        <button
+                          type="button"
+                          (click)="removeManualPaymentLine(item.manualLineId)"
+                          [attr.aria-label]="'Remove payment line ' + ($index + 1)"
+                          title="Remove payment line"
+                          class="inline-flex min-h-9 px-2.5 items-center gap-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 text-xs font-semibold transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 7h12m-10 0V5h8v2m-7 0 1 13h4l1-13M10 11v5m4-5v5"
+                            />
+                          </svg>
+                          <span>Remove</span>
+                        </button>
+                      }
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label
+                          [for]="'ta-inst-date-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Due Date
+                        </label>
+                        <input
+                          [id]="'ta-inst-date-' + item.installment_number"
+                          [value]="item.due_date"
+                          [attr.aria-label]="'Due date for installment ' + item.installment_number"
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  due_date: $any($event.target).value,
+                                })
+                              : updateScheduleDate(item.installment_number, $event)
+                          "
+                          type="date"
+                          [min]="
+                            item.category === 'rent' ? agreementForm.value.start_date || null : null
+                          "
+                          [max]="
+                            item.category === 'rent' ? agreementForm.value.end_date || null : null
+                          "
+                          class="bm-input bg-white text-xs tabular-nums"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'ta-inst-category-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Category
+                        </label>
+                        @if (item.manualLineId) {
+                          <select
+                            [id]="'ta-inst-category-' + item.installment_number"
+                            [value]="item.category"
+                            [attr.aria-label]="
+                              'Category for installment ' + item.installment_number
+                            "
+                            (change)="updateManualPaymentCategory(item.manualLineId, $event)"
+                            class="bm-input bg-white text-xs"
+                          >
+                            <option
+                              value="rent"
+                              [disabled]="
+                                item.category !== 'rent' &&
+                                (agreementForm.value.payment_count || 0) >= 36
+                              "
+                            >
+                              Rent
+                            </option>
+                            <option value="security">Security</option>
+                            <option value="commission">Commission</option>
+                          </select>
+                        } @else {
+                          <input
+                            [id]="'ta-inst-category-' + item.installment_number"
+                            type="text"
+                            value="Rent"
+                            readonly
+                            class="bm-input bg-slate-100/80 text-slate-700 font-semibold text-xs cursor-default"
+                          />
+                        }
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'ta-inst-particulars-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Particulars
+                        </label>
+                        <input
+                          [id]="'ta-inst-particulars-' + item.installment_number"
+                          [value]="item.particulars"
+                          [attr.aria-label]="
+                            'Particulars for installment ' + item.installment_number
+                          "
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  particulars: $any($event.target).value,
+                                })
+                              : updateScheduleParticulars(item.installment_number, $event)
+                          "
+                          placeholder="Enter particulars..."
+                          required
+                          class="bm-input bg-white text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'ta-inst-amount-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Amount (AED)
+                        </label>
+                        <input
+                          [id]="'ta-inst-amount-' + item.installment_number"
+                          [value]="item.amount"
+                          [attr.aria-label]="'Amount for installment ' + item.installment_number"
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  amount: +$any($event.target).value || 0,
+                                })
+                              : updateScheduleAmount(item.installment_number, $event)
+                          "
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          class="bm-input bg-white text-right text-xs tabular-nums font-bold"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                }
               </div>
             } @else {
-              <div class="py-6 text-center text-xs text-slate-400 italic">
+              <div
+                class="py-6 text-center text-xs text-slate-600 italic bg-slate-50/50 rounded-xl border border-slate-100"
+              >
                 Enter total rent amount, dates, and payment count above to preview schedule.
               </div>
             }
@@ -613,33 +872,31 @@ import {
 
           <!-- STICKY ACTION BAR -->
           <div
-            class="sticky bottom-4 z-10 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/90 shadow-lg flex items-center justify-between mt-8"
+            class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex items-center justify-between mt-6"
           >
-            <div class="text-xs text-slate-500 font-medium hidden sm:block">
-              <span class="text-slate-400">Status:</span>
+            <div class="text-xs text-slate-600 font-medium hidden sm:block">
+              <span class="text-slate-600 font-semibold">Status:</span>
               {{
                 isEditMode()
                   ? 'Editing tenant agreement lease'
                   : 'Creating new tenant agreement draft'
               }}
             </div>
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-              <a
-                routerLink="/app/tenant-agreements"
-                class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold border border-slate-200/80 transition"
-              >
+            <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <a routerLink="/app/tenant-agreements" class="bm-btn bm-btn-secondary text-xs">
                 Cancel
               </a>
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
-                class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#132a13] to-[#31572c] hover:brightness-110 text-white text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-1.5"
               >
                 @if (isSubmitting()) {
                   <svg
-                    class="animate-spin -ml-1 h-4 w-4 text-white"
+                    class="animate-spin -ml-1 h-3.5 w-3.5 text-white"
                     fill="none"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
                     <circle
                       class="opacity-25"
@@ -663,67 +920,28 @@ import {
             </div>
           </div>
         </form>
-
-        @if (coverageOverrideDialogOpen()) {
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="coverage-override-title"
-          >
-            <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-              <h2 id="coverage-override-title" class="text-lg font-extrabold text-slate-900">
-                Confirm Owner Coverage Override
-              </h2>
-              <p class="mt-2 text-sm leading-6 text-slate-600">
-                The tenant agreement dates exceed the selected owner agreement period. This action
-                is authorized and will be recorded in the audit log.
-              </p>
-              <label class="block mt-4 text-sm font-semibold text-slate-800">
-                Reason <span class="text-rose-600">*</span>
-                <textarea
-                  [value]="coverageOverrideReason"
-                  (input)="onCoverageOverrideReasonInput($event)"
-                  rows="4"
-                  maxlength="2000"
-                  class="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
-                  placeholder="Explain why the tenant agreement extends beyond owner coverage..."
-                ></textarea>
-              </label>
-              <div class="mt-5 flex justify-end gap-3">
-                <button
-                  type="button"
-                  (click)="cancelCoverageOverride()"
-                  class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  (click)="confirmCoverageOverride()"
-                  [disabled]="!coverageOverrideReason.trim()"
-                  class="px-4 py-2.5 rounded-xl bg-emerald-800 text-white text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Authorize & Create
-                </button>
-              </div>
-            </div>
-          </div>
-        }
       }
     </div>
   `,
 })
-export class TenantAgreementFormComponent implements OnInit {
+export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   formatDate = formatUaeDate;
   private fb = inject(FormBuilder);
   private api = inject(TenantAgreementsApiService);
   private ownerAgreementsApi = inject(OwnerAgreementsApiService);
   private customersApi = inject(CustomersApiService);
   private propertiesApi = inject(PropertiesApiService);
-  private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private toast = inject(BmToastService);
+  private destroyRef = inject(DestroyRef);
+
+  private readonly tenantSearch$ = new Subject<string>();
+  private readonly ownerAgreementSearch$ = new Subject<string>();
+  private hydratedTenant = signal<Customer | null>(null);
+  private hydratedSourceOwnerAgreement = signal<OwnerAgreement | null>(null);
+  private hydratedAssignedProperties = signal<Property[]>([]);
+  private savedSuccessfully = false;
 
   isEditMode = signal(false);
   agreementId = signal<number | null>(null);
@@ -732,7 +950,59 @@ export class TenantAgreementFormComponent implements OnInit {
   tenants = signal<Customer[]>([]);
   ownerAgreements = signal<OwnerAgreement[]>([]);
   availableProperties = signal<Property[]>([]);
+  loadingProperties = signal(false);
+  selectedRoomIds = signal<Record<number, number[]>>({});
   propertySearch = signal('');
+
+  isLoading = signal(false);
+  isSubmitting = signal(false);
+  error = signal<string | null>(null);
+  serverError = signal<string | null>(null);
+  manualPaymentLines = signal<ManualTenantAgreementPaymentLine[]>([]);
+  private nextManualPaymentLineId = 1;
+  private availabilityRequest = 0;
+  scheduleDetails = signal<
+    Record<
+      number,
+      {
+        category: InstallmentItem['category'];
+        particulars?: string;
+        due_date?: string;
+        amount?: number;
+      }
+    >
+  >({});
+  private formVersion = signal(0);
+  private scheduleInputSignature = '';
+  scheduleCustomizedNotice = signal(false);
+
+  agreementForm = this.fb.group(
+    {
+      agreement_no: [''],
+      file_no: [''],
+      tenant_customer_id: ['', Validators.required],
+      source_owner_agreement_id: ['', Validators.required],
+      selected_property_ids: this.fb.nonNullable.control<number[]>([], Validators.required),
+      start_date: ['', Validators.required],
+      end_date: ['', Validators.required],
+      total_amount: [0, [Validators.required, Validators.min(0.01)]],
+      payment_count: [1, [Validators.required, Validators.min(1), Validators.max(36)]],
+      payment_frequency: ['monthly'],
+      payment_mode: ['cheque' as PaymentMode, Validators.required],
+      notes: [''],
+    },
+    { validators: dateRangeValidator },
+  );
+
+  selectedTenantId = computed(() => {
+    this.formVersion();
+    return Number(this.agreementForm.value.tenant_customer_id) || 0;
+  });
+
+  selectedSourceOwnerAgreementId = computed(() => {
+    this.formVersion();
+    return Number(this.agreementForm.value.source_owner_agreement_id) || 0;
+  });
 
   filteredAvailableProperties = computed(() => {
     const query = this.propertySearch().trim().toLowerCase();
@@ -745,23 +1015,40 @@ export class TenantAgreementFormComponent implements OnInit {
   });
 
   selectedPropertyIds = computed<number[]>(() => {
+    this.formVersion();
     const val = this.agreementForm.get('selected_property_ids')?.value || [];
     return (val as Array<number | string>).map(Number);
   });
 
   selectedOwnerAgreement = computed<OwnerAgreement | null>(() => {
-    const id = Number(this.agreementForm.value.source_owner_agreement_id);
+    const id = this.selectedSourceOwnerAgreementId();
     if (!id) return null;
+    const hydrated = this.hydratedSourceOwnerAgreement();
+    if (hydrated && hydrated.id === id) return hydrated;
     return this.ownerAgreements().find((oa) => oa.id === id) || null;
   });
 
   tenantOptions = computed<ComboboxOption[]>(() => {
-    return this.tenants().map((tenant) => ({
+    const map = new Map<number, Customer>();
+    const hydrated = this.hydratedTenant();
+    if (hydrated) map.set(hydrated.id, hydrated);
+    for (const tenant of this.tenants()) {
+      map.set(tenant.id, tenant);
+    }
+    return Array.from(map.values()).map((tenant) => ({
       id: tenant.id,
       label: tenant.display_name,
       code: tenant.customer_code,
       subtitle: tenant.phone || tenant.email || '',
     }));
+  });
+
+  selectedTenantCode = computed(() => {
+    const tenantId = this.selectedTenantId();
+    if (!tenantId) return 'CUSTOMER';
+    const hydrated = this.hydratedTenant();
+    if (hydrated && hydrated.id === tenantId) return hydrated.customer_code || 'CUSTOMER';
+    return this.tenants().find((t) => t.id === tenantId)?.customer_code || 'CUSTOMER';
   });
 
   ownerName(oa: OwnerAgreement | null | undefined): string {
@@ -772,52 +1059,29 @@ export class TenantAgreementFormComponent implements OnInit {
   }
 
   sourceOwnerAgreementOptions = computed<ComboboxOption[]>(() => {
-    return this.ownerAgreements().map((oa) => ({
+    const map = new Map<number, OwnerAgreement>();
+    const hydrated = this.hydratedSourceOwnerAgreement();
+    if (hydrated) map.set(hydrated.id, hydrated);
+    for (const oa of this.ownerAgreements()) {
+      if (ELIGIBLE_SOURCE_OA_STATUSES.has(oa.status)) {
+        map.set(oa.id, oa);
+      }
+    }
+    return Array.from(map.values()).map((oa) => ({
       id: oa.id,
       label: `${oa.agreement_no} (${this.ownerName(oa)} · ${this.formatDate(oa.start_date)} – ${this.formatDate(oa.end_date)})`,
       code: oa.agreement_no,
-      subtitle: `Valid ${this.formatDate(oa.start_date)} to ${this.formatDate(oa.end_date)}`,
+      subtitle: `Contract period ${this.formatDate(oa.start_date)} to ${this.formatDate(oa.end_date)}`,
     }));
   });
 
-  isLoading = signal(false);
-  isSubmitting = signal(false);
-  error = signal<string | null>(null);
-  serverError = signal<string | null>(null);
-  coverageOverrideDialogOpen = signal(false);
-  coverageOverrideConfirmed = signal(false);
-  coverageOverrideReason = '';
-  private availabilityRequest = 0;
-  scheduleDetails = signal<
-    Record<
-      number,
-      {
-        category: InstallmentItem['category'];
-        particulars: string;
-        due_date?: string;
-        amount?: number;
-      }
-    >
-  >({});
-  private formVersion = signal(0);
-  private scheduleInputSignature = '';
+  hasCustomScheduleEdits = computed(() =>
+    Object.values(this.scheduleDetails()).some(
+      (detail) => detail.due_date !== undefined || detail.amount !== undefined,
+    ),
+  );
 
-  agreementForm = this.fb.group({
-    agreement_no: [''],
-    file_no: [''],
-    tenant_customer_id: ['', Validators.required],
-    source_owner_agreement_id: ['', Validators.required],
-    selected_property_ids: this.fb.nonNullable.control<number[]>([], Validators.required),
-    start_date: ['', Validators.required],
-    end_date: ['', Validators.required],
-    total_amount: [0, [Validators.required, Validators.min(0.01)]],
-    payment_count: [1, [Validators.required, Validators.min(1), Validators.max(36)]],
-    payment_frequency: ['monthly'],
-    payment_mode: ['cheque' as PaymentMode, Validators.required],
-    notes: [''],
-  });
-
-  installmentPreview = computed<InstallmentItem[]>(() => {
+  installmentPreview = computed<TenantAgreementScheduleLine[]>(() => {
     this.formVersion();
     const total = Number(this.agreementForm.value.total_amount) || 0;
     const count = Number(this.agreementForm.value.payment_count) || 1;
@@ -827,27 +1091,49 @@ export class TenantAgreementFormComponent implements OnInit {
 
     if (total <= 0 || count <= 0) return [];
 
-    const generated = generateInstallmentSchedule({
-      totalAmount: total,
-      startDate: startDateStr,
-      endDate: endDateStr,
-      paymentCount: count,
-      paymentFrequency: frequency,
-      paymentMode: this.agreementForm.value.payment_mode || 'cheque',
+    const manualLines = this.manualPaymentLines();
+    const manualRentCount = manualLines.filter((line) => line.category === 'rent').length;
+    const scheduledCount = Math.max(0, count - manualRentCount);
+    const generated =
+      scheduledCount > 0
+        ? generateInstallmentSchedule({
+            totalAmount: total,
+            startDate: startDateStr,
+            endDate: endDateStr,
+            paymentCount: scheduledCount,
+            paymentFrequency: frequency,
+            paymentMode: this.agreementForm.value.payment_mode || 'cheque',
+          })
+        : [];
+    const details = this.scheduleDetails();
+    const scheduledLines = generated.map((line, idx) => {
+      const override = details[line.installment_no];
+      const defaultParticulars = `Installment ${idx + 1} of ${scheduledCount}`;
+      return {
+        installment_number: line.installment_no,
+        due_date: override?.due_date || line.due_date,
+        amount: override?.amount ?? line.amount,
+        category: 'rent' as const,
+        particulars: override?.particulars !== undefined ? override.particulars : defaultParticulars,
+        status: 'pending',
+      };
     });
-
-    return generated.map((line) => ({
-      installment_number: line.installment_no,
-      due_date: this.scheduleDetails()[line.installment_no]?.due_date || line.due_date,
-      amount: this.scheduleDetails()[line.installment_no]?.amount ?? line.amount,
-      category: this.scheduleDetails()[line.installment_no]?.category || 'rent',
-      particulars: this.scheduleDetails()[line.installment_no]?.particulars || '',
+    const manualSchedule = manualLines.map((line, index) => ({
+      installment_number: scheduledCount + index + 1,
+      due_date: line.due_date || startDateStr,
+      amount: line.amount,
+      category: line.category,
+      particulars: line.particulars,
       status: 'pending',
+      manualLineId: line.id,
     }));
+    return [...scheduledLines, ...manualSchedule];
   });
 
   scheduleTotal = computed(() =>
-    this.installmentPreview().reduce((total, item) => total + Number(item.amount || 0), 0),
+    this.installmentPreview()
+      .filter((item) => item.category === 'rent')
+      .reduce((total, item) => total + Number(item.amount || 0), 0),
   );
 
   scheduleMatchesTotal = computed(
@@ -856,20 +1142,21 @@ export class TenantAgreementFormComponent implements OnInit {
       Math.round(Number(this.agreementForm.value.total_amount || 0) * 100),
   );
 
-  scheduleReference(item: InstallmentItem): string {
-    const customerCode =
-      this.tenants().find(
-        (tenant) => String(tenant.id) === String(this.agreementForm.value.tenant_customer_id),
-      )?.customer_code || 'CUSTOMER';
-    return `${customerCode}/${this.agreementForm.value.agreement_no || 'AGREEMENT_PENDING'}/INWARD/${item.category.toUpperCase()}/${item.particulars || '[particulars required]'}`;
+  hasUnsavedChanges(): boolean {
+    return this.agreementForm.dirty && !this.savedSuccessfully;
   }
 
-  updateScheduleCategory(number: number, event: Event): void {
-    const category = (event.target as HTMLSelectElement).value as InstallmentItem['category'];
-    this.scheduleDetails.update((details) => ({
-      ...details,
-      [number]: { ...details[number], category, particulars: details[number]?.particulars || '' },
-    }));
+  hasDateRangeError(): boolean {
+    return !!(
+      this.agreementForm.hasError('dateRangeInvalid') &&
+      (this.agreementForm.get('end_date')?.dirty ||
+        this.agreementForm.get('end_date')?.touched ||
+        this.agreementForm.get('start_date')?.touched)
+    );
+  }
+
+  scheduleReference(item: InstallmentItem): string {
+    return `${this.selectedTenantCode()}/${this.agreementForm.value.agreement_no || 'AGREEMENT_PENDING'}/INWARD/${item.category.toUpperCase()}/${item.particulars || '[particulars required]'}`;
   }
 
   updateScheduleParticulars(number: number, event: Event): void {
@@ -878,6 +1165,7 @@ export class TenantAgreementFormComponent implements OnInit {
       ...details,
       [number]: { ...details[number], category: details[number]?.category || 'rent', particulars },
     }));
+    this.agreementForm.markAsDirty();
   }
 
   updateScheduleDate(number: number, event: Event): void {
@@ -888,9 +1176,9 @@ export class TenantAgreementFormComponent implements OnInit {
         ...details[number],
         due_date: dueDate,
         category: details[number]?.category || 'rent',
-        particulars: details[number]?.particulars || '',
       },
     }));
+    this.agreementForm.markAsDirty();
   }
 
   updateScheduleAmount(number: number, event: Event): void {
@@ -901,9 +1189,123 @@ export class TenantAgreementFormComponent implements OnInit {
         ...details[number],
         amount: Number.isFinite(amount) ? amount : 0,
         category: details[number]?.category || 'rent',
-        particulars: details[number]?.particulars || '',
       },
     }));
+    this.agreementForm.markAsDirty();
+  }
+
+  distributeRemainder(): void {
+    const target = Number(this.agreementForm.value.total_amount) || 0;
+    const rentItems = this.installmentPreview().filter((item) => item.category === 'rent');
+    if (target <= 0 || rentItems.length === 0) return;
+
+    const diffCents = Math.round((target - this.scheduleTotal()) * 100);
+    if (diffCents === 0) return;
+
+    const lastRent = rentItems[rentItems.length - 1];
+    const proposedLastCents = Math.round(Number(lastRent.amount || 0) * 100) + diffCents;
+
+    if (proposedLastCents > 0) {
+      const nextAmount = Number((proposedLastCents / 100).toFixed(2));
+      if (lastRent.manualLineId) {
+        this.updateManualPaymentLine(lastRent.manualLineId, { amount: nextAmount });
+      } else {
+        this.scheduleDetails.update((details) => ({
+          ...details,
+          [lastRent.installment_number]: {
+            ...details[lastRent.installment_number],
+            category: 'rent',
+            amount: nextAmount,
+          },
+        }));
+      }
+    } else {
+      const totalCents = Math.round(target * 100);
+      const baseCents = Math.floor(totalCents / rentItems.length);
+      const remCents = totalCents - baseCents * rentItems.length;
+      rentItems.forEach((item, idx) => {
+        const amt = Number(((baseCents + (idx === rentItems.length - 1 ? remCents : 0)) / 100).toFixed(2));
+        if (item.manualLineId) {
+          this.updateManualPaymentLine(item.manualLineId, { amount: amt });
+        } else {
+          this.scheduleDetails.update((details) => ({
+            ...details,
+            [item.installment_number]: {
+              ...details[item.installment_number],
+              category: 'rent',
+              amount: amt,
+            },
+          }));
+        }
+      });
+    }
+    this.agreementForm.markAsDirty();
+  }
+
+  recalculateSchedule(): void {
+    this.resetScheduleOverrides();
+    this.scheduleCustomizedNotice.set(false);
+  }
+
+  addPaymentLine(): void {
+    const count = Number(this.agreementForm.value.payment_count) || 0;
+    const category: InstallmentItem['category'] = count >= 36 ? 'security' : 'rent';
+    const nextNum = this.installmentPreview().length + 1;
+    this.manualPaymentLines.update((lines) => [
+      ...lines,
+      {
+        id: this.nextManualPaymentLineId++,
+        category,
+        particulars:
+          category === 'rent'
+            ? `Rent Payment ${nextNum}`
+            : `${category === 'security' ? 'Security Deposit' : 'Commission'} Line`,
+        due_date: this.agreementForm.value.start_date || uaeDateInput(),
+        amount: 0.01,
+      },
+    ]);
+    if (category === 'rent') {
+      this.agreementForm.patchValue({ payment_count: count + 1 }, { emitEvent: false });
+    }
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+    this.agreementForm.markAsDirty();
+  }
+
+  updateManualPaymentCategory(id: number, event: Event): void {
+    const category = (event.target as HTMLSelectElement).value as InstallmentItem['category'];
+    const current = this.manualPaymentLines().find((line) => line.id === id);
+    if (!current || current.category === category) return;
+    const count = Number(this.agreementForm.value.payment_count) || 0;
+    const nextCount = count + Number(category === 'rent') - Number(current.category === 'rent');
+    if (nextCount > 36) return;
+    this.updateManualPaymentLine(id, { category });
+    this.agreementForm.patchValue({ payment_count: nextCount }, { emitEvent: false });
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+    this.agreementForm.markAsDirty();
+  }
+
+  updateManualPaymentLine(id: number, changes: Partial<ManualTenantAgreementPaymentLine>): void {
+    this.manualPaymentLines.update((lines) =>
+      lines.map((line) => (line.id === id ? { ...line, ...changes } : line)),
+    );
+    this.agreementForm.markAsDirty();
+  }
+
+  removeManualPaymentLine(id: number): void {
+    const line = this.manualPaymentLines().find((item) => item.id === id);
+    if (!line) return;
+    this.manualPaymentLines.update((lines) => lines.filter((item) => item.id !== id));
+    if (line.category === 'rent') {
+      this.agreementForm.patchValue(
+        { payment_count: Math.max(1, (Number(this.agreementForm.value.payment_count) || 1) - 1) },
+        { emitEvent: false },
+      );
+    }
+    this.scheduleInputSignature = this.scheduleSignature();
+    this.formVersion.update((version) => version + 1);
+    this.agreementForm.markAsDirty();
   }
 
   private resetScheduleOverrides(): void {
@@ -930,12 +1332,49 @@ export class TenantAgreementFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.scheduleInputSignature = this.scheduleSignature();
-    this.agreementForm.valueChanges.subscribe(() => {
-      const signature = this.scheduleSignature();
-      if (signature !== this.scheduleInputSignature) this.resetScheduleOverrides();
-      this.scheduleInputSignature = signature;
-      this.formVersion.update((version) => version + 1);
-    });
+    this.agreementForm.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const manualRentCount = this.manualPaymentLines().filter(
+          (line) => line.category === 'rent',
+        ).length;
+        if ((Number(this.agreementForm.value.payment_count) || 0) < manualRentCount) {
+          this.agreementForm.patchValue({ payment_count: manualRentCount }, { emitEvent: false });
+        }
+        const signature = this.scheduleSignature();
+        if (signature !== this.scheduleInputSignature) {
+          if (this.hasCustomScheduleEdits()) {
+            this.scheduleCustomizedNotice.set(true);
+          } else {
+            this.resetScheduleOverrides();
+          }
+        }
+        this.scheduleInputSignature = signature;
+        this.formVersion.update((version) => version + 1);
+      });
+
+    this.tenantSearch$
+      .pipe(
+        switchMap((term) =>
+          this.customersApi.getCustomers({ per_page: 50, role: 'tenant', search: term }).pipe(
+            catchError(() => of({ data: [] as Customer[] })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => this.tenants.set(res.data));
+
+    this.ownerAgreementSearch$
+      .pipe(
+        switchMap((term) =>
+          this.ownerAgreementsApi.getAgreements({ per_page: 50, search: term }).pipe(
+            catchError(() => of({ data: [] as OwnerAgreement[] })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => this.ownerAgreements.set(res.data));
+
     this.loadTenants();
     this.loadOwnerAgreements();
 
@@ -951,38 +1390,65 @@ export class TenantAgreementFormComponent implements OnInit {
       );
       if (tenantId && /^\d+$/.test(tenantId)) {
         this.tenantPrefilled.set(true);
-        this.agreementForm.patchValue({ tenant_customer_id: tenantId });
+        this.agreementForm.patchValue({ tenant_customer_id: tenantId }, { emitEvent: false });
       }
       if (sourceOwnerAgreementId && /^\d+$/.test(sourceOwnerAgreementId)) {
-        this.agreementForm.patchValue({ source_owner_agreement_id: sourceOwnerAgreementId });
+        this.agreementForm.patchValue(
+          { source_owner_agreement_id: sourceOwnerAgreementId },
+          { emitEvent: false },
+        );
       }
+      this.formVersion.update((v) => v + 1);
       this.loadPrefilledOwnerAgreementProperties();
     }
+  }
+
+  onTenantSearch(term: string): void {
+    this.tenantSearch$.next(term);
+  }
+
+  onOwnerAgreementSearch(term: string): void {
+    this.ownerAgreementSearch$.next(term);
   }
 
   private loadPrefilledOwnerAgreementProperties(): void {
     const agreementId = Number(this.route.snapshot.queryParamMap.get('source_owner_agreement_id'));
     if (!agreementId || this.isEditMode()) return;
 
-    this.ownerAgreementsApi.getAgreement(agreementId).subscribe({
-      next: (res) => {
-        const oa = res.data;
-        const properties = this.normalizeOwnerAgreementProperties(oa.properties);
-        this.availableProperties.set(properties);
-        if (oa.start_date && !this.agreementForm.value.start_date) {
-          this.agreementForm.patchValue({
-            start_date: oa.start_date,
-            end_date: oa.end_date,
-          });
-        }
-        const prefilledPropId = Number(this.route.snapshot.queryParamMap.get('property_id'));
-        if (prefilledPropId && properties.some((p) => p.id === prefilledPropId)) {
-          this.agreementForm.get('selected_property_ids')?.setValue([prefilledPropId]);
-        } else if (properties.length === 1) {
-          this.agreementForm.get('selected_property_ids')?.setValue([properties[0].id]);
-        }
-      },
-    });
+    this.loadingProperties.set(true);
+    this.ownerAgreementsApi
+      .getAgreement(agreementId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const oa = res.data;
+          this.hydratedSourceOwnerAgreement.set(oa);
+          const properties = this.normalizeOwnerAgreementProperties(oa.properties);
+          this.availableProperties.set(properties);
+          if (oa.start_date && !this.agreementForm.value.start_date) {
+            this.agreementForm.patchValue(
+              {
+                start_date: oa.start_date,
+                end_date: oa.end_date,
+              },
+              { emitEvent: false },
+            );
+          }
+          const prefilledPropId = Number(this.route.snapshot.queryParamMap.get('property_id'));
+          if (prefilledPropId && properties.some((p) => p.id === prefilledPropId)) {
+            this.agreementForm
+              .get('selected_property_ids')
+              ?.setValue([prefilledPropId], { emitEvent: false });
+          } else if (properties.length === 1) {
+            this.agreementForm
+              .get('selected_property_ids')
+              ?.setValue([properties[0].id], { emitEvent: false });
+          }
+          this.formVersion.update((v) => v + 1);
+          this.loadAvailableProperties();
+        },
+        error: () => this.loadingProperties.set(false),
+      });
   }
 
   private normalizeOwnerAgreementProperties(properties: OwnerAgreement['properties']): Property[] {
@@ -993,29 +1459,39 @@ export class TenantAgreementFormComponent implements OnInit {
   loadTenants(): void {
     const prefilledTenantId = Number(this.route.snapshot.queryParamMap.get('tenant_customer_id'));
     if (prefilledTenantId > 0) {
-      this.customersApi.getCustomer(prefilledTenantId).subscribe({
-        next: (res) => {
-          this.tenants.set([res.data]);
-          this.applyPrefilledTenant([res.data]);
-        },
-      });
+      this.customersApi
+        .getCustomer(prefilledTenantId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res) => {
+            this.hydratedTenant.set(res.data);
+            this.tenants.set([res.data]);
+            this.applyPrefilledTenant([res.data]);
+          },
+        });
       return;
     }
 
-    this.customersApi.getCustomers({ per_page: 100, role: 'tenant' }).subscribe({
-      next: (res) => {
-        this.tenants.set(res.data);
-        this.applyPrefilledTenant(res.data);
-      },
-      error: () => {
-        this.customersApi.getCustomers({ per_page: 100 }).subscribe({
-          next: (res) => {
-            this.tenants.set(res.data);
-            this.applyPrefilledTenant(res.data);
-          },
-        });
-      },
-    });
+    this.customersApi
+      .getCustomers({ per_page: 100, role: 'tenant' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.tenants.set(res.data);
+          this.applyPrefilledTenant(res.data);
+        },
+        error: () => {
+          this.customersApi
+            .getCustomers({ per_page: 100 })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (res) => {
+                this.tenants.set(res.data);
+                this.applyPrefilledTenant(res.data);
+              },
+            });
+        },
+      });
   }
 
   private applyPrefilledTenant(tenants: Customer[]): void {
@@ -1027,13 +1503,17 @@ export class TenantAgreementFormComponent implements OnInit {
     ) {
       this.tenantPrefilled.set(true);
       this.agreementForm.patchValue({ tenant_customer_id: tenantId }, { emitEvent: false });
+      this.formVersion.update((v) => v + 1);
     }
   }
 
   loadOwnerAgreements(): void {
-    this.ownerAgreementsApi.getAgreements({ per_page: 100 }).subscribe({
-      next: (res) => this.ownerAgreements.set(res.data),
-    });
+    this.ownerAgreementsApi
+      .getAgreements({ per_page: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => this.ownerAgreements.set(res.data),
+      });
   }
 
   loadAvailableProperties(): void {
@@ -1041,29 +1521,38 @@ export class TenantAgreementFormComponent implements OnInit {
     const value = this.agreementForm.getRawValue();
     const oaId = Number(value.source_owner_agreement_id);
 
-    // If source owner agreement is selected but dates are missing, fetch properties directly from owner agreement
     if (oaId && (!value.start_date || !value.end_date)) {
-      this.ownerAgreementsApi.getAgreement(oaId).subscribe({
-        next: (res) => {
-          if (request !== this.availabilityRequest) return;
-          const props = this.normalizeOwnerAgreementProperties(res.data.properties);
-          this.availableProperties.set(props);
-          if (res.data.start_date && !this.agreementForm.value.start_date) {
-            this.agreementForm.patchValue({
-              start_date: res.data.start_date,
-              end_date: res.data.end_date,
-            });
-          }
-        },
-      });
+      this.loadingProperties.set(true);
+      this.ownerAgreementsApi
+        .getAgreement(oaId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res) => {
+            if (request !== this.availabilityRequest) return;
+            const props = this.normalizeOwnerAgreementProperties(res.data.properties);
+            this.availableProperties.set(props);
+            this.loadingProperties.set(false);
+            if (res.data.start_date && !this.agreementForm.value.start_date) {
+              this.agreementForm.patchValue({
+                start_date: res.data.start_date,
+                end_date: res.data.end_date,
+              });
+            }
+          },
+          error: () => {
+            if (request === this.availabilityRequest) this.loadingProperties.set(false);
+          },
+        });
       return;
     }
 
     if (!value.start_date || !value.end_date || value.start_date > value.end_date) {
       this.availableProperties.set([]);
+      this.loadingProperties.set(false);
       return;
     }
 
+    this.loadingProperties.set(true);
     this.propertiesApi
       .getAvailableProperties({
         per_page: 100,
@@ -1072,19 +1561,53 @@ export class TenantAgreementFormComponent implements OnInit {
         source_owner_agreement_id: value.source_owner_agreement_id || undefined,
         exclude_tenant_agreement_id: this.agreementId() || undefined,
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           if (request !== this.availabilityRequest) return;
-          this.availableProperties.set(res.data);
-          const selected = (
+
+          // Merge hydrated assigned properties in Edit mode if API excluded them
+          const mergedMap = new Map<number, Property>();
+          for (const p of res.data) mergedMap.set(p.id, p);
+          if (this.isEditMode()) {
+            for (const p of this.hydratedAssignedProperties()) {
+              if (!mergedMap.has(p.id)) mergedMap.set(p.id, p);
+            }
+          }
+          const merged = Array.from(mergedMap.values());
+          this.availableProperties.set(merged);
+          this.loadingProperties.set(false);
+
+          // Preserve still-available selected properties & rooms
+          const prevSelected = (
             (this.agreementForm.get('selected_property_ids')?.value || []) as Array<number | string>
-          )
-            .map(Number)
-            .filter((id) => res.data.some((property) => property.id === id));
-          this.agreementForm.get('selected_property_ids')?.setValue(selected, { emitEvent: false });
+          ).map(Number);
+          const stillAvailableIds = prevSelected.filter((id) => mergedMap.has(id));
+          this.agreementForm
+            .get('selected_property_ids')
+            ?.setValue(stillAvailableIds, { emitEvent: false });
+
+          this.selectedRoomIds.update((currentRooms) => {
+            const nextRooms: Record<number, number[]> = {};
+            for (const propId of stillAvailableIds) {
+              const prop = mergedMap.get(propId);
+              const existing = currentRooms[propId] || [];
+              if (prop?.available_room_ids) {
+                const availSet = new Set(prop.available_room_ids.map(Number));
+                nextRooms[propId] = existing.filter((rid) => availSet.has(Number(rid)));
+              } else {
+                nextRooms[propId] = existing;
+              }
+            }
+            return nextRooms;
+          });
+          this.formVersion.update((v) => v + 1);
         },
         error: () => {
-          if (request === this.availabilityRequest) this.availableProperties.set([]);
+          if (request === this.availabilityRequest) {
+            this.availableProperties.set([]);
+            this.loadingProperties.set(false);
+          }
         },
       });
   }
@@ -1096,30 +1619,82 @@ export class TenantAgreementFormComponent implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    this.api.getAgreement(id).subscribe({
-      next: (res) => {
-        const agr = res.data;
-        this.agreementForm.patchValue({
-          agreement_no: agr.agreement_no,
-          file_no: agr.file_no || '',
-          tenant_customer_id: String(agr.tenant_customer_id),
-          source_owner_agreement_id: agr.properties?.[0]?.source_owner_agreement_id
-            ? String(agr.properties[0].source_owner_agreement_id)
-            : '',
-          selected_property_ids: agr.properties?.map((property) => property.property_id) || [],
-          start_date: agr.start_date,
-          end_date: agr.end_date,
-          total_amount: Number(agr.total_amount),
-          payment_count: agr.payment_count || 1,
-          payment_frequency: agr.payment_frequency || 'monthly',
-          payment_mode: agr.payment_mode || 'cheque',
-          notes: agr.notes || '',
-        });
-        this.scheduleDetails.set(
-          Object.fromEntries(
-            (agr.installments || [])
-              .filter((line) => !line.is_extra)
-              .map((line) => [
+    this.api
+      .getAgreement(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const agr = res.data;
+
+          // Hydrate assigned tenant even if outside first 100 records
+          const embeddedTenant =
+            agr.tenant && 'data' in agr.tenant
+              ? agr.tenant.data
+              : agr.tenant && 'id' in agr.tenant
+                ? (agr.tenant as Customer)
+                : null;
+          if (embeddedTenant) {
+            this.hydratedTenant.set(embeddedTenant);
+          } else if (agr.tenant_customer_id) {
+            this.customersApi
+              .getCustomer(agr.tenant_customer_id)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: (cRes) => this.hydratedTenant.set(cRes.data) });
+          }
+
+          // Hydrate assigned source owner agreement
+          const sourceOaId = agr.properties?.[0]?.source_owner_agreement_id;
+          if (sourceOaId) {
+            this.ownerAgreementsApi
+              .getAgreement(sourceOaId)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: (oaRes) => this.hydratedSourceOwnerAgreement.set(oaRes.data) });
+          }
+
+          // Hydrate assigned properties
+          const assignedProps = (agr.properties || [])
+            .map((item) => item.property)
+            .filter((p): p is Property => !!p);
+          this.hydratedAssignedProperties.set(assignedProps);
+
+          const savedLines = (agr.installments || []).filter((line) => !line.is_extra);
+          const rentLines = savedLines.filter((line) => line.category === 'rent');
+          this.manualPaymentLines.set(
+            savedLines
+              .filter((line) => line.category !== 'rent')
+              .map((line) => ({
+                id: this.nextManualPaymentLineId++,
+                category: line.category,
+                particulars: line.particulars || '',
+                due_date: line.due_date,
+                amount: Number(line.amount),
+              })),
+          );
+          this.agreementForm.patchValue(
+            {
+              agreement_no: agr.agreement_no,
+              file_no: agr.file_no || '',
+              tenant_customer_id: String(agr.tenant_customer_id),
+              source_owner_agreement_id: sourceOaId ? String(sourceOaId) : '',
+              selected_property_ids: agr.properties?.map((property) => property.property_id) || [],
+              start_date: agr.start_date,
+              end_date: agr.end_date,
+              total_amount: Number(agr.total_amount),
+              payment_count: rentLines.length || agr.payment_count || 1,
+              payment_frequency: agr.payment_frequency || 'monthly',
+              payment_mode: agr.payment_mode || 'cheque',
+              notes: agr.notes || '',
+            },
+            { emitEvent: false },
+          );
+          this.selectedRoomIds.set(
+            Object.fromEntries(
+              (agr.properties || []).map((item) => [item.property_id, item.room_ids || []]),
+            ),
+          );
+          this.scheduleDetails.set(
+            Object.fromEntries(
+              rentLines.map((line) => [
                 Number(line.installment_no),
                 {
                   category: line.category,
@@ -1128,29 +1703,31 @@ export class TenantAgreementFormComponent implements OnInit {
                   amount: Number(line.amount),
                 },
               ]),
-          ),
-        );
-        this.loadAvailableProperties();
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        this.error.set(err.message || 'Unable to load tenant agreement details.');
-        this.isLoading.set(false);
-      },
-    });
+            ),
+          );
+          this.scheduleInputSignature = this.scheduleSignature();
+          this.scheduleCustomizedNotice.set(false);
+          this.formVersion.update((v) => v + 1);
+          this.agreementForm.markAsPristine();
+          this.loadAvailableProperties();
+          this.isLoading.set(false);
+        },
+        error: (err) => {
+          this.error.set(err?.message || 'Unable to load tenant agreement details.');
+          this.isLoading.set(false);
+        },
+      });
   }
 
   onDateChange(): void {
-    this.onAvailabilityInputsChange();
+    // Preserve still-available selected properties & rooms instead of wiping them blindly
+    this.loadAvailableProperties();
   }
 
-  onAvailabilityInputsChange(): void {
-    this.coverageOverrideDialogOpen.set(false);
-    this.coverageOverrideConfirmed.set(false);
-    this.coverageOverrideReason = '';
+  onSourceOwnerAgreementChange(): void {
     const oaId = Number(this.agreementForm.value.source_owner_agreement_id);
     if (oaId) {
-      const oa = this.ownerAgreements().find((item) => item.id === oaId);
+      const oa = this.selectedOwnerAgreement();
       if (oa && (!this.agreementForm.value.start_date || !this.agreementForm.value.end_date)) {
         this.agreementForm.patchValue({
           start_date: oa.start_date,
@@ -1159,12 +1736,32 @@ export class TenantAgreementFormComponent implements OnInit {
       }
     }
     this.agreementForm.get('selected_property_ids')?.setValue([]);
+    this.selectedRoomIds.set({});
     this.loadAvailableProperties();
   }
 
   isPropertySelected(id: number): boolean {
     const selected = (this.agreementForm.get('selected_property_ids')?.value || []) as number[];
     return selected.map(Number).includes(Number(id));
+  }
+
+  isRoomAvailable(property: Property, roomId: number): boolean {
+    return !property.available_room_ids || property.available_room_ids.includes(Number(roomId));
+  }
+
+  isRoomSelected(propertyId: number, roomId: number): boolean {
+    return this.selectedRoomIds()[propertyId]?.includes(Number(roomId)) || false;
+  }
+
+  toggleRoom(propertyId: number, roomId: number, event: Event): void {
+    const ids = this.selectedRoomIds()[propertyId] || [];
+    this.selectedRoomIds.update((all) => ({
+      ...all,
+      [propertyId]: (event.target as HTMLInputElement).checked
+        ? [...new Set([...ids, roomId])]
+        : ids.filter((id) => id !== roomId),
+    }));
+    this.agreementForm.markAsDirty();
   }
 
   toggleProperty(id: number, event: Event): void {
@@ -1177,6 +1774,11 @@ export class TenantAgreementFormComponent implements OnInit {
       updated = current.includes(id) ? current : [...current, id];
     } else {
       updated = current.filter((pId) => pId !== id);
+      this.selectedRoomIds.update((all) => {
+        const copy = { ...all };
+        delete copy[id];
+        return copy;
+      });
     }
     this.agreementForm.get('selected_property_ids')?.setValue(updated);
     this.agreementForm.get('selected_property_ids')?.markAsTouched();
@@ -1185,41 +1787,6 @@ export class TenantAgreementFormComponent implements OnInit {
 
   onPropertySearch(event: Event): void {
     this.propertySearch.set((event.target as HTMLInputElement).value);
-  }
-
-  isCoverageOutsideOwnerAgreement(): boolean {
-    if (this.isEditMode()) return false;
-    const ownerAgreement = this.selectedOwnerAgreementForForm();
-    const { start_date: startDate, end_date: endDate } = this.agreementForm.getRawValue();
-    return !!(
-      ownerAgreement &&
-      startDate &&
-      endDate &&
-      (startDate < ownerAgreement.start_date || endDate > ownerAgreement.end_date)
-    );
-  }
-
-  onCoverageOverrideReasonInput(event: Event): void {
-    this.coverageOverrideReason = (event.target as HTMLTextAreaElement).value;
-  }
-
-  cancelCoverageOverride(): void {
-    this.coverageOverrideDialogOpen.set(false);
-    this.coverageOverrideConfirmed.set(false);
-    this.coverageOverrideReason = '';
-  }
-
-  confirmCoverageOverride(): void {
-    if (!this.coverageOverrideReason.trim()) return;
-    this.coverageOverrideReason = this.coverageOverrideReason.trim();
-    this.coverageOverrideConfirmed.set(true);
-    this.coverageOverrideDialogOpen.set(false);
-    this.onSubmit();
-  }
-
-  private selectedOwnerAgreementForForm(): OwnerAgreement | null {
-    const id = Number(this.agreementForm.getRawValue().source_owner_agreement_id);
-    return id ? this.ownerAgreements().find((agreement) => agreement.id === id) || null : null;
   }
 
   isFieldInvalid(field: string): boolean {
@@ -1238,21 +1805,12 @@ export class TenantAgreementFormComponent implements OnInit {
       );
       return;
     }
-    if (!this.scheduleMatchesTotal()) {
-      this.serverError.set('Installment amounts must add up exactly to the total rent amount.');
+    if (this.installmentPreview().some((item) => !item.due_date || Number(item.amount) <= 0)) {
+      this.serverError.set('Every payment line needs a due date and an amount above zero.');
       return;
     }
-
-    const coverageOverride = this.isCoverageOutsideOwnerAgreement();
-    if (coverageOverride && !this.coverageOverrideConfirmed()) {
-      if (!this.authService.hasPermission('agreements.override_coverage')) {
-        this.serverError.set(
-          'The tenant dates exceed the owner agreement period. An authorized user must create this agreement or adjust the dates.',
-        );
-        return;
-      }
-      this.serverError.set(null);
-      this.coverageOverrideDialogOpen.set(true);
+    if (!this.scheduleMatchesTotal()) {
+      this.serverError.set('Installment amounts must add up exactly to the total rent amount.');
       return;
     }
 
@@ -1261,6 +1819,15 @@ export class TenantAgreementFormComponent implements OnInit {
 
     const val = this.agreementForm.value;
     const selectedPropertyIds = (val.selected_property_ids as number[]).map(Number);
+    const roomSelectionMissing = selectedPropertyIds.some((id) => {
+      const property = this.availableProperties().find((item) => item.id === id);
+      return !!property?.rooms?.length && !this.selectedRoomIds()[id]?.length;
+    });
+    if (roomSelectionMissing) {
+      this.serverError.set('Select at least one available room for every selected property.');
+      this.isSubmitting.set(false);
+      return;
+    }
 
     const dto = {
       tenant_customer_id: Number(val.tenant_customer_id),
@@ -1281,38 +1848,48 @@ export class TenantAgreementFormComponent implements OnInit {
       properties: selectedPropertyIds.map((propertyId) => ({
         property_id: propertyId,
         source_owner_agreement_id: Number(val.source_owner_agreement_id),
+        ...(this.availableProperties().find((property) => property.id === propertyId)?.rooms?.length
+          ? { room_ids: this.selectedRoomIds()[propertyId] || [] }
+          : {}),
       })),
       notes: val.notes || null,
-      ...(coverageOverride
-        ? {
-            coverage_override: true,
-            coverage_override_reason: this.coverageOverrideReason,
-          }
-        : {}),
     };
 
     if (this.isEditMode()) {
-      this.api.updateAgreement(this.agreementId()!, dto).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.router.navigate(['/app/tenant-agreements', this.agreementId()!]);
-        },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          this.handleSubmitError(err, 'Failed to update tenant agreement.');
-        },
-      });
+      this.api
+        .updateAgreement(this.agreementId()!, dto)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.savedSuccessfully = true;
+            this.isSubmitting.set(false);
+            this.toast.success('Tenant agreement updated');
+            this.router.navigate(['/app/tenant-agreements', this.agreementId()!]);
+          },
+          error: (err) => {
+            this.isSubmitting.set(false);
+            this.handleSubmitError(err, 'Failed to update tenant agreement.');
+          },
+        });
     } else {
-      this.api.createAgreement(dto).subscribe({
-        next: () => {
-          this.isSubmitting.set(false);
-          this.router.navigate(['/app/tenant-agreements']);
-        },
-        error: (err) => {
-          this.isSubmitting.set(false);
-          this.handleSubmitError(err, 'Failed to create tenant agreement.');
-        },
-      });
+      this.api
+        .createAgreement(dto)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (res) => {
+            this.savedSuccessfully = true;
+            this.isSubmitting.set(false);
+            this.toast.success('Tenant agreement created');
+            const target = res?.data?.id
+              ? ['/app/tenant-agreements', res.data.id]
+              : ['/app/tenant-agreements'];
+            this.router.navigate(target);
+          },
+          error: (err) => {
+            this.isSubmitting.set(false);
+            this.handleSubmitError(err, 'Failed to create tenant agreement.');
+          },
+        });
     }
   }
 

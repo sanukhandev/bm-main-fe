@@ -58,6 +58,13 @@ export class BranchContextService {
     }
   }
 
+  updateBranch(branch: Branch): void {
+    this.availableBranchesSignal.update((branches) =>
+      branches.map((available) => available.id === branch.id ? branch : available),
+    );
+    if (this.activeBranchSignal()?.id === branch.id) this.setActiveBranch(branch);
+  }
+
   clearContext(): void {
     this.activeBranchSignal.set(null);
     this.availableBranchesSignal.set([]);

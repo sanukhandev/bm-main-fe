@@ -26,6 +26,20 @@ export interface AccountTransaction {
   party?: { id: number; display_name: string; customer_code: string } | null;
 }
 
+export interface ManualAccountTransactionRequest {
+  direction: AccountDirection;
+  transaction_date: string;
+  party_customer_id?: number | null;
+  payment_mode: PaymentMode;
+  amount: number;
+  remarks: string;
+  cheque_no?: string;
+  cheque_date?: string;
+  bank_name?: string;
+  bank_reference?: string;
+  transfer_date?: string;
+}
+
 export interface AccountsDashboardSnapshot {
   today_inward: string;
   today_outward: string;
@@ -99,6 +113,12 @@ export class AccountsApiService {
     });
     return this.http.get<PaginatedResponse<AccountTransaction>>(`${this.baseUrl}/${direction}`, {
       params: httpParams,
+    });
+  }
+
+  postManualTransaction(payload: ManualAccountTransactionRequest, idempotencyKey: string): Observable<ApiResponse<AccountTransaction>> {
+    return this.http.post<ApiResponse<AccountTransaction>>(`${this.baseUrl}/transactions`, payload, {
+      headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
     });
   }
 

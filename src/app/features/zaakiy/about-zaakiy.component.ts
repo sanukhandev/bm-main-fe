@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
@@ -7,8 +7,9 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
   selector: 'bm-about-zaakiy',
   standalone: true,
   imports: [CommonModule, RouterLink, ZaakiyOrbComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-20 font-poppins text-slate-800 space-y-12">
+    <article class="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-20 text-slate-800 space-y-12 select-text">
       <!-- Editorial Header -->
       <header class="space-y-4">
         <div class="flex items-center gap-2 text-xs font-medium tracking-wide uppercase text-emerald-700">
@@ -16,7 +17,7 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
           <span>Baithul Madeena Intelligence Layer</span>
         </div>
 
-        <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950 leading-tight">
+        <h1 class="font-zaakiy text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950 leading-tight">
           Zaakiy
         </h1>
 
@@ -26,10 +27,16 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
         </p>
 
         <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-medium">
-          <a routerLink="/app/zaakiy" class="text-emerald-700 hover:text-emerald-900 transition">
+          <a
+            routerLink="/app/zaakiy"
+            class="text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition"
+          >
             Open Zaakiy Workspace →
           </a>
-          <a routerLink="/app/about" class="text-slate-600 hover:text-slate-950 transition">
+          <a
+            routerLink="/app/about"
+            class="text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition"
+          >
             About Baithul Madeena ERP
           </a>
         </nav>
@@ -58,7 +65,7 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
 
       <!-- How It Works -->
       <section class="pt-8 border-t border-slate-200/80 space-y-6">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
           How It Works
         </h2>
 
@@ -76,10 +83,10 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
       <!-- Capabilities & Safety Boundaries -->
       <section class="pt-8 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-10">
         <div class="space-y-4">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
             Capabilities
           </h2>
-          <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+          <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
             @for (item of capabilities; track item) {
               <li>{{ item }}</li>
             }
@@ -87,10 +94,10 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
         </div>
 
         <div class="space-y-4">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
             Hard Safety Boundaries
           </h2>
-          <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+          <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
             @for (rule of boundaries; track rule) {
               <li>{{ rule }}</li>
             }
@@ -100,7 +107,7 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
 
       <!-- Try Asking -->
       <section class="pt-8 border-t border-slate-200/80 space-y-4">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
           Try Asking
         </h2>
 
@@ -109,10 +116,10 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
             <button
               type="button"
               (click)="launchQuestion(question)"
-              class="w-full text-left py-3 text-sm text-slate-700 hover:text-emerald-800 transition flex items-center justify-between gap-4 cursor-pointer group"
+              class="w-full text-left py-3 text-sm text-slate-700 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition flex items-center justify-between gap-4 cursor-pointer group"
             >
               <span>{{ question }}</span>
-              <span class="text-slate-300 group-hover:text-emerald-600 transition shrink-0">→</span>
+              <span class="text-slate-500 group-hover:text-emerald-700 transition shrink-0" aria-hidden="true">→</span>
             </button>
           }
         </div>

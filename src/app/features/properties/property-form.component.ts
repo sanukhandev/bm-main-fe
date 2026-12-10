@@ -579,86 +579,102 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
               </button>
             </div>
             @if (roomRows().length > 0) {
-              <div
-                formArrayName="rooms"
-                class="mt-5 overflow-x-auto rounded-xl border border-slate-200"
-              >
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+              <div formArrayName="rooms" class="mt-5 space-y-3">
+                @for (room of roomRows().controls; track room; let i = $index) {
+                  <div
+                    [formGroupName]="i"
+                    class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 sm:p-4 hover:border-emerald-300/70 transition space-y-3"
+                  >
+                    <div
+                      class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70"
                     >
-                      <th scope="col" class="py-3 px-4">Si #</th>
-                      <th scope="col" class="py-3 px-4">Room No *</th>
-                      <th scope="col" class="py-3 px-4">Additional Details</th>
-                      <th scope="col" class="py-3 px-4">Provided Utilities</th>
-                      <th scope="col" class="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (room of roomRows().controls; track room; let i = $index) {
-                      <tr [formGroupName]="i" class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3 px-4 font-semibold text-slate-800 tabular-nums align-top">
-                          {{ i + 1 }}
-                        </td>
-                        <td class="py-2 px-2 align-top">
-                          <input
-                            formControlName="room_number"
-                            [attr.aria-label]="'Room ' + (i + 1) + ' number'"
-                            [attr.aria-invalid]="isRoomFieldInvalid(i, 'room_number')"
-                            [class.border-rose-400]="isRoomFieldInvalid(i, 'room_number')"
-                            class="bm-input h-10 w-full text-sm font-medium"
+                      <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold tabular-nums"
+                      >
+                        Room #{{ i + 1 }}
+                      </span>
+                      <button
+                        type="button"
+                        (click)="removeRoom(i)"
+                        title="Remove room"
+                        [attr.aria-label]="'Remove room ' + (i + 1)"
+                        class="min-h-9 px-2.5 text-rose-700 bg-rose-50 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold transition cursor-pointer"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          class="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                           />
-                          @if (isRoomFieldInvalid(i, 'room_number')) {
-                            <span class="text-xs font-medium text-rose-600 mt-1 block">
-                              Room number is required.
-                            </span>
-                          }
-                        </td>
-                        <td class="py-2 px-2 align-top">
-                          <input
-                            formControlName="details"
-                            [attr.aria-label]="'Room ' + (i + 1) + ' additional details'"
-                            class="bm-input h-10 w-full text-sm font-medium"
-                          />
-                        </td>
-                        <td class="py-2 px-2 align-top">
-                          <input
-                            formControlName="utilities"
-                            [attr.aria-label]="'Room ' + (i + 1) + ' provided utilities'"
-                            placeholder="e.g. Water, electricity"
-                            class="bm-input h-10 w-full text-sm font-medium"
-                          />
-                        </td>
-                        <td class="py-2 px-4 text-right align-top">
-                          <button
-                            type="button"
-                            (click)="removeRoom(i)"
-                            title="Remove room"
-                            [attr.aria-label]="'Remove room ' + (i + 1)"
-                            class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 inline-flex items-center justify-center transition cursor-pointer"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-4 w-4"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                        </svg>
+                        <span>Remove</span>
+                      </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label
+                          [for]="'room-number-' + i"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Room No. <span class="text-rose-600 font-bold ml-0.5">*</span>
+                        </label>
+                        <input
+                          [id]="'room-number-' + i"
+                          formControlName="room_number"
+                          [attr.aria-label]="'Room ' + (i + 1) + ' number'"
+                          [attr.aria-invalid]="isRoomFieldInvalid(i, 'room_number')"
+                          [class.border-rose-400]="isRoomFieldInvalid(i, 'room_number')"
+                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                        />
+                        @if (isRoomFieldInvalid(i, 'room_number')) {
+                          <span class="text-xs font-medium text-rose-600 mt-1 block">
+                            Room number is required.
+                          </span>
+                        }
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'room-details-' + i"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Additional Details
+                        </label>
+                        <input
+                          [id]="'room-details-' + i"
+                          formControlName="details"
+                          [attr.aria-label]="'Room ' + (i + 1) + ' additional details'"
+                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'room-utilities-' + i"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Provided Utilities
+                        </label>
+                        <input
+                          [id]="'room-utilities-' + i"
+                          formControlName="utilities"
+                          [attr.aria-label]="'Room ' + (i + 1) + ' provided utilities'"
+                          placeholder="e.g. Water, electricity"
+                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                }
               </div>
             }
           </div>

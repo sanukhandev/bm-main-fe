@@ -527,150 +527,181 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
             }
 
             @if (installmentPreview().length > 0) {
-              <div class="border border-slate-200/80 rounded-xl overflow-x-auto bg-white">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr
-                      class="bg-slate-50 border-b border-slate-200/80 text-slate-600 font-bold uppercase text-[10px]"
+              <div class="space-y-3">
+                @for (item of installmentPreview(); track item.installment_number) {
+                  <div
+                    class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 sm:p-4 hover:border-emerald-300/70 transition space-y-3"
+                  >
+                    <div
+                      class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70"
                     >
-                      <th scope="col" class="py-2 px-3">#</th>
-                      <th scope="col" class="py-2 px-3">Due Date</th>
-                      <th scope="col" class="py-2 px-3">Particulars & Category</th>
-                      <th scope="col" class="py-2 px-3 text-right">Amount</th>
-                      <th scope="col" class="w-10"><span class="sr-only">Remove</span></th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 font-medium">
-                    @for (item of installmentPreview(); track item.installment_number) {
-                      <tr class="hover:bg-slate-50/60 transition">
-                        <td class="py-2 px-3 font-bold text-slate-800">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold tabular-nums shrink-0"
+                        >
+                          #{{ $index + 1 }}
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 shrink-0">
                           Inst. {{ item.installment_number }}
-                        </td>
-                        <td class="py-2 px-3">
-                          <input
-                            [value]="item.due_date"
-                            [attr.aria-label]="'Due date for installment ' + item.installment_number"
-                            (input)="
-                              item.manualLineId
-                                ? updateManualPaymentLine(item.manualLineId, {
-                                    due_date: $any($event.target).value,
-                                  })
-                                : updateScheduleDate(item.installment_number, $event)
-                            "
-                            type="date"
-                            [min]="
-                              item.category === 'rent' ? agreementForm.value.start_date || null : null
-                            "
-                            [max]="
-                              item.category === 'rent' ? agreementForm.value.end_date || null : null
-                            "
-                            class="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs tabular-nums"
-                            required
-                          />
-                        </td>
-                        <td class="py-2 px-3 min-w-[320px]">
-                          <div class="text-[10px] text-slate-600 font-mono truncate mb-0.5">
-                            {{ scheduleReference(item) }}
-                          </div>
-                          <div class="flex gap-1.5">
-                            @if (item.manualLineId) {
-                              <select
-                                [value]="item.category"
-                                [attr.aria-label]="
-                                  'Category for installment ' + item.installment_number
-                                "
-                                (change)="updateManualPaymentCategory(item.manualLineId, $event)"
-                                class="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
-                              >
-                                <option
-                                  value="rent"
-                                  [disabled]="
-                                    item.category !== 'rent' &&
-                                    (agreementForm.value.payment_count || 0) >= 36
-                                  "
-                                >
-                                  Rent
-                                </option>
-                                <option value="security">Security</option>
-                                <option value="commission">Commission</option>
-                              </select>
-                            } @else {
-                              <span
-                                class="inline-flex h-8 items-center rounded-md bg-slate-50 px-2 text-[11px] font-bold text-slate-600"
-                                >Rent</span
-                              >
-                            }
-                            <input
-                              [value]="item.particulars"
-                              [attr.aria-label]="
-                                'Particulars for installment ' + item.installment_number
-                              "
-                              (input)="
-                                item.manualLineId
-                                  ? updateManualPaymentLine(item.manualLineId, {
-                                      particulars: $any($event.target).value,
-                                    })
-                                  : updateScheduleParticulars(item.installment_number, $event)
-                              "
-                              placeholder="Enter particulars..."
-                              required
-                              class="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2 text-xs"
+                        </span>
+                        <span class="text-[11px] text-slate-600 font-mono truncate">
+                          {{ scheduleReference(item) }}
+                        </span>
+                      </div>
+
+                      @if (item.manualLineId) {
+                        <button
+                          type="button"
+                          (click)="removeManualPaymentLine(item.manualLineId)"
+                          [attr.aria-label]="'Remove payment line ' + ($index + 1)"
+                          title="Remove payment line"
+                          class="inline-flex min-h-9 px-2.5 items-center gap-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 text-xs font-semibold transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 7h12m-10 0V5h8v2m-7 0 1 13h4l1-13M10 11v5m4-5v5"
                             />
-                          </div>
-                        </td>
-                        <td class="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">
-                          <div class="flex items-center justify-end gap-1">
-                            <input
-                              [value]="item.amount"
-                              [attr.aria-label]="
-                                'Amount for installment ' + item.installment_number
+                          </svg>
+                          <span>Remove</span>
+                        </button>
+                      }
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label
+                          [for]="'oa-inst-date-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Due Date
+                        </label>
+                        <input
+                          [id]="'oa-inst-date-' + item.installment_number"
+                          [value]="item.due_date"
+                          [attr.aria-label]="'Due date for installment ' + item.installment_number"
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  due_date: $any($event.target).value,
+                                })
+                              : updateScheduleDate(item.installment_number, $event)
+                          "
+                          type="date"
+                          [min]="
+                            item.category === 'rent' ? agreementForm.value.start_date || null : null
+                          "
+                          [max]="
+                            item.category === 'rent' ? agreementForm.value.end_date || null : null
+                          "
+                          class="bm-input bg-white text-xs tabular-nums"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'oa-inst-category-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Category
+                        </label>
+                        @if (item.manualLineId) {
+                          <select
+                            [id]="'oa-inst-category-' + item.installment_number"
+                            [value]="item.category"
+                            [attr.aria-label]="
+                              'Category for installment ' + item.installment_number
+                            "
+                            (change)="updateManualPaymentCategory(item.manualLineId, $event)"
+                            class="bm-input bg-white text-xs"
+                          >
+                            <option
+                              value="rent"
+                              [disabled]="
+                                item.category !== 'rent' &&
+                                (agreementForm.value.payment_count || 0) >= 36
                               "
-                              (input)="
-                                item.manualLineId
-                                  ? updateManualPaymentLine(item.manualLineId, {
-                                      amount: +$any($event.target).value || 0,
-                                    })
-                                  : updateScheduleAmount(item.installment_number, $event)
-                              "
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              class="h-8 w-28 rounded-md border border-slate-200 bg-white px-2 text-right text-xs tabular-nums font-bold"
-                              required
-                            />
-                          </div>
-                        </td>
-                        <td class="py-2 px-2 text-center">
-                          @if (item.manualLineId) {
-                            <button
-                              type="button"
-                              (click)="removeManualPaymentLine(item.manualLineId)"
-                              aria-label="Remove payment line"
-                              title="Remove payment line"
-                              class="inline-flex min-w-9 min-h-9 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500"
                             >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                stroke-width="1.75"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M6 7h12m-10 0V5h8v2m-7 0 1 13h4l1-13M10 11v5m4-5v5"
-                                />
-                              </svg>
-                            </button>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                              Rent
+                            </option>
+                            <option value="security">Security</option>
+                            <option value="commission">Commission</option>
+                          </select>
+                        } @else {
+                          <input
+                            [id]="'oa-inst-category-' + item.installment_number"
+                            type="text"
+                            value="Rent"
+                            readonly
+                            class="bm-input bg-slate-100/80 text-slate-700 font-semibold text-xs cursor-default"
+                          />
+                        }
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'oa-inst-particulars-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Particulars
+                        </label>
+                        <input
+                          [id]="'oa-inst-particulars-' + item.installment_number"
+                          [value]="item.particulars"
+                          [attr.aria-label]="
+                            'Particulars for installment ' + item.installment_number
+                          "
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  particulars: $any($event.target).value,
+                                })
+                              : updateScheduleParticulars(item.installment_number, $event)
+                          "
+                          placeholder="Enter particulars..."
+                          required
+                          class="bm-input bg-white text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          [for]="'oa-inst-amount-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Amount (AED)
+                        </label>
+                        <input
+                          [id]="'oa-inst-amount-' + item.installment_number"
+                          [value]="item.amount"
+                          [attr.aria-label]="'Amount for installment ' + item.installment_number"
+                          (input)="
+                            item.manualLineId
+                              ? updateManualPaymentLine(item.manualLineId, {
+                                  amount: +$any($event.target).value || 0,
+                                })
+                              : updateScheduleAmount(item.installment_number, $event)
+                          "
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          class="bm-input bg-white text-right text-xs tabular-nums font-bold"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                }
               </div>
             } @else {
               <div

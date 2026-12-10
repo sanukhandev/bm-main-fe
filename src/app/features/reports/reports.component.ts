@@ -28,6 +28,7 @@ import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
 import { BmPaginationComponent } from '../../shared/components/bm-pagination/bm-pagination.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { formatMoney, formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 
 const REPORT_TITLES: Record<ReportType, string> = {
@@ -98,6 +99,7 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
     BmStatusBadgeComponent,
     BmMoneyComponent,
     BmPaginationComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -105,6 +107,38 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
         [title]="title()"
         subtitle="Branch-scoped, backend-calculated financial & operational report"
       >
+        <div
+          class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 print:hidden"
+          role="group"
+          aria-label="Display mode"
+        >
+          <button
+            type="button"
+            (click)="viewMode.set('cards')"
+            [attr.aria-pressed]="viewMode() === 'cards'"
+            [class.bg-white]="viewMode() === 'cards'"
+            [class.text-slate-900]="viewMode() === 'cards'"
+            [class.shadow-2xs]="viewMode() === 'cards'"
+            [class.text-slate-600]="viewMode() !== 'cards'"
+            [class.hover:text-slate-900]="viewMode() !== 'cards'"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          >
+            Cards
+          </button>
+          <button
+            type="button"
+            (click)="viewMode.set('table')"
+            [attr.aria-pressed]="viewMode() === 'table'"
+            [class.bg-white]="viewMode() === 'table'"
+            [class.text-slate-900]="viewMode() === 'table'"
+            [class.shadow-2xs]="viewMode() === 'table'"
+            [class.text-slate-600]="viewMode() !== 'table'"
+            [class.hover:text-slate-900]="viewMode() !== 'table'"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          >
+            Table
+          </button>
+        </div>
         @if (response()?.data?.length) {
           <button
             type="button"
@@ -283,68 +317,161 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
           </div>
         }
 
-        <!-- Table Container -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                >
-                  @for (column of columns(); track column.key) {
-                    <th scope="col" class="p-4 whitespace-nowrap">{{ column.label }}</th>
+        <!-- Report Records: Cards (Default) or Table -->
+        @if (viewMode() === 'cards') {
+          <div class="space-y-3">
+            @for (
+              row of response()?.data || [];
+              track row['id'] ??
+                row['agreement_id'] ??
+                row['installment_id'] ??
+                row['document_no'] ??
+                row['date'] ??
+                $index
+            ) {
+              <bm-record-card [compact]="true">
+                <div card-header class="flex flex-wrap items-center gap-2">
+                  @if (primaryColumn(); as firstCol) {
+                    @if (firstCol.key === 'agreement_no' && rowLink(row)) {
+                      <a
+                        class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
+                        [routerLink]="rowLink(row)"
+                      >
+                        {{ display(row, firstCol.key) }}
+                      </a>
+                    } @else {
+                      <span class="text-sm font-extrabold text-slate-900 tabular-nums">
+                        {{ display(row, firstCol.key) }}
+                      </span>
+                    }
                   }
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (
-                  row of response()?.data || [];
-                  track row['id'] ??
-                    row['agreement_id'] ??
-                    row['installment_id'] ??
-                    row['document_no'] ??
-                    row['date'] ??
-                    $index
-                ) {
-                  <tr class="hover:bg-slate-50/60 transition-colors">
+                  @if (row['status'] !== undefined && row['status'] !== null && row['status'] !== '') {
+                    <bm-status-badge [status]="value(row, 'status')"></bm-status-badge>
+                  }
+                  @if (
+                    row['direction'] !== undefined &&
+                    row['direction'] !== null &&
+                    row['direction'] !== ''
+                  ) {
+                    <bm-status-badge [status]="value(row, 'direction')"></bm-status-badge>
+                  }
+                </div>
+
+                <div card-actions class="text-right">
+                  @if (primaryMoneyColumn(); as moneyCol) {
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      {{ moneyCol.label }}
+                    </div>
+                    <div class="text-base font-extrabold text-slate-900 tabular-nums">
+                      <bm-money [amount]="scalar(row[moneyCol.key])" size="0.85em" />
+                    </div>
+                  }
+                </div>
+
+                @if (detailColumns().length) {
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    @for (column of detailColumns(); track column.key) {
+                      <div class="min-w-0">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          {{ column.label }}
+                        </div>
+                        <div class="mt-0.5 font-semibold text-slate-800 tabular-nums break-words">
+                          @if (column.key === 'agreement_no' && rowLink(row)) {
+                            <a
+                              class="text-emerald-700 font-semibold hover:underline"
+                              [routerLink]="rowLink(row)"
+                            >
+                              {{ value(row, column.key) }}
+                            </a>
+                          } @else if (isMoney(column.key)) {
+                            <bm-money [amount]="scalar(row[column.key])" size="0.85em" />
+                          } @else {
+                            {{ display(row, column.key) }}
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </bm-record-card>
+            } @empty {
+              <div
+                class="rounded-2xl border border-slate-200/90 bg-white p-8 text-center text-xs text-slate-600 font-medium shadow-xs"
+              >
+                No report records match the selected filter criteria.
+              </div>
+            }
+
+            <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
+              <bm-pagination
+                [meta]="paginationMeta()"
+                (pageChange)="load($event)"
+              ></bm-pagination>
+            </div>
+          </div>
+        } @else {
+          <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr
+                    class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
+                  >
                     @for (column of columns(); track column.key) {
-                      <td class="p-4 whitespace-nowrap tabular-nums">
-                        @if (column.key === 'status') {
-                          <bm-status-badge [status]="value(row, column.key)"></bm-status-badge>
-                        } @else if (column.key === 'agreement_no' && rowLink(row)) {
-                          <a
-                            class="text-emerald-700 font-semibold hover:underline"
-                            [routerLink]="rowLink(row)"
-                          >
-                            {{ value(row, column.key) }}
-                          </a>
-                        } @else if (isMoney(column.key)) {
-                          <bm-money [amount]="scalar(row[column.key])" size="0.85em" />
-                        } @else {
-                          {{ display(row, column.key) }}
-                        }
-                      </td>
+                      <th scope="col" class="p-4 whitespace-nowrap">{{ column.label }}</th>
                     }
                   </tr>
-                } @empty {
-                  <tr>
-                    <td
-                      class="p-8 text-center text-slate-600 font-medium"
-                      [attr.colspan]="columns().length"
-                    >
-                      No report records match the selected filter criteria.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (
+                    row of response()?.data || [];
+                    track row['id'] ??
+                      row['agreement_id'] ??
+                      row['installment_id'] ??
+                      row['document_no'] ??
+                      row['date'] ??
+                      $index
+                  ) {
+                    <tr class="hover:bg-slate-50/60 transition-colors">
+                      @for (column of columns(); track column.key) {
+                        <td class="p-4 whitespace-nowrap tabular-nums">
+                          @if (column.key === 'status') {
+                            <bm-status-badge [status]="value(row, column.key)"></bm-status-badge>
+                          } @else if (column.key === 'agreement_no' && rowLink(row)) {
+                            <a
+                              class="text-emerald-700 font-semibold hover:underline"
+                              [routerLink]="rowLink(row)"
+                            >
+                              {{ value(row, column.key) }}
+                            </a>
+                          } @else if (isMoney(column.key)) {
+                            <bm-money [amount]="scalar(row[column.key])" size="0.85em" />
+                          } @else {
+                            {{ display(row, column.key) }}
+                          }
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td
+                        class="p-8 text-center text-slate-600 font-medium"
+                        [attr.colspan]="columns().length"
+                      >
+                        No report records match the selected filter criteria.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
 
-          <bm-pagination
-            [meta]="paginationMeta()"
-            (pageChange)="load($event)"
-          ></bm-pagination>
-        </div>
+            <bm-pagination
+              [meta]="paginationMeta()"
+              (pageChange)="load($event)"
+            ></bm-pagination>
+          </div>
+        }
       }
     </div>
   `,
@@ -358,6 +485,7 @@ export class ReportsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly loadTrigger$ = new Subject<number>();
 
+  readonly viewMode = signal<'cards' | 'table'>('cards');
   readonly type = signal<ReportType>('owner-agreements');
   readonly response = signal<ReportResponse | null>(null);
   readonly loading = signal(true);
@@ -433,6 +561,30 @@ export class ReportsComponent implements OnInit {
       { key: 'agreement_amount', label: 'Value' },
       { key: 'outstanding_amount', label: 'Outstanding' },
     ];
+  });
+
+  readonly primaryColumn = computed(() => this.columns()[0] ?? null);
+
+  readonly primaryMoneyColumn = computed(() => {
+    const priority = ['amount', 'total_amount', 'outstanding_amount', 'net', 'running_balance'];
+    const cols = this.columns();
+    for (const key of priority) {
+      const match = cols.find((c) => c.key === key);
+      if (match) return match;
+    }
+    return null;
+  });
+
+  readonly detailColumns = computed(() => {
+    const firstKey = this.primaryColumn()?.key;
+    const moneyKey = this.primaryMoneyColumn()?.key;
+    return this.columns().filter(
+      (c) =>
+        c.key !== firstKey &&
+        c.key !== moneyKey &&
+        c.key !== 'status' &&
+        c.key !== 'direction',
+    );
   });
 
   readonly summaryEntries = computed<[string, string | number | null][]>(() => {

@@ -22,6 +22,7 @@ import { BmLoadingStateComponent } from '../../shared/components/bm-loading-stat
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 
 @Component({
@@ -36,6 +37,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
     BmErrorStateComponent,
     BmStatusBadgeComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -267,48 +269,84 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                 </span>
               </div>
 
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                    >
-                      <th scope="col" class="py-3 px-4">Date</th>
-                      <th scope="col" class="py-3 px-4">Inward</th>
-                      <th scope="col" class="py-3 px-4">Outward</th>
-                      <th scope="col" class="py-3 px-4 text-right">Net Position</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (row of filteredMovement(); track row.date) {
-                      <tr class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3 px-4 font-medium text-slate-700 tabular-nums">
-                          {{ formatDate(row.date) }}
-                        </td>
-                        <td class="py-3 px-4 font-semibold text-emerald-700 tabular-nums">
+              <div class="space-y-3">
+                @for (row of filteredMovement(); track row.date) {
+                  <bm-record-card
+                    [compact]="true"
+                    [accent]="
+                      asNumber(row.net) > 0
+                        ? 'emerald'
+                        : asNumber(row.net) < 0
+                          ? 'rose'
+                          : 'slate'
+                    "
+                  >
+                    <div card-header class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-bold text-slate-900 tabular-nums">
+                        {{ formatDate(row.date) }}
+                      </span>
+                      <span
+                        class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                        [class.bg-emerald-50]="asNumber(row.net) > 0"
+                        [class.text-emerald-700]="asNumber(row.net) > 0"
+                        [class.border-emerald-200]="asNumber(row.net) > 0"
+                        [class.bg-rose-50]="asNumber(row.net) < 0"
+                        [class.text-rose-700]="asNumber(row.net) < 0"
+                        [class.border-rose-200]="asNumber(row.net) < 0"
+                        [class.bg-slate-100]="asNumber(row.net) === 0"
+                        [class.text-slate-600]="asNumber(row.net) === 0"
+                        [class.border-slate-200]="asNumber(row.net) === 0"
+                      >
+                        {{
+                          asNumber(row.net) > 0
+                            ? 'Net Surplus'
+                            : asNumber(row.net) < 0
+                              ? 'Net Outflow'
+                              : 'Balanced'
+                        }}
+                      </span>
+                    </div>
+
+                    <div card-actions class="text-right">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Net Position
+                      </div>
+                      <div
+                        class="text-base font-extrabold tabular-nums"
+                        [class.text-emerald-700]="asNumber(row.net) > 0"
+                        [class.text-rose-700]="asNumber(row.net) < 0"
+                        [class.text-slate-900]="asNumber(row.net) === 0"
+                      >
+                        <bm-money [amount]="row.net" size="0.85em" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Inward
+                        </div>
+                        <div class="mt-0.5 font-bold text-emerald-700 tabular-nums">
                           <bm-money [amount]="row.inward" size="0.85em" />
-                        </td>
-                        <td class="py-3 px-4 font-semibold text-rose-700 tabular-nums">
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Outward
+                        </div>
+                        <div class="mt-0.5 font-bold text-rose-700 tabular-nums">
                           <bm-money [amount]="row.outward" size="0.85em" />
-                        </td>
-                        <td
-                          class="py-3 px-4 text-right font-bold tabular-nums"
-                          [class.text-emerald-700]="asNumber(row.net) > 0"
-                          [class.text-rose-700]="asNumber(row.net) < 0"
-                          [class.text-slate-900]="asNumber(row.net) === 0"
-                        >
-                          <bm-money [amount]="row.net" size="0.85em" />
-                        </td>
-                      </tr>
-                    } @empty {
-                      <tr>
-                        <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
-                          No cash movement records available.
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+                    </div>
+                  </bm-record-card>
+                } @empty {
+                  <div
+                    class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-8 text-center text-xs text-slate-600 font-medium"
+                  >
+                    No cash movement records available.
+                  </div>
+                }
               </div>
             </div>
           </section>
@@ -353,43 +391,48 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                 </span>
               </div>
 
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr
-                      class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-                    >
-                      <th scope="col" class="py-3 px-4">Payment Mode</th>
-                      <th scope="col" class="py-3 px-4">Direction</th>
-                      <th scope="col" class="py-3 px-4">Record Count</th>
-                      <th scope="col" class="py-3 px-4 text-right">Aggregated Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    @for (row of modes(); track row.payment_mode + row.direction) {
-                      <tr class="hover:bg-slate-50/60 transition-colors">
-                        <td class="py-3 px-4">
-                          <bm-status-badge [status]="row.payment_mode"></bm-status-badge>
-                        </td>
-                        <td class="py-3 px-4">
-                          <bm-status-badge [status]="row.direction"></bm-status-badge>
-                        </td>
-                        <td class="py-3 px-4 font-semibold text-slate-800 tabular-nums">
-                          {{ row.count }} transactions
-                        </td>
-                        <td class="py-3 px-4 text-right font-bold text-slate-900 tabular-nums">
-                          <bm-money [amount]="row.amount" size="0.85em" />
-                        </td>
-                      </tr>
-                    } @empty {
-                      <tr>
-                        <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
-                          No payment mode breakdown available.
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+              <div class="space-y-3">
+                @for (row of modes(); track row.payment_mode + row.direction) {
+                  <bm-record-card
+                    [compact]="true"
+                    [accent]="
+                      row.direction === 'inward'
+                        ? 'emerald'
+                        : row.direction === 'outward'
+                          ? 'rose'
+                          : 'slate'
+                    "
+                  >
+                    <div card-header class="flex flex-wrap items-center gap-2">
+                      <bm-status-badge [status]="row.payment_mode"></bm-status-badge>
+                      <bm-status-badge [status]="row.direction"></bm-status-badge>
+                    </div>
+
+                    <div card-actions class="text-right">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Total Volume
+                      </div>
+                      <div class="text-base font-extrabold text-slate-900 tabular-nums">
+                        <bm-money [amount]="row.amount" size="0.85em" />
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Transaction Count
+                      </span>
+                      <span class="font-semibold text-slate-800 tabular-nums">
+                        {{ row.count }} transactions
+                      </span>
+                    </div>
+                  </bm-record-card>
+                } @empty {
+                  <div
+                    class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-8 text-center text-xs text-slate-600 font-medium"
+                  >
+                    No payment mode breakdown available.
+                  </div>
+                }
               </div>
             </div>
           </section>

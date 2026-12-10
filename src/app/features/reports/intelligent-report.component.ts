@@ -24,6 +24,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmRecordCardComponent } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { formatMoney, formatUaeDate } from '../../shared/utils/uae-formatters';
 import { ZaakiyOrbComponent } from '../zaakiy/components/zaakiy-orb.component';
@@ -42,6 +43,7 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
     BmErrorStateComponent,
     BmLoadingStateComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
     ZaakiyOrbComponent,
     IntelligentTrendChartComponent,
   ],
@@ -839,38 +841,41 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       @if (!zaakiy.skills.collections.top_overdue_tenants.length) {
                         <p class="text-xs text-slate-600">No overdue tenant balances.</p>
                       } @else {
-                        <div class="overflow-x-auto">
-                          <table class="w-full text-left text-xs">
-                            <thead>
-                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
-                                <th scope="col" class="py-1.5 pr-3">Tenant</th>
-                                <th scope="col" class="py-1.5 px-2 text-right">Overdue</th>
-                                <th scope="col" class="py-1.5 pl-2 text-right">Total Balance</th>
-                              </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                              @for (
-                                tenant of zaakiy.skills.collections.top_overdue_tenants;
-                                track tenant.id + '-' + tenant.customer_code
-                              ) {
-                                <tr>
-                                  <td class="py-2 pr-3 font-medium text-slate-900">
-                                    {{ tenant.display_name }}
-                                    <span class="text-slate-600 font-normal">({{ tenant.customer_code }})</span>
-                                    @if (tenant.branch) {
-                                      <span class="text-slate-600 font-normal">· {{ tenant.branch }}</span>
-                                    }
-                                  </td>
-                                  <td class="py-2 px-2 text-right font-semibold text-rose-600 tabular-nums">
-                                    <bm-money [amount]="tenant.overdue" size="0.85em" />
-                                  </td>
-                                  <td class="py-2 pl-2 text-right font-medium text-slate-700 tabular-nums">
-                                    <bm-money [amount]="tenant.outstanding" size="0.85em" />
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
+                        <div class="space-y-2.5">
+                          @for (
+                            tenant of zaakiy.skills.collections.top_overdue_tenants;
+                            track tenant.id + '-' + tenant.customer_code
+                          ) {
+                            <bm-record-card [compact]="true" accent="rose">
+                              <div card-header class="space-y-0.5">
+                                <div class="text-xs font-bold text-slate-900">
+                                  {{ tenant.display_name }}
+                                </div>
+                                <div class="text-[11px] text-slate-600">
+                                  {{ tenant.customer_code }}
+                                  @if (tenant.branch) {
+                                    <span>· {{ tenant.branch }}</span>
+                                  }
+                                </div>
+                              </div>
+                              <div card-actions class="text-right">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                                  Overdue
+                                </div>
+                                <div class="text-sm font-extrabold text-rose-600 tabular-nums">
+                                  <bm-money [amount]="tenant.overdue" size="0.85em" />
+                                </div>
+                              </div>
+                              <div class="flex items-center justify-between text-xs">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Total Balance
+                                </span>
+                                <span class="font-semibold text-slate-800 tabular-nums">
+                                  <bm-money [amount]="tenant.outstanding" size="0.85em" />
+                                </span>
+                              </div>
+                            </bm-record-card>
+                          }
                         </div>
                       }
                     </div>
@@ -962,49 +967,48 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       @if (!zaakiy.skills.vacancy.longest_vacant.length) {
                         <p class="text-xs text-emerald-700">No vacant properties currently.</p>
                       } @else {
-                        <div class="overflow-x-auto">
-                          <table class="w-full text-left text-xs">
-                            <thead>
-                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
-                                <th scope="col" class="py-1.5 pr-3">Unit</th>
-                                <th scope="col" class="py-1.5 px-2">Status</th>
-                                <th scope="col" class="py-1.5 pl-2 text-right">Vacancy Days</th>
-                              </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                              @for (
-                                prop of zaakiy.skills.vacancy.longest_vacant;
-                                track prop.id + '-' + prop.property_code
-                              ) {
-                                <tr>
-                                  <td class="py-2 pr-3 font-medium text-slate-900">
-                                    {{ prop.property_code }}
-                                    @if (prop.name) {
-                                      <span class="text-slate-600 font-normal">— {{ prop.name }}</span>
-                                    }
-                                    @if (prop.branch) {
-                                      <span class="text-slate-600 font-normal">· {{ prop.branch }}</span>
-                                    }
-                                  </td>
-                                  <td class="py-2 px-2 text-slate-600">
-                                    {{ prop.available_for_leasing ? 'Leasable' : 'No owner cover' }}
-                                    @if (prop.open_work_order_count > 0) {
-                                      <span class="text-amber-700 font-semibold">
-                                        · {{ prop.open_work_order_count }} open WO
-                                      </span>
-                                    }
-                                  </td>
-                                  <td
-                                    class="py-2 pl-2 text-right font-semibold tabular-nums"
-                                    [class.text-rose-600]="(prop.vacancy_days ?? 0) >= 90"
-                                    [class.text-slate-700]="(prop.vacancy_days ?? 0) < 90"
-                                  >
-                                    {{ prop.vacancy_days !== null ? prop.vacancy_days + 'd' : 'New / Unleased' }}
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
+                        <div class="space-y-2.5">
+                          @for (
+                            prop of zaakiy.skills.vacancy.longest_vacant;
+                            track prop.id + '-' + prop.property_code
+                          ) {
+                            <bm-record-card
+                              [compact]="true"
+                              [accent]="(prop.vacancy_days ?? 0) >= 90 ? 'rose' : 'amber'"
+                            >
+                              <div card-header class="space-y-0.5">
+                                <div class="text-xs font-bold text-slate-900">
+                                  {{ prop.property_code }}
+                                  @if (prop.name) {
+                                    <span class="text-slate-600 font-medium">— {{ prop.name }}</span>
+                                  }
+                                </div>
+                                <div class="text-[11px] text-slate-600">
+                                  {{ prop.available_for_leasing ? 'Leasable' : 'No owner cover' }}
+                                  @if (prop.branch) {
+                                    <span>· {{ prop.branch }}</span>
+                                  }
+                                  @if (prop.open_work_order_count > 0) {
+                                    <span class="text-amber-700 font-semibold">
+                                      · {{ prop.open_work_order_count }} open WO
+                                    </span>
+                                  }
+                                </div>
+                              </div>
+                              <div card-actions class="text-right">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Vacancy
+                                </div>
+                                <div
+                                  class="text-sm font-extrabold tabular-nums"
+                                  [class.text-rose-600]="(prop.vacancy_days ?? 0) >= 90"
+                                  [class.text-slate-800]="(prop.vacancy_days ?? 0) < 90"
+                                >
+                                  {{ prop.vacancy_days !== null ? prop.vacancy_days + 'd' : 'New / Unleased' }}
+                                </div>
+                              </div>
+                            </bm-record-card>
+                          }
                         </div>
                       }
                     </div>
@@ -1072,51 +1076,65 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       ✓ No active agreements currently flagged for risk or coverage gaps.
                     </p>
                   } @else {
-                    <div class="overflow-x-auto">
-                      <table class="w-full text-left text-xs">
-                        <thead>
-                          <tr class="border-b border-slate-100 text-slate-600 font-semibold">
-                            <th scope="col" class="py-1.5 pr-3">Agreement</th>
-                            <th scope="col" class="py-1.5 px-2">Party / Unit</th>
-                            <th scope="col" class="py-1.5 px-2">Signals</th>
-                            <th scope="col" class="py-1.5 px-2 text-right">Ends</th>
-                            <th scope="col" class="py-1.5 pl-2 text-right">Overdue</th>
-                          </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                          @for (
-                            row of zaakiy.skills.agreement_risk.flagged_agreements;
-                            track row.type + '-' + row.id
-                          ) {
-                            <tr>
-                              <td class="py-2 pr-3 font-semibold">
-                                <a [routerLink]="row.route" class="text-emerald-700 hover:underline">
-                                  {{ row.agreement_no }}
-                                </a>
-                              </td>
-                              <td class="py-2 px-2 text-slate-700">
-                                {{ row.party_name }}
-                                @if (row.properties) {
-                                  <span class="text-slate-600">· {{ row.properties }}</span>
-                                }
-                              </td>
-                              <td class="py-2 px-2 text-slate-600">
-                                {{ formatSignalsList(row.signals) }}
-                              </td>
-                              <td class="py-2 px-2 text-right tabular-nums text-slate-600">
-                                {{ formatDate(row.end_date) }}
-                              </td>
-                              <td
-                                class="py-2 pl-2 text-right font-semibold tabular-nums"
-                                [class.text-rose-600]="Number(row.overdue) > 0"
-                                [class.text-slate-600]="Number(row.overdue) <= 0"
+                    <div class="space-y-3">
+                      @for (
+                        row of zaakiy.skills.agreement_risk.flagged_agreements;
+                        track row.type + '-' + row.id
+                      ) {
+                        <bm-record-card
+                          [compact]="true"
+                          [accent]="Number(row.overdue) > 0 ? 'rose' : 'amber'"
+                        >
+                          <div card-header class="space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <a
+                                [routerLink]="row.route"
+                                class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
                               >
-                                <bm-money [amount]="row.overdue" size="0.85em" />
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
+                                {{ row.agreement_no }}
+                              </a>
+                              <span class="text-xs font-semibold text-slate-800">
+                                {{ row.party_name }}
+                              </span>
+                            </div>
+                            @if (row.properties) {
+                              <div class="text-xs text-slate-600">{{ row.properties }}</div>
+                            }
+                          </div>
+
+                          <div card-actions class="text-right">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              Overdue
+                            </div>
+                            <div
+                              class="text-sm font-extrabold tabular-nums"
+                              [class.text-rose-600]="Number(row.overdue) > 0"
+                              [class.text-slate-700]="Number(row.overdue) <= 0"
+                            >
+                              <bm-money [amount]="row.overdue" size="0.85em" />
+                            </div>
+                          </div>
+
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div>
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Risk Signals
+                              </div>
+                              <div class="mt-0.5 font-medium text-slate-700">
+                                {{ formatSignalsList(row.signals) }}
+                              </div>
+                            </div>
+                            <div class="sm:text-right">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Ends
+                              </div>
+                              <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                                {{ formatDate(row.end_date) }}
+                              </div>
+                            </div>
+                          </div>
+                        </bm-record-card>
+                      }
                     </div>
                   }
                 </div>
@@ -1182,51 +1200,70 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       No agreements scheduled for renewal in the next 60 days.
                     </p>
                   } @else {
-                    <div class="overflow-x-auto">
-                      <table class="w-full text-left text-xs">
-                        <thead>
-                          <tr class="border-b border-slate-100 text-slate-600 font-semibold">
-                            <th scope="col" class="py-1.5 pr-3">Agreement</th>
-                            <th scope="col" class="py-1.5 px-2">Party</th>
-                            <th scope="col" class="py-1.5 px-2">Signals</th>
-                            <th scope="col" class="py-1.5 px-2 text-right">Days Left</th>
-                            <th scope="col" class="py-1.5 pl-2 text-right">Outstanding</th>
-                          </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                          @for (
-                            row of zaakiy.skills.renewals.candidates;
-                            track row.type + '-' + row.id
-                          ) {
-                            <tr>
-                              <td class="py-2 pr-3 font-semibold">
-                                <a [routerLink]="row.route" class="text-emerald-700 hover:underline">
-                                  {{ row.agreement_no }}
-                                </a>
-                              </td>
-                              <td class="py-2 px-2 text-slate-700">{{ row.party_name }}</td>
-                              <td class="py-2 px-2 text-slate-600">
-                                {{ formatSignalsList(row.renewal_signals) }}
-                              </td>
-                              <td
-                                class="py-2 px-2 text-right font-semibold tabular-nums"
-                                [class.text-rose-600]="row.days_until_expiry < 0"
-                                [class.text-amber-700]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
-                                [class.text-slate-700]="row.days_until_expiry > 30"
-                              >
-                                {{
-                                  row.days_until_expiry < 0
-                                    ? 'Expired ' + Math.abs(row.days_until_expiry) + 'd ago'
-                                    : row.days_until_expiry + 'd'
-                                }}
-                              </td>
-                              <td class="py-2 pl-2 text-right font-medium text-slate-700 tabular-nums">
-                                <bm-money [amount]="row.outstanding" size="0.85em" />
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
+                    <div class="space-y-3">
+                      @for (
+                        row of zaakiy.skills.renewals.candidates;
+                        track row.type + '-' + row.id
+                      ) {
+                        <bm-record-card
+                          [compact]="true"
+                          [accent]="
+                            row.days_until_expiry < 0
+                              ? 'rose'
+                              : row.days_until_expiry <= 30
+                                ? 'amber'
+                                : 'blue'
+                          "
+                        >
+                          <div card-header class="flex flex-wrap items-center gap-2">
+                            <a
+                              [routerLink]="row.route"
+                              class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
+                            >
+                              {{ row.agreement_no }}
+                            </a>
+                            <span class="text-xs font-semibold text-slate-800">
+                              {{ row.party_name }}
+                            </span>
+                            <span
+                              class="text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums"
+                              [class.bg-rose-50]="row.days_until_expiry < 0"
+                              [class.text-rose-700]="row.days_until_expiry < 0"
+                              [class.border-rose-200]="row.days_until_expiry < 0"
+                              [class.bg-amber-50]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                              [class.text-amber-700]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                              [class.border-amber-200]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                              [class.bg-slate-100]="row.days_until_expiry > 30"
+                              [class.text-slate-700]="row.days_until_expiry > 30"
+                              [class.border-slate-200]="row.days_until_expiry > 30"
+                            >
+                              {{
+                                row.days_until_expiry < 0
+                                  ? 'Expired ' + Math.abs(row.days_until_expiry) + 'd ago'
+                                  : row.days_until_expiry + 'd left'
+                              }}
+                            </span>
+                          </div>
+
+                          <div card-actions class="text-right">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              Outstanding
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-900 tabular-nums">
+                              <bm-money [amount]="row.outstanding" size="0.85em" />
+                            </div>
+                          </div>
+
+                          <div class="text-xs">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                              Renewal Signals
+                            </span>
+                            <span class="mt-0.5 font-medium text-slate-700 block">
+                              {{ formatSignalsList(row.renewal_signals) }}
+                            </span>
+                          </div>
+                        </bm-record-card>
+                      }
                     </div>
                   }
                 </div>
@@ -1324,45 +1361,62 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       @if (!zaakiy.skills.maintenance.oldest_open.length) {
                         <p class="text-xs text-emerald-700">✓ No open maintenance work orders.</p>
                       } @else {
-                        <div class="overflow-x-auto">
-                          <table class="w-full text-left text-xs">
-                            <thead>
-                              <tr class="border-b border-slate-100 text-slate-600 font-semibold">
-                                <th scope="col" class="py-1.5 pr-3">Work Order</th>
-                                <th scope="col" class="py-1.5 px-2">Unit</th>
-                                <th scope="col" class="py-1.5 px-2">Priority</th>
-                                <th scope="col" class="py-1.5 pl-2 text-right">Age</th>
-                              </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                              @for (
-                                wo of zaakiy.skills.maintenance.oldest_open;
-                                track wo.id + '-' + wo.work_order_no
-                              ) {
-                                <tr>
-                                  <td class="py-2 pr-3 font-medium text-slate-900">
+                        <div class="space-y-2.5">
+                          @for (
+                            wo of zaakiy.skills.maintenance.oldest_open;
+                            track wo.id + '-' + wo.work_order_no
+                          ) {
+                            <bm-record-card
+                              [compact]="true"
+                              [accent]="
+                                wo.priority === 'urgent' || wo.priority === 'high' || wo.age_days >= 60
+                                  ? 'rose'
+                                  : 'amber'
+                              "
+                            >
+                              <div card-header class="space-y-0.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                  <span class="text-xs font-extrabold text-slate-900 tabular-nums">
                                     {{ wo.work_order_no }}
-                                    <span class="text-slate-600 font-normal">— {{ wo.title }}</span>
-                                  </td>
-                                  <td class="py-2 px-2 text-slate-600">{{ wo.property_code }}</td>
-                                  <td
-                                    class="py-2 px-2 uppercase text-[10px] font-bold"
-                                    [class.text-rose-600]="wo.priority === 'urgent' || wo.priority === 'high'"
-                                    [class.text-slate-600]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                  </span>
+                                  <span
+                                    class="uppercase text-[10px] font-bold px-2 py-0.5 rounded border"
+                                    [class.bg-rose-50]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                    [class.text-rose-700]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                    [class.border-rose-200]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                    [class.bg-slate-100]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                    [class.text-slate-700]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                    [class.border-slate-200]="wo.priority !== 'urgent' && wo.priority !== 'high'"
                                   >
                                     {{ wo.priority }}
-                                  </td>
-                                  <td
-                                    class="py-2 pl-2 text-right font-semibold tabular-nums"
-                                    [class.text-rose-600]="wo.age_days >= 60"
-                                    [class.text-slate-700]="wo.age_days < 60"
-                                  >
-                                    {{ wo.age_days }}d
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
+                                  </span>
+                                </div>
+                                <div class="text-xs text-slate-700 font-medium">
+                                  {{ wo.title }}
+                                </div>
+                              </div>
+
+                              <div card-actions class="text-right">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Age
+                                </div>
+                                <div
+                                  class="text-sm font-extrabold tabular-nums"
+                                  [class.text-rose-600]="wo.age_days >= 60"
+                                  [class.text-slate-800]="wo.age_days < 60"
+                                >
+                                  {{ wo.age_days }}d
+                                </div>
+                              </div>
+
+                              <div class="flex items-center justify-between text-xs">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Unit
+                                </span>
+                                <span class="font-semibold text-slate-800">{{ wo.property_code }}</span>
+                              </div>
+                            </bm-record-card>
+                          }
                         </div>
                       }
                     </div>
@@ -1534,79 +1588,87 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </p>
             </div>
           } @else {
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold">
-                    <th scope="col" class="py-2.5 px-3">Severity</th>
-                    <th scope="col" class="py-2.5 px-3">Finding Detail</th>
-                    <th scope="col" class="py-2.5 px-3">Calculation Basis</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Financial Exposure</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 font-medium">
-                  @for (finding of report()!.findings; track finding.title) {
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-3 px-3">
-                        <span
-                          class="uppercase text-[10px] font-extrabold px-2.5 py-0.5 rounded border inline-flex items-center gap-1"
-                          [class.bg-rose-50]="finding.severity === 'high'"
-                          [class.text-rose-700]="finding.severity === 'high'"
-                          [class.border-rose-200]="finding.severity === 'high'"
-                          [class.bg-amber-50]="finding.severity === 'medium'"
-                          [class.text-amber-700]="finding.severity === 'medium'"
-                          [class.border-amber-200]="finding.severity === 'medium'"
-                          [class.bg-slate-100]="finding.severity === 'low'"
-                          [class.text-slate-700]="finding.severity === 'low'"
-                          [class.border-slate-200]="finding.severity === 'low'"
-                        >
-                          ● {{ finding.severity }}
-                        </span>
-                      </td>
-                      <td class="py-3 px-3">
-                        <div class="font-bold text-slate-900">{{ finding.title }}</div>
-                        <div class="text-xs text-slate-600 mt-0.5">{{ finding.description }}</div>
-                      </td>
-                      <td class="py-3 px-3 text-slate-600 italic">
-                        {{ finding.calculation_basis || '—' }}
-                      </td>
-                      <td class="py-3 px-3 text-right font-bold text-rose-600 tabular-nums">
-                        @if (finding.amount) {
+            <div class="space-y-3">
+              @for (finding of report()!.findings; track finding.title) {
+                <bm-record-card
+                  [compact]="true"
+                  [accent]="
+                    finding.severity === 'high'
+                      ? 'rose'
+                      : finding.severity === 'medium'
+                        ? 'amber'
+                        : 'slate'
+                  "
+                >
+                  <div card-header class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="uppercase text-[10px] font-extrabold px-2.5 py-0.5 rounded border inline-flex items-center gap-1 shrink-0"
+                        [class.bg-rose-50]="finding.severity === 'high'"
+                        [class.text-rose-700]="finding.severity === 'high'"
+                        [class.border-rose-200]="finding.severity === 'high'"
+                        [class.bg-amber-50]="finding.severity === 'medium'"
+                        [class.text-amber-700]="finding.severity === 'medium'"
+                        [class.border-amber-200]="finding.severity === 'medium'"
+                        [class.bg-slate-100]="finding.severity === 'low'"
+                        [class.text-slate-700]="finding.severity === 'low'"
+                        [class.border-slate-200]="finding.severity === 'low'"
+                      >
+                        ● {{ finding.severity }}
+                      </span>
+                      <h3 class="text-sm font-bold text-slate-900">{{ finding.title }}</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                      {{ finding.description }}
+                    </p>
+                  </div>
+
+                  <div card-actions class="flex flex-col sm:items-end gap-1.5">
+                    @if (finding.amount) {
+                      <div class="text-right">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Financial Exposure
+                        </div>
+                        <div class="text-base font-extrabold text-rose-600 tabular-nums">
                           <bm-money [amount]="finding.amount" size="0.85em" />
-                        } @else {
-                          <span>—</span>
-                        }
-                      </td>
-                      <td class="py-3 px-3 text-right">
-                        @if (finding.navigation) {
-                          <a
-                            [routerLink]="finding.navigation"
-                            class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 underline"
-                          >
-                            <span>Review</span>
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-3.5 w-3.5"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M14 5l7 7m0 0l-7 7m7-7H3"
-                              />
-                            </svg>
-                          </a>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                        </div>
+                      </div>
+                    }
+                    @if (finding.navigation) {
+                      <a
+                        [routerLink]="finding.navigation"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-bold transition"
+                      >
+                        <span>Review</span>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          class="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M14 5l7 7m0 0l-7 7m7-7H3"
+                          />
+                        </svg>
+                      </a>
+                    }
+                  </div>
+
+                  <div class="text-xs">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Calculation Basis
+                    </span>
+                    <p class="mt-0.5 text-slate-600 italic leading-relaxed">
+                      {{ finding.calculation_basis || '—' }}
+                    </p>
+                  </div>
+                </bm-record-card>
+              }
             </div>
           }
         </div>
@@ -1642,41 +1704,54 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </div>
             </div>
 
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold">
-                    <th scope="col" class="py-2.5 px-3">Branch Name</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Operating Income</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Operating Cost</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Operational Result</th>
-                    <th scope="col" class="py-2.5 px-3 text-right">Margin %</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 font-medium">
-                  @for (b of report()!.branch_comparison; track b.branch_id) {
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-3 px-3 font-bold text-slate-900">{{ b.branch }}</td>
-                      <td class="py-3 px-3 text-right text-emerald-700 font-bold tabular-nums">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              @for (b of report()!.branch_comparison; track b.branch_id) {
+                <bm-record-card
+                  [compact]="true"
+                  [accent]="Number(b.operational_result) >= 0 ? 'emerald' : 'rose'"
+                >
+                  <div card-header class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900">{{ b.branch }}</span>
+                    <span
+                      class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"
+                    >
+                      Margin {{ b.margin ?? '—' }}%
+                    </span>
+                  </div>
+
+                  <div card-actions class="text-right">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Operational Result
+                    </div>
+                    <div
+                      class="text-base font-extrabold tabular-nums"
+                      [class.text-[#047857]]="Number(b.operational_result) >= 0"
+                      [class.text-[#DC2626]]="Number(b.operational_result) < 0"
+                    >
+                      <bm-money [amount]="b.operational_result" size="0.85em" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Operating Income
+                      </div>
+                      <div class="mt-0.5 font-bold text-emerald-700 tabular-nums">
                         <bm-money [amount]="b.operating_income" size="0.85em" />
-                      </td>
-                      <td class="py-3 px-3 text-right text-rose-600 font-bold tabular-nums">
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Operating Cost
+                      </div>
+                      <div class="mt-0.5 font-bold text-rose-600 tabular-nums">
                         <bm-money [amount]="b.operating_cost" size="0.85em" />
-                      </td>
-                      <td
-                        class="py-3 px-3 text-right font-extrabold tabular-nums"
-                        [class.text-[#047857]]="Number(b.operational_result) >= 0"
-                        [class.text-[#DC2626]]="Number(b.operational_result) < 0"
-                      >
-                        <bm-money [amount]="b.operational_result" size="0.85em" />
-                      </td>
-                      <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
-                        {{ b.margin ?? '—' }}%
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                      </div>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
             </div>
           </div>
         }

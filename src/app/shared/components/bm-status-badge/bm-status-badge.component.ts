@@ -1,161 +1,130 @@
-import { Component, Input, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+
+const POSITIVE_STATUSES = new Set([
+  'active',
+  'approved',
+  'commenced',
+  'paid',
+  'completed',
+  'resolved',
+  'occupied',
+  'available',
+  'inward',
+  'credit',
+  'owner',
+  'posted',
+  'cleared',
+]);
+
+const WARNING_STATUSES = new Set([
+  'pending_approval',
+  'pending',
+  'in_progress',
+  'open',
+  'assigned',
+  'cheque',
+  'medium',
+  'normal',
+  'partially_paid',
+  'deposited',
+  'on_hold',
+  'partially_occupied',
+]);
+
+const DANGER_STATUSES = new Set([
+  'terminated',
+  'inactive',
+  'overdue',
+  'defaulted',
+  'cancelled',
+  'urgent',
+  'high',
+  'outward',
+  'debit',
+  'under_maintenance',
+  'unpaid',
+  'void',
+  'voided',
+  'bounced',
+  'suspended',
+]);
+
+const INFO_STATUSES = new Set([
+  'tenant',
+  'residential',
+  'individual',
+  'monthly',
+  'quarterly',
+  'bank_transfer',
+  'apartment',
+  'villa',
+  'low',
+  'sent',
+  'commercial',
+  'organization',
+  'semi_annual',
+  'annual',
+  'shop',
+  'office',
+  'warehouse',
+  'space',
+  'labor_camp',
+  'land',
+  'garage',
+  'converted',
+]);
 
 @Component({
   selector: 'bm-status-badge',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
       class="inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-full text-[11px] font-semibold capitalize border shadow-2xs whitespace-nowrap"
       [ngClass]="badgeClass()"
     >
       <span class="w-1.5 h-1.5 rounded-full" [ngClass]="dotClass()"></span>
-      {{ formatLabel(status) }}
+      {{ formatLabel(status()) }}
     </span>
   `,
 })
 export class BmStatusBadgeComponent {
-  @Input({ required: true }) status!: string;
+  readonly status = input.required<string>();
 
-  badgeClass = computed(() => {
-    const s = (this.status || '').toLowerCase();
-    switch (s) {
-      // Approved / Active / Commenced / Paid / Completed / Resolved / Occupied / Available / Inward
-      case 'active':
-      case 'approved':
-      case 'commenced':
-      case 'paid':
-      case 'completed':
-      case 'resolved':
-      case 'occupied':
-      case 'available':
-      case 'inward':
-      case 'credit':
-      case 'owner':
-        return 'bg-[#DDE5DD] text-[#193D32] border-[#285746]/20';
-
-      // Pending / In Progress / Open / Assigned / Cheque / Medium / Normal
-      case 'draft':
-        return 'bg-[#EAE6DE] text-[#74776F] border-[#D8D4CB]';
-      case 'pending_approval':
-      case 'pending':
-      case 'in_progress':
-      case 'open':
-      case 'assigned':
-      case 'cheque':
-      case 'medium':
-      case 'normal':
-      case 'partially_paid':
-        return 'bg-[#EEE6D5] text-[#A77A35] border-[#D6C49D]/30';
-
-      // Terminated / Inactive / Overdue / Defaulted / Cancelled / Urgent / High / Outward / Void
-      case 'terminated':
-      case 'inactive':
-      case 'overdue':
-      case 'defaulted':
-      case 'cancelled':
-      case 'urgent':
-      case 'high':
-      case 'outward':
-      case 'debit':
-      case 'under_maintenance':
-      case 'unpaid':
-      case 'void':
-        return 'bg-[#EDDEDF] text-[#A45454] border-[#B98D91]/30';
-
-      // Tenant / Individual / Monthly / Quarterly / Bank Transfer / Low
-      case 'tenant':
-      case 'residential':
-      case 'individual':
-      case 'monthly':
-      case 'quarterly':
-      case 'bank_transfer':
-      case 'apartment':
-      case 'villa':
-      case 'low':
-      case 'sent':
-        return 'bg-[#DDE5E6] text-[#567C83] border-[#829A9E]/30';
-
-      // Commercial / Organization
-      case 'commercial':
-      case 'organization':
-      case 'semi_annual':
-      case 'annual':
-      case 'shop':
-      case 'office':
-      case 'warehouse':
-      case 'space':
-      case 'labor_camp':
-      case 'land':
-      case 'converted':
-        return 'bg-[#E6E5D8] text-[#969875] border-[#969875]/30';
-
-      // Expired / Archived / Vacant / Closed / Cash
-      case 'expired':
-      case 'archived':
-      case 'vacant':
-      case 'closed':
-      case 'cash':
-      case 'service':
-      case 'inventory':
-      default:
-        return 'bg-[#E2DED5] text-[#74776F] border-[#D8D4CB]';
+  readonly badgeClass = computed(() => {
+    const s = (this.status() || '').toLowerCase();
+    if (POSITIVE_STATUSES.has(s)) {
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
     }
+    if (WARNING_STATUSES.has(s)) {
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    }
+    if (DANGER_STATUSES.has(s)) {
+      return 'bg-rose-50 text-rose-800 border-rose-200';
+    }
+    if (INFO_STATUSES.has(s)) {
+      return 'bg-blue-50 text-blue-800 border-blue-200';
+    }
+    return 'bg-slate-100 text-slate-700 border-slate-200';
   });
 
-  dotClass = computed(() => {
-    const s = (this.status || '').toLowerCase();
-    switch (s) {
-      case 'active':
-      case 'approved':
-      case 'commenced':
-      case 'paid':
-      case 'completed':
-      case 'resolved':
-      case 'occupied':
-      case 'available':
-      case 'inward':
-      case 'credit':
-      case 'owner':
-        return 'bg-[#285746]';
-
-      case 'pending_approval':
-      case 'pending':
-      case 'in_progress':
-      case 'open':
-      case 'assigned':
-      case 'cheque':
-      case 'medium':
-      case 'normal':
-        return 'bg-[#A77A35]';
-
-      case 'terminated':
-      case 'inactive':
-      case 'overdue':
-      case 'defaulted':
-      case 'cancelled':
-      case 'urgent':
-      case 'high':
-      case 'outward':
-      case 'debit':
-      case 'under_maintenance':
-        return 'bg-[#A45454]';
-
-      case 'tenant':
-      case 'residential':
-      case 'individual':
-      case 'monthly':
-      case 'quarterly':
-      case 'bank_transfer':
-      case 'apartment':
-      case 'villa':
-      case 'low':
-        return 'bg-[#567C83]';
-
-      default:
-        return 'bg-[#74776F]';
+  readonly dotClass = computed(() => {
+    const s = (this.status() || '').toLowerCase();
+    if (POSITIVE_STATUSES.has(s)) {
+      return 'bg-emerald-600';
     }
+    if (WARNING_STATUSES.has(s)) {
+      return 'bg-amber-600';
+    }
+    if (DANGER_STATUSES.has(s)) {
+      return 'bg-rose-600';
+    }
+    if (INFO_STATUSES.has(s)) {
+      return 'bg-blue-600';
+    }
+    return 'bg-slate-500';
   });
 
   formatLabel(val: string): string {

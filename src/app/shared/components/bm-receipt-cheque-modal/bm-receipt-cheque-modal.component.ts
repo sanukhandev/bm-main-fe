@@ -303,7 +303,7 @@ const VOUCHER_PRINT_STYLES = `
                   class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-4 border-b border-slate-100"
                 >
                   <div class="flex-1 space-y-1">
-                    <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                       {{
                         transaction()!.direction === 'inward'
                           ? 'RECEIVED WITH THANKS FROM'
@@ -356,7 +356,7 @@ const VOUCHER_PRINT_STYLES = `
 
                 <!-- Row 2: Amount in Words Line -->
                 <div class="pb-4 border-b border-slate-100 space-y-1">
-                  <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                     THE SUM OF DIRHAMS
                   </div>
                   <div
@@ -486,7 +486,7 @@ const VOUCHER_PRINT_STYLES = `
                       BAITHUL MADEENA<br />VERIFIED<br />OFFICIAL SEAL
                     </div>
                   </div>
-                  <div class="text-[10px] text-slate-400 font-medium">Digital Audit Trail</div>
+                  <div class="text-[10px] text-slate-600 font-medium">Digital Audit Trail</div>
                 </div>
 
                 <div class="space-y-8">

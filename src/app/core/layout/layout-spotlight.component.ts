@@ -82,7 +82,7 @@ export interface PageSearchItem {
               (input)="onSearchInput($event)"
               (keydown)="onSearchKeydown($event)"
               placeholder="Type a command, page name, or search term..."
-              class="w-full bg-transparent text-sm sm:text-base font-medium text-slate-900 placeholder-slate-400 outline-none border-none focus:ring-0"
+              class="w-full bg-transparent text-base font-medium text-slate-900 placeholder-slate-400 outline-none border-none focus:ring-0"
             />
 
             @if (searchQuery()) {
@@ -116,7 +116,7 @@ export interface PageSearchItem {
           </div>
 
           <!-- Spotlight Results List -->
-          <div class="flex-1 overflow-y-auto p-2 sm:p-3 space-y-1">
+          <div #resultsContainer class="flex-1 overflow-y-auto p-2 sm:p-3 space-y-1">
             @if (filteredSearchResults().length > 0) {
               <div
                 class="px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center"
@@ -132,6 +132,7 @@ export interface PageSearchItem {
               ) {
                 <button
                   type="button"
+                  [attr.data-spotlight-index]="idx"
                   (click)="selectSearchResult(item)"
                   (mouseenter)="selectedIndex.set(idx)"
                   [class.bg-emerald-50/80]="selectedIndex() === idx"
@@ -370,6 +371,7 @@ export class LayoutSpotlightComponent {
   readonly closed = output<void>();
 
   @ViewChild('searchInput') searchInputRef?: ElementRef<HTMLInputElement>;
+  @ViewChild('resultsContainer') resultsContainerRef?: ElementRef<HTMLDivElement>;
 
   readonly searchQuery = signal('');
   readonly selectedIndex = signal(0);
@@ -820,10 +822,14 @@ export class LayoutSpotlightComponent {
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.selectedIndex.update((idx) => (idx + 1) % results.length);
+      const nextIdx = (this.selectedIndex() + 1) % results.length;
+      this.selectedIndex.set(nextIdx);
+      this.scrollResultIntoView(nextIdx);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      this.selectedIndex.update((idx) => (idx - 1 + results.length) % results.length);
+      const prevIdx = (this.selectedIndex() - 1 + results.length) % results.length;
+      this.selectedIndex.set(prevIdx);
+      this.scrollResultIntoView(prevIdx);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const selected = results[this.selectedIndex()];
@@ -831,6 +837,13 @@ export class LayoutSpotlightComponent {
         this.selectSearchResult(selected);
       }
     }
+  }
+
+  private scrollResultIntoView(index: number): void {
+    const el = this.resultsContainerRef?.nativeElement.querySelector<HTMLElement>(
+      `[data-spotlight-index="${index}"]`,
+    );
+    el?.scrollIntoView({ block: 'nearest' });
   }
 
   private recordSearchResults(query: string, includeAudit: boolean): PageSearchItem[] {

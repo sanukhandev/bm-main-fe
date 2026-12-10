@@ -99,28 +99,28 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/customers/owners"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Owners</a
             >
             <a
               routerLink="/app/customers/tenants"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Tenants</a
             >
             <a
               routerLink="/app/customers/vendors"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Vendors</a
             >
             <a
               routerLink="/app/properties"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Properties</a
             >
 
@@ -133,14 +133,14 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/owner-agreements"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Owner Agreements</a
             >
             <a
               routerLink="/app/tenant-agreements"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Tenant Agreements</a
             >
 
@@ -154,35 +154,35 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
                 routerLink="/app/accounts/dashboard"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Accounts Dashboard</a
               >
               <a
                 routerLink="/app/accounts/inward"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Receipt Vouchers</a
               >
               <a
                 routerLink="/app/accounts/outward"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Payment Vouchers</a
               >
               <a
                 routerLink="/app/accounts/petty-cash"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Petty Cash Daybook</a
               >
               <a
                 routerLink="/app/accounts/reports"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Financial Reports</a
               >
             }
@@ -196,28 +196,28 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/maintenance/work-orders"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Work Orders</a
             >
             <a
               routerLink="/app/maintenance/inventory"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Inventory</a
             >
             <a
               routerLink="/app/billing/quotations"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Quotations</a
             >
             <a
               routerLink="/app/billing/invoices"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Invoices</a
             >
 
@@ -230,7 +230,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/zaakiy"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
             >
               <span>Zaakiy AI</span>
               <span
@@ -244,7 +244,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
                 routerLink="/app/reports/intelligent"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Intelligent AI Report</a
               >
             }
@@ -252,7 +252,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/reports/owner-agreements"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Core Operational Reports</a
             >
 
@@ -266,21 +266,21 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
                 routerLink="/app/administration/branches"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Branches</a
               >
               <a
                 routerLink="/app/administration/users"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Users</a
               >
               <a
                 routerLink="/app/administration/roles"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Roles</a
               >
             }
@@ -290,7 +290,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
                 routerLink="/app/administration/audit"
                 routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
                 (click)="closed.emit()"
-                class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+                class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
                 >Audit Log</a
               >
             }
@@ -304,21 +304,21 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
               routerLink="/app/about"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >About Application</a
             >
             <a
               routerLink="/app/faq"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >FAQ & Guide</a
             >
             <a
               routerLink="/app/privacy-terms"
               routerLinkActive="bg-emerald-50/80 text-emerald-800 font-semibold"
               (click)="closed.emit()"
-              class="block px-3 py-1.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
+              class="block px-3 py-2.5 rounded-lg text-xs text-[#334155] hover:bg-slate-100"
               >Terms & Privacy</a
             >
           </nav>

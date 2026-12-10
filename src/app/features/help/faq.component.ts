@@ -5,13 +5,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
 import { HelpGuideApiService, HelpGuidePage, HelpGuideSummary } from '../../core/api/help-guide-api.service';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
+import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.component';
 
 @Component({
   selector: 'bm-faq',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink, BmPageHeaderComponent, ZaakiyWorkflowComponent],
+  imports: [CommonModule, RouterLink, BmPageHeaderComponent, BmLoadingStateComponent, ZaakiyWorkflowComponent],
   template: `
     <div class="max-w-[1140px] w-full mx-auto pb-16 font-sans text-[#0F172A]">
       <bm-page-header
@@ -54,7 +55,7 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
       }
 
       @if (loadingPage()) {
-        <div role="status" class="bm-card p-8 text-center text-sm text-slate-500">Loading guide…</div>
+        <bm-loading-state type="detail" />
       } @else if (selectedGuide(); as guide) {
         <article class="bm-card p-5 sm:p-7 space-y-7">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -121,9 +122,9 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
           }
 
           @if (guide.permissions?.length) {
-            <section class="rounded-xl border border-sky-200 bg-sky-50 p-4">
-              <h2 class="text-sm font-bold text-sky-950">Access and permissions</h2>
-              <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-sky-900">
+            <section class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <h2 class="text-sm font-bold text-slate-900">Access and permissions</h2>
+              <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
                 @for (permission of guide.permissions; track $index) { <li>{{ permission }}</li> }
               </ul>
             </section>
@@ -147,7 +148,7 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
           </div>
         </article>
       } @else if (loadingCatalog()) {
-        <div role="status" class="bm-card p-8 text-center text-sm text-slate-500">Loading guide topics…</div>
+        <bm-loading-state type="card" />
       } @else {
         <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="User guide topics">
           @for (guide of guides(); track guide.id) {
@@ -229,6 +230,9 @@ export class FaqComponent {
     const value = (event.target as HTMLInputElement).value;
     this.query.set(value);
     this.error.set(null);
+    if (value.trim() && this.selectedGuide()) {
+      this.showAllGuides();
+    }
     this.searchTerms.next(value);
   }
 

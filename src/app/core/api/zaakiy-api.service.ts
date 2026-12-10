@@ -327,6 +327,7 @@ export class ZaakiyApiService {
     history: ZaakiyHistoryItem[],
     conversationContext: ZaakiyConversationContext | null = null,
     threadId: string | null = null,
+    responseLanguage?: 'en-IN' | 'ml-IN' | 'ar-XA',
   ): Observable<ZaakiyStreamEvent> {
     return new Observable((subscriber) => {
       const controller = new AbortController();
@@ -338,6 +339,7 @@ export class ZaakiyApiService {
         body: JSON.stringify({
           message,
           ...(threadId ? { thread_id: threadId } : {}),
+          ...(responseLanguage ? { response_language: responseLanguage } : {}),
           history: history.slice(-20),
           ...(conversationContext ? { conversation_context: conversationContext } : {}),
         }),
@@ -383,6 +385,35 @@ export class ZaakiyApiService {
     });
   }
 
+  async synthesizeSpeech(request: {
+    text: string;
+  }): Promise<{ audio: string; mime_type: string }> {
+    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/speech'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: this.buildHeaders(),
+      body: JSON.stringify(request),
+    });
+    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Unable to generate speech.'));
+    return (await response.json()) as { audio: string; mime_type: string };
+  }
+
+  async transcribeSpeech(audio: Blob): Promise<{ text: string; language: 'en-IN' | 'ml-IN' | 'ar-XA' }> {
+    const form = new FormData();
+    const extension = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'mp4' : 'webm';
+    form.append('audio', audio, `voice-input.${extension}`);
+    const headers = this.buildHeaders();
+    delete headers['Content-Type'];
+    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/transcribe'), {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: form,
+    });
+    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Unable to transcribe voice input.'));
+    return (await response.json()) as { text: string; language: 'en-IN' | 'ml-IN' | 'ar-XA' };
+  }
+
   async listThreads(): Promise<ZaakiyThreadSummary[]> {
     const response = await fetch(apiUrl('/api/v1/ai/zaakiy/threads'), {
       method: 'GET',
@@ -414,6 +445,7 @@ export class ZaakiyApiService {
           id: number;
           role: ZaakiyRole;
           text: string;
+          voice_text?: string | null;
           blocks?: unknown[];
           actions?: ZaakiyNavigationAction[];
           feedback?: ZaakiyFeedback | null;
@@ -430,6 +462,7 @@ export class ZaakiyApiService {
         id: msg.id,
         role: msg.role,
         text: msg.text,
+        voice_text: msg.voice_text ?? null,
         blocks: (msg.blocks || [])
           .map((item) => normalizePersistedBlock(item))
           .filter((item): item is ZaakiyStructuredBlock => item !== null),

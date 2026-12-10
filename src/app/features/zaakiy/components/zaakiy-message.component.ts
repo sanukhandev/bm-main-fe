@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BmMoneyComponent } from '../../../shared/components/bm-money/bm-money.component';
 import { ZaakiyOrbComponent } from './zaakiy-orb.component';
@@ -16,6 +16,7 @@ import {
   ZaakiyNavigationAction,
   ZaakiyStructuredBlock,
   ZaakiyStructuredRecord,
+  ZaakiyApiService,
 } from '../../../core/api/zaakiy-api.service';
 
 export interface ZaakiyProposalUiState {
@@ -37,6 +38,8 @@ export interface ZaakiyMessageModel {
   statusLabel?: string;
   feedback?: ZaakiyFeedback | null;
 }
+
+let activeVoiceStopper: (() => void) | null = null;
 
 @Component({
   selector: 'bm-zaakiy-message',
@@ -354,6 +357,46 @@ export interface ZaakiyMessageModel {
             }
           </div>
         }
+
+        @if (message.role === 'model' && message.voiceText) {
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              (click)="toggleVoice()"
+              [disabled]="voiceLoading()"
+              [attr.aria-pressed]="voicePlaying()"
+              [attr.aria-label]="
+                voiceLoading()
+                  ? 'Generating audio'
+                  : voicePlaying()
+                    ? 'Pause spoken response'
+                    : 'Listen to response'
+              "
+              class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-60 cursor-pointer"
+            >
+              @if (voiceLoading()) {
+                <svg class="h-3.5 w-3.5 animate-spin text-emerald-700" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                  <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                </svg>
+                <span>Loading…</span>
+              } @else if (voicePlaying()) {
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
+                </svg>
+                <span>Pause</span>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                </svg>
+                <span>Listen</span>
+              }
+            </button>
+            @if (voiceError()) {
+              <span role="alert" class="w-full text-rose-700">{{ voiceError() }}</span>
+            }
+          </div>
+        }
       </div>
     </div>
   `,
@@ -426,7 +469,7 @@ export interface ZaakiyMessageModel {
     `,
   ],
 })
-export class ZaakiyMessageComponent {
+export class ZaakiyMessageComponent implements OnDestroy {
   @Input({ required: true }) message!: ZaakiyMessageModel;
   @Input() isLoading = false;
   @Input() isLast = false;
@@ -439,9 +482,83 @@ export class ZaakiyMessageComponent {
   @Output() onFeedback = new EventEmitter<{ messageId: number; feedback: ZaakiyFeedback }>();
 
   copied = signal(false);
+  voicePlaying = signal(false);
+  voiceLoading = signal(false);
+  voiceError = signal<string | null>(null);
+  private readonly zaakiyApi = inject(ZaakiyApiService);
+  private audio: HTMLAudioElement | null = null;
+  private audioUrl: string | null = null;
   private expandedMetrics = signal<Record<number, boolean>>({});
   private lastMarkdownSource: string | null = null;
   private lastMarkdownHtml = '';
+  private readonly stopActiveVoice = (): void => {
+    this.audio?.pause();
+    this.voicePlaying.set(false);
+    if (activeVoiceStopper === this.stopActiveVoice) {
+      activeVoiceStopper = null;
+    }
+  };
+
+  async toggleVoice(): Promise<void> {
+    if (this.audio && !this.audio.paused) {
+      this.stopActiveVoice();
+      return;
+    }
+    if (this.audio?.paused && this.audioUrl) {
+      this.voiceError.set(null);
+      if (activeVoiceStopper && activeVoiceStopper !== this.stopActiveVoice) {
+        activeVoiceStopper();
+      }
+      try {
+        await this.audio.play();
+        activeVoiceStopper = this.stopActiveVoice;
+        this.voicePlaying.set(true);
+      } catch (error) {
+        this.voiceError.set(error instanceof Error ? error.message : 'Unable to resume audio playback.');
+        this.voicePlaying.set(false);
+      }
+      return;
+    }
+
+    if (activeVoiceStopper && activeVoiceStopper !== this.stopActiveVoice) {
+      activeVoiceStopper();
+    }
+    this.voiceError.set(null);
+    this.voiceLoading.set(true);
+    try {
+      const result = await this.zaakiyApi.synthesizeSpeech({
+        text: this.message.voiceText ?? '',
+      });
+      const bytes = Uint8Array.from(atob(result.audio), (char) => char.charCodeAt(0));
+      this.audioUrl = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || 'audio/wav' }));
+      this.audio = new Audio(this.audioUrl);
+      this.audio.onended = () => {
+        this.voicePlaying.set(false);
+        if (activeVoiceStopper === this.stopActiveVoice) {
+          activeVoiceStopper = null;
+        }
+      };
+      await this.audio.play();
+      activeVoiceStopper = this.stopActiveVoice;
+      this.voicePlaying.set(true);
+    } catch (error) {
+      this.voiceError.set(error instanceof Error ? error.message : 'Speech generation is temporarily unavailable.');
+      this.resetAudio();
+    } finally {
+      this.voiceLoading.set(false);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.resetAudio();
+  }
+
+  private resetAudio(): void {
+    this.stopActiveVoice();
+    this.audio = null;
+    if (this.audioUrl) URL.revokeObjectURL(this.audioUrl);
+    this.audioUrl = null;
+  }
 
   visibleMetrics(metrics: ZaakiyMetricCard[], blockIndex: number): ZaakiyMetricCard[] {
     return this.isMetricsExpanded(blockIndex) ? metrics : metrics.slice(0, 6);

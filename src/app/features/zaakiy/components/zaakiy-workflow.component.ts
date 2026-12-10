@@ -1,7 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import mermaid from 'mermaid';
 
 let mermaidInitialized = false;
 let renderSequence = 0;
@@ -9,7 +7,7 @@ let renderSequence = 0;
 @Component({
   selector: 'bm-zaakiy-workflow',
   standalone: true,
-  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" [attr.aria-label]="title()">
       <h2 class="text-sm font-bold text-slate-900">{{ title() }}</h2>
@@ -43,18 +41,6 @@ export class ZaakiyWorkflowComponent {
   private requestVersion = 0;
 
   constructor() {
-    if (!mermaidInitialized) {
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        suppressErrorRendering: true,
-        maxTextSize: 6000,
-        maxEdges: 40,
-        theme: 'neutral',
-      });
-      mermaidInitialized = true;
-    }
-
     effect(() => {
       void this.render(this.mermaidSource());
     });
@@ -74,6 +60,18 @@ export class ZaakiyWorkflowComponent {
     }
 
     try {
+      const { default: mermaid } = await import('mermaid');
+      if (!mermaidInitialized) {
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          suppressErrorRendering: true,
+          maxTextSize: 6000,
+          maxEdges: 40,
+          theme: 'neutral',
+        });
+        mermaidInitialized = true;
+      }
       const { svg } = await mermaid.render(`${this.renderId}-${requestVersion}`, source);
       if (requestVersion === this.requestVersion) {
         this.svg.set(this.sanitizer.bypassSecurityTrustHtml(svg));

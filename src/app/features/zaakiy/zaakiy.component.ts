@@ -160,11 +160,15 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
                 [voiceMode]="voiceMode()"
                 [voiceRecording]="voiceRecording()"
                 [voiceBusy]="voiceBusy()"
+                [voicePhase]="voicePhase()"
+                [voiceLevel]="voiceLevel()"
+                [voiceLanguage]="voiceLanguageLabel()"
                 [voiceStatus]="voiceStatus()"
                 (onSend)="send()"
                 (onStop)="stopStreaming()"
                 (onToggleVoiceMode)="toggleVoiceMode()"
                 (onToggleRecording)="toggleVoiceRecording()"
+                (onInterruptVoice)="interruptVoiceSpeaking()"
               />
             </div>
           </div>
@@ -217,8 +221,14 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   voiceMode = signal(false);
   voiceRecording = signal(false);
   voiceBusy = signal(false);
+  voicePhase = signal<'idle' | 'listening' | 'transcribing' | 'thinking' | 'speaking'>('idle');
+  voiceLevel = signal(0);
   voiceStatus = signal('');
   private voiceLanguage = signal<'en-IN' | 'ml-IN' | 'ar-XA'>('en-IN');
+  readonly voiceLanguageLabel = computed(() => {
+    const lang = this.voiceLanguage();
+    return lang === 'ml-IN' ? 'Malayalam' : lang === 'ar-XA' ? 'Arabic' : 'English';
+  });
   error = signal<string | null>(null);
   messages = signal<ZaakiyMessageModel[]>([]);
 
@@ -375,10 +385,16 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     if (this.voiceMode()) {
       this.voiceMode.set(false);
       this.voiceSession++;
+      if (this.voiceRestartTimeout) {
+        clearTimeout(this.voiceRestartTimeout);
+        this.voiceRestartTimeout = null;
+      }
       this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop();
       this.stopSilenceDetection(true);
       this.stopVoiceAudio();
       this.voiceBusy.set(false);
+      this.voicePhase.set('idle');
+      this.voiceLevel.set(0);
       this.voiceStatus.set('');
       return;
     }
@@ -400,6 +416,20 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       return;
     }
     await this.startVoiceRecording();
+  }
+
+  interruptVoiceSpeaking(): void {
+    if (!this.voiceMode()) return;
+    this.voiceSession++;
+    if (this.voiceRestartTimeout) {
+      clearTimeout(this.voiceRestartTimeout);
+      this.voiceRestartTimeout = null;
+    }
+    this.stopVoiceAudio();
+    this.voiceBusy.set(false);
+    this.voicePhase.set('idle');
+    this.voiceStatus.set('');
+    void this.startVoiceRecording();
   }
 
   private async startVoiceRecording(): Promise<void> {
@@ -440,12 +470,17 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
         this.voiceStream = null;
         this.voiceRecorder = null;
         this.voiceRecording.set(false);
+        this.voiceLevel.set(0);
         if (this.voiceMode() && blob.size > 1000) void this.processVoiceInput(blob);
-        else this.voiceStatus.set(this.voiceMode() ? 'No speech captured. Tap Mic to try again.' : '');
+        else {
+          this.voicePhase.set('idle');
+          this.voiceStatus.set(this.voiceMode() ? 'No speech captured. Tap Speak to try again.' : '');
+        }
       };
       this.voiceRecorder.start(250);
       this.voiceRecording.set(true);
-      this.voiceStatus.set('Listening… pause for one second or tap Stop to finish.');
+      this.voicePhase.set('listening');
+      this.voiceStatus.set('Pause for a second or tap Done when finished.');
       this.voiceRecordTimeout = setTimeout(() => this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop(), 60000);
     } catch (err) {
       this.voiceMode.set(false);
@@ -454,6 +489,8 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       this.voiceStream?.getTracks().forEach((track) => track.stop());
       this.voiceStream = null;
       this.voiceRecording.set(false);
+      this.voicePhase.set('idle');
+      this.voiceLevel.set(0);
       this.stopSilenceDetection(true);
       this.voiceError((err as Error).message || 'Microphone access is unavailable.');
     }
@@ -462,11 +499,13 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   private async processVoiceInput(audio: Blob): Promise<void> {
     const session = this.voiceSession;
     this.voiceBusy.set(true);
-    this.voiceStatus.set('Transcribing your voice…');
+    this.voicePhase.set('transcribing');
+    this.voiceStatus.set('Converting your speech to text…');
     try {
       const transcript = await this.zaakiy.transcribeSpeech(audio);
       if (!this.voiceMode() || session !== this.voiceSession) return;
       this.voiceLanguage.set(transcript.language);
+      this.voicePhase.set('thinking');
       this.voiceStatus.set(this.waitingText(transcript.language));
       this.startWaitingAudio(transcript.language);
       this.voiceBusy.set(false);
@@ -474,6 +513,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       this.send(transcript.language);
     } catch (err) {
       this.voiceBusy.set(false);
+      this.voicePhase.set('idle');
       this.voiceStatus.set((err as Error).message || 'Voice transcription failed.');
       if (this.voiceMode()) this.scheduleVoiceRestart();
     }
@@ -504,6 +544,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       if (!analyser || this.voiceRecorder?.state !== 'recording') return;
       analyser.getFloatTimeDomainData(samples);
       const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+      this.voiceLevel.set(Math.min(1, rms * 10));
       const now = performance.now();
       if (rms >= 0.015) {
         this.voiceSpeechDetected = true;
@@ -530,15 +571,18 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     if (!this.voiceMode()) return;
     const session = this.voiceSession;
     this.voiceBusy.set(true);
-    this.voiceStatus.set('Zaakiy is preparing a spoken response…');
+    this.voicePhase.set('speaking');
+    this.voiceStatus.set('Reading the verified answer aloud…');
     try {
       await this.liveAudio.speak(text);
       if (!this.voiceMode() || session !== this.voiceSession) return;
       this.voiceBusy.set(false);
+      this.voicePhase.set('idle');
       this.voiceStatus.set('');
       this.scheduleVoiceRestart();
     } catch (err) {
       this.voiceBusy.set(false);
+      this.voicePhase.set('idle');
       this.voiceStatus.set((err as Error).message || 'Unable to play the spoken response.');
       this.scheduleVoiceRestart();
     }

@@ -369,7 +369,12 @@ let activeVoiceStopper: (() => void) | null = null;
                   ? 'Stop spoken response'
                   : 'Listen to response'
               "
-              class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-60 cursor-pointer"
+              class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer"
+              [ngClass]="
+                voiceLoading() || voicePlaying()
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800'
+              "
             >
               @if (voiceLoading()) {
                 <svg class="h-3.5 w-3.5 animate-spin text-emerald-700" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -378,12 +383,10 @@ let activeVoiceStopper: (() => void) | null = null;
                 </svg>
                 <span>Speaking…</span>
               } @else if (voicePlaying()) {
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
-                </svg>
+                <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-700 shrink-0" aria-hidden="true"></span>
                 <span>Stop</span>
               } @else {
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
                 </svg>
                 <span>Listen</span>

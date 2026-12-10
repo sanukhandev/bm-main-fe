@@ -525,11 +525,11 @@ import {
                 >
                   Primary Phone Number
                 </label>
-                <div class="flex gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr] gap-2">
                   <select
                     formControlName="phone_type"
                     aria-label="Primary phone type"
-                    class="bm-input w-32 h-11 text-sm font-medium shrink-0"
+                    class="bm-input w-full h-11 text-sm font-medium"
                   >
                     <option value="contact">Contact</option>
                     <option value="whatsapp">WhatsApp</option>
@@ -546,7 +546,7 @@ import {
                     [attr.aria-invalid]="isFieldInvalid('phone')"
                     aria-describedby="phone-error"
                     [class.border-rose-400]="isFieldInvalid('phone')"
-                    class="bm-input min-w-0 flex-1 h-11 text-sm font-medium tabular-nums"
+                    class="bm-input min-w-0 w-full h-11 text-sm font-medium tabular-nums"
                   />
                 </div>
                 @if (isFieldInvalid('phone')) {
@@ -659,11 +659,11 @@ import {
                 <div formArrayName="additional_phone_numbers" class="space-y-2.5">
                   @for (phone of additionalPhoneNumbers.controls; track phone; let i = $index) {
                     <div [formGroupName]="i" class="space-y-1">
-                      <div class="flex flex-wrap sm:flex-nowrap gap-2 items-start">
+                      <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr_auto] gap-2 items-start">
                         <select
                           formControlName="type"
                           [attr.aria-label]="'Additional phone ' + (i + 1) + ' type'"
-                          class="bm-input w-full sm:w-32 h-10 text-xs font-medium sm:shrink-0"
+                          class="bm-input w-full h-10 text-xs font-medium"
                         >
                           <option value="contact">Contact</option>
                           <option value="whatsapp">WhatsApp</option>
@@ -678,12 +678,12 @@ import {
                           [attr.aria-invalid]="isAdditionalPhoneInvalid(i)"
                           [class.border-rose-400]="isAdditionalPhoneInvalid(i)"
                           (input)="onAdditionalPhoneInput(i, $event)"
-                          class="bm-input min-w-0 flex-1 h-10 text-sm font-medium tabular-nums"
+                          class="bm-input min-w-0 w-full h-10 text-sm font-medium tabular-nums"
                         />
                         <button
                           type="button"
                           [attr.aria-label]="'Remove additional phone ' + (i + 1)"
-                          class="h-10 px-3 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50 cursor-pointer"
+                          class="h-10 px-3 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50 cursor-pointer justify-self-start sm:justify-self-auto"
                           (click)="removePhoneNumber(i)"
                         >
                           Remove

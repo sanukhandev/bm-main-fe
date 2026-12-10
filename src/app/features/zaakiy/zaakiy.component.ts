@@ -403,11 +403,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     this.voiceMode.set(true);
     this.voiceSession++;
     this.liveAudio.prepare();
-    if (typeof AudioContext !== 'undefined') {
-      this.voiceAudioContext = new AudioContext();
-      void this.voiceAudioContext.resume().catch(() => undefined);
-    }
-    await this.startVoiceRecording();
+    await this.startVoiceRecording(false);
   }
 
   async toggleVoiceRecording(): Promise<void> {
@@ -415,7 +411,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       this.voiceRecorder?.stop();
       return;
     }
-    await this.startVoiceRecording();
+    await this.startVoiceRecording(false);
   }
 
   interruptVoiceSpeaking(): void {
@@ -429,33 +425,58 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     this.voiceBusy.set(false);
     this.voicePhase.set('idle');
     this.voiceStatus.set('');
-    void this.startVoiceRecording();
+    void this.startVoiceRecording(false);
   }
 
-  private async startVoiceRecording(): Promise<void> {
+  private async startVoiceRecording(fromAutoRestart = false): Promise<void> {
     if (!this.voiceMode() || this.loading() || this.voiceBusy() || this.voiceRecording()) return;
     try {
+      if (typeof window !== 'undefined' && !window.isSecureContext) {
+        throw new Error('Microphone access requires an HTTPS connection on mobile browsers.');
+      }
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
         throw new Error('Voice mode is not supported by this browser.');
       }
-      if (this.voiceAudioContext?.state === 'suspended') {
-        await this.voiceAudioContext.resume().catch(() => undefined);
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+      // Invoke getUserMedia synchronously inside the user gesture before any await
+      // so iOS Safari and mobile Chrome reliably trigger the microphone permission prompt.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       if (!this.voiceMode()) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       this.voiceStream = stream;
-      if (this.voiceAudioContext) {
+
+      const AudioCtx =
+        typeof AudioContext !== 'undefined'
+          ? AudioContext
+          : (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        if (!this.voiceAudioContext || this.voiceAudioContext.state === 'closed') {
+          this.voiceAudioContext = new AudioCtx();
+        }
+        if (this.voiceAudioContext.state === 'suspended') {
+          void this.voiceAudioContext.resume().catch(() => undefined);
+        }
         this.voiceAnalyser = this.voiceAudioContext.createAnalyser();
         this.voiceAnalyser.fftSize = 2048;
         this.voiceAudioSource = this.voiceAudioContext.createMediaStreamSource(stream);
         this.voiceAudioSource.connect(this.voiceAnalyser);
         this.startSilenceDetection();
       }
-      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
-        .find((type) => MediaRecorder.isTypeSupported(type));
+
+      const mimeType =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((type) =>
+              MediaRecorder.isTypeSupported(type),
+            )
+          : undefined;
       this.voiceRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       this.voiceChunks = [];
       this.voiceRecorder.ondataavailable = (event) => {
@@ -477,13 +498,16 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
           this.voiceStatus.set(this.voiceMode() ? 'No speech captured. Tap Speak to try again.' : '');
         }
       };
-      this.voiceRecorder.start(250);
+      if (mimeType?.includes('mp4')) {
+        this.voiceRecorder.start();
+      } else {
+        this.voiceRecorder.start(250);
+      }
       this.voiceRecording.set(true);
       this.voicePhase.set('listening');
       this.voiceStatus.set('Pause for a second or tap Done when finished.');
       this.voiceRecordTimeout = setTimeout(() => this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop(), 60000);
     } catch (err) {
-      this.voiceMode.set(false);
       if (this.voiceRecordTimeout) clearTimeout(this.voiceRecordTimeout);
       this.voiceRecordTimeout = null;
       this.voiceStream?.getTracks().forEach((track) => track.stop());
@@ -491,9 +515,32 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       this.voiceRecording.set(false);
       this.voicePhase.set('idle');
       this.voiceLevel.set(0);
+      this.stopSilenceDetection(false);
+
+      if (fromAutoRestart) {
+        // Mobile browsers often require a fresh tap gesture to re-open the mic after playback.
+        this.voiceStatus.set('Tap Speak to continue.');
+        return;
+      }
+
+      this.voiceMode.set(false);
       this.stopSilenceDetection(true);
-      this.voiceError((err as Error).message || 'Microphone access is unavailable.');
+      this.voiceError(this.formatMicError(err));
     }
+  }
+
+  private formatMicError(err: unknown): string {
+    const name = (err as { name?: string } | null)?.name;
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      return 'Microphone permission was blocked. Allow microphone access in your browser site settings and try again.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      return 'No microphone was detected on this device.';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+      return 'Microphone is currently in use by another app.';
+    }
+    return (err as Error)?.message || 'Microphone access is unavailable.';
   }
 
   private async processVoiceInput(audio: Blob): Promise<void> {
@@ -591,7 +638,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   private scheduleVoiceRestart(): void {
     if (!this.voiceMode()) return;
     if (this.voiceRestartTimeout) clearTimeout(this.voiceRestartTimeout);
-    this.voiceRestartTimeout = setTimeout(() => void this.startVoiceRecording(), 500);
+    this.voiceRestartTimeout = setTimeout(() => void this.startVoiceRecording(true), 500);
   }
 
   private stopVoiceAudio(): void {

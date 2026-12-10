@@ -1,34 +1,52 @@
-import { Component, inject, signal, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, Subject, catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
+import { ApiResponse } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { BillingPayment, Invoice, Quotation } from '../../shared/models/billing.models';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
+import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
+import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
+import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
 @Component({
   selector: 'bm-billing-detail',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, RouterLink, FormsModule, BmStatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    RouterLink,
+    FormsModule,
+    BmStatusBadgeComponent,
+    BmMoneyComponent,
+    BmLoadingStateComponent,
+    BmErrorStateComponent,
+  ],
   template: `
     <div class="max-w-6xl mx-auto space-y-6 font-sans text-slate-900">
-      @if (error()) {
-        <div
-          class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 font-medium"
-        >
-          {{ error() }}
-        </div>
-      }
-
-      @if (record()) {
+      @if (loading()) {
+        <bm-loading-state type="detail"></bm-loading-state>
+      } @else if (error() && !record()) {
+        <bm-error-state [message]="error()!" (retry)="reload()"></bm-error-state>
+      } @else if (record()) {
         <!-- TOP NAVIGATION & ACTION BAR -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <a
               [routerLink]="['/app/billing', type()]"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition mb-2"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition mb-2 print:hidden"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -36,6 +54,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -46,18 +65,41 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </svg>
               <span>Back to {{ type() === 'quotations' ? 'Quotations' : 'Invoices' }}</span>
             </a>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 {{ number(record()!) }}
               </h1>
               <bm-status-badge [status]="record()!.status"></bm-status-badge>
             </div>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
               {{ record()!.title }}
             </p>
           </div>
 
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap print:hidden">
+            <button
+              type="button"
+              (click)="printDocument()"
+              class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5 px-4 py-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-4 w-4 text-slate-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                />
+              </svg>
+              <span>Print / Export PDF</span>
+            </button>
+
             @if (record()!.status === 'draft') {
               <a
                 [routerLink]="['/app/billing', type(), record()!.id, 'edit']"
@@ -65,10 +107,11 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4 text-slate-500"
+                  class="h-4 w-4 text-slate-600"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -83,7 +126,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
             @if (type() === 'quotations' && record()!.status !== 'converted') {
               <button
+                type="button"
                 class="bm-btn bm-btn-primary text-xs flex items-center gap-1.5 px-4 py-2 shadow-md hover:shadow-lg transition"
+                [disabled]="converting()"
                 (click)="convert()"
               >
                 <svg
@@ -92,6 +137,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     stroke-linecap="round"
@@ -100,19 +146,19 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
                   />
                 </svg>
-                <span>Convert to Invoice</span>
+                <span>{{ converting() ? 'Converting…' : 'Convert to Invoice' }}</span>
               </button>
             }
           </div>
         </div>
 
-        <!-- DOCUMENT METADATA BENTO CARD -->
+        <!-- DOCUMENT METADATA CARD -->
         <div
           class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs relative overflow-hidden"
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div>
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
                 {{ type() === 'quotations' ? 'Quotation Date' : 'Invoice Date' }}
               </span>
               <span class="text-sm font-bold text-slate-900 mt-1 block tabular-nums">
@@ -121,7 +167,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
                 {{ type() === 'quotations' ? 'Valid Until' : 'Due Date' }}
               </span>
               <span class="text-sm font-bold text-slate-900 mt-1 block tabular-nums">
@@ -130,7 +176,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
                 Work Order
               </span>
               <span class="text-sm font-bold text-slate-900 mt-1 block">
@@ -141,13 +187,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     {{ record()!.work_order?.work_order_no }}
                   </span>
                 } @else {
-                  <span class="text-slate-400 font-normal">None</span>
+                  <span class="text-slate-600 font-normal">None</span>
                 }
               </span>
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
                 Vendor
               </span>
               <span class="text-sm font-bold text-slate-900 mt-1 block">
@@ -158,7 +204,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
           @if (record()!.description) {
             <div class="mt-5 pt-4 border-t border-slate-100">
-              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">
                 Description / Scope Notes
               </span>
               <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -168,62 +214,42 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           }
         </div>
 
-        <!-- FINANCIAL METRICS BENTO CARDS -->
+        <!-- FINANCIAL METRICS CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- Subtotal -->
           <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
               Subtotal
             </span>
-            <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-center">
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-slate-400 select-none"
-              ></dirham-symbol>
-              <span>{{ money(record()!.subtotal) }}</span>
+            <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">
+              <bm-money [amount]="record()!.subtotal" size="0.85em" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Sum of line items before tax</p>
+            <p class="text-xs text-slate-600 mt-1">Sum of line items before tax</p>
           </div>
 
-          <!-- Tax -->
           <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
               Tax / VAT
             </span>
-            <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1 flex items-center">
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-slate-400 select-none"
-              ></dirham-symbol>
-              <span>{{ money(record()!.tax_amount) }}</span>
+            <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">
+              <bm-money [amount]="record()!.tax_amount" size="0.85em" />
             </div>
-            <p class="text-xs text-slate-500 mt-1">Applicable tax adjustments</p>
+            <p class="text-xs text-slate-600 mt-1">Applicable tax adjustments</p>
           </div>
 
-          <!-- Grand Total -->
           <div
             class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-emerald-50/60 to-white p-5 shadow-2xs"
           >
             <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
               Grand Total
             </span>
-            <div
-              class="text-2xl font-extrabold text-emerald-800 tabular-nums mt-1 flex items-center"
-            >
-              <dirham-symbol
-                size="0.85em"
-                weight="bold"
-                class="mr-1.5 text-emerald-600 select-none"
-              ></dirham-symbol>
-              <span>{{ money(record()!.total_amount) }}</span>
+            <div class="text-2xl font-extrabold text-emerald-800 tabular-nums mt-1">
+              <bm-money [amount]="record()!.total_amount" size="0.85em" symbolClass="text-emerald-600" />
             </div>
             <p class="text-xs text-emerald-700 font-medium mt-1">Total document amount</p>
           </div>
         </div>
 
-        <!-- LINE ITEMS BENTO TABLE -->
+        <!-- LINE ITEMS TABLE -->
         <div class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
           <div class="p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-base font-extrabold text-slate-900">Line Particulars</h2>
@@ -238,16 +264,16 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]"
+                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]"
                 >
-                  <th class="py-3 px-4">Particulars</th>
-                  <th class="py-3 px-4 text-center">Quantity</th>
-                  <th class="py-3 px-4 text-right">Unit Price</th>
-                  <th class="py-3 px-4 text-right">Line Total</th>
+                  <th scope="col" class="py-3 px-4">Particulars</th>
+                  <th scope="col" class="py-3 px-4 text-center">Quantity</th>
+                  <th scope="col" class="py-3 px-4 text-right">Unit Price</th>
+                  <th scope="col" class="py-3 px-4 text-right">Line Total</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 font-medium">
-                @for (line of record()!.lines || []; track line.id) {
+                @for (line of record()!.lines || []; track line.id ?? $index) {
                   <tr class="hover:bg-slate-50/80 transition-colors">
                     <td class="py-3.5 px-4 font-bold text-slate-900">
                       {{ line.transaction_reference || line.particulars }}
@@ -256,29 +282,15 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       {{ line.quantity }}
                     </td>
                     <td class="py-3.5 px-4 text-right tabular-nums text-slate-700 font-semibold">
-                      <div class="flex items-center justify-end">
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 text-slate-400 select-none"
-                        ></dirham-symbol>
-                        <span>{{ money(line.unit_price) }}</span>
-                      </div>
+                      <bm-money [amount]="line.unit_price" size="0.85em" />
                     </td>
                     <td class="py-3.5 px-4 text-right tabular-nums font-extrabold text-slate-900">
-                      <div class="flex items-center justify-end">
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 text-slate-400 select-none"
-                        ></dirham-symbol>
-                        <span>{{ money(line.line_total) }}</span>
-                      </div>
+                      <bm-money [amount]="line.line_total" size="0.85em" />
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="4" class="p-8 text-center text-slate-500 font-medium">
+                    <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
                       No line items attached to this document.
                     </td>
                   </tr>
@@ -288,20 +300,21 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
         </div>
 
-        <!-- PAYMENT LINES & SETTLEMENT BENTO SECTION -->
+        <!-- PAYMENT LINES & SETTLEMENT SECTION -->
         <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
           <div
             class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100"
           >
             <div>
-              <h2 class="text-base font-extrabold text-slate-900">Payment & Settlement Lines</h2>
-              <p class="text-xs text-slate-500 mt-0.5">
+              <h2 class="text-base font-extrabold text-slate-900">Payment &amp; Settlement Lines</h2>
+              <p class="text-xs text-slate-600 mt-0.5">
                 Posted payment lines generate Accounts inward/outward receipts or vouchers.
               </p>
             </div>
             <button
-              class="bm-btn bm-btn-secondary text-xs font-bold flex items-center gap-1.5 px-3.5 py-2"
-              (click)="showPaymentForm.set(!showPaymentForm())"
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs font-bold flex items-center gap-1.5 px-3.5 py-2 print:hidden"
+              (click)="togglePaymentForm()"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -309,6 +322,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -325,13 +339,26 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           @if (showPaymentForm()) {
             <form
               (ngSubmit)="addPayment()"
-              class="grid grid-cols-1 md:grid-cols-3 gap-3 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs"
+              class="grid grid-cols-1 md:grid-cols-3 gap-3 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs print:hidden"
             >
-              <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Direction</label
+              @if (paymentValidationError()) {
+                <div
+                  role="alert"
+                  class="md:col-span-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800"
                 >
+                  {{ paymentValidationError() }}
+                </div>
+              }
+
+              <div>
+                <label
+                  for="bp-direction"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                >
+                  Direction
+                </label>
                 <select
+                  id="bp-direction"
                   class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                   [(ngModel)]="payment.direction"
                   name="direction"
@@ -342,26 +369,34 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Particulars <span class="text-rose-500">*</span></label
+                <label
+                  for="bp-particulars"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
                 >
+                  Particulars <span class="text-rose-600">*</span>
+                </label>
                 <input
+                  id="bp-particulars"
                   class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                   [(ngModel)]="payment.particulars"
                   name="particulars"
                   placeholder="e.g. Initial Deposit Payment"
                   required
                 />
-                <div class="mt-1 text-[10px] text-slate-500 md:col-span-2">
+                <div class="mt-1 text-[10px] text-slate-600">
                   Transaction reference: {{ generatedPaymentReference() }}
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Amount <span class="text-rose-500">*</span></label
+                <label
+                  for="bp-amount"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
                 >
+                  Amount (AED) <span class="text-rose-600">*</span>
+                </label>
                 <input
+                  id="bp-amount"
                   class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs text-right tabular-nums"
                   type="number"
                   min="0.01"
@@ -374,10 +409,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Due Date</label
+                <label
+                  for="bp-due-date"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
                 >
+                  Due Date
+                </label>
                 <input
+                  id="bp-due-date"
                   class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                   type="date"
                   [(ngModel)]="payment.due_date"
@@ -386,10 +425,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Payment Mode</label
+                <label
+                  for="bp-payment-mode"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
                 >
+                  Payment Mode
+                </label>
                 <select
+                  id="bp-payment-mode"
                   class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                   [(ngModel)]="payment.payment_mode"
                   name="payment_mode"
@@ -404,10 +447,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               @if (payment.payment_mode === 'cheque') {
                 <div>
                   <label
+                    for="bp-cheque-no"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Cheque Number <span class="text-rose-500">*</span></label
                   >
+                    Cheque Number <span class="text-rose-600">*</span>
+                  </label>
                   <input
+                    id="bp-cheque-no"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     [(ngModel)]="payment.cheque_no"
                     name="cheque_no"
@@ -417,10 +463,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
                 <div>
                   <label
+                    for="bp-cheque-date"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Cheque Date <span class="text-rose-500">*</span></label
                   >
+                    Cheque Date <span class="text-rose-600">*</span>
+                  </label>
                   <input
+                    id="bp-cheque-date"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     type="date"
                     [(ngModel)]="payment.cheque_date"
@@ -430,10 +479,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
                 <div>
                   <label
+                    for="bp-cheque-bank"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Drawn Bank Name</label
                   >
+                    Drawn Bank Name
+                  </label>
                   <input
+                    id="bp-cheque-bank"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     [(ngModel)]="payment.bank_name"
                     name="bank_name"
@@ -445,10 +497,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               @if (payment.payment_mode === 'bank_transfer') {
                 <div>
                   <label
+                    for="bp-bank-ref"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Bank Reference <span class="text-rose-500">*</span></label
                   >
+                    Bank Reference <span class="text-rose-600">*</span>
+                  </label>
                   <input
+                    id="bp-bank-ref"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     [(ngModel)]="payment.bank_reference"
                     name="bank_reference"
@@ -458,10 +513,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
                 <div>
                   <label
+                    for="bp-transfer-date"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Transfer Date <span class="text-rose-500">*</span></label
                   >
+                    Transfer Date <span class="text-rose-600">*</span>
+                  </label>
                   <input
+                    id="bp-transfer-date"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     type="date"
                     [(ngModel)]="payment.transfer_date"
@@ -471,10 +529,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
                 <div>
                   <label
+                    for="bp-transfer-bank"
                     class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >Bank Name</label
                   >
+                    Bank Name
+                  </label>
                   <input
+                    id="bp-transfer-bank"
                     class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                     [(ngModel)]="payment.bank_name"
                     name="bank_name"
@@ -484,10 +545,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               }
 
               <div class="md:col-span-3">
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                  >Remarks</label
+                <label
+                  for="bp-remarks"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
                 >
+                  Remarks
+                </label>
                 <textarea
+                  id="bp-remarks"
                   class="w-full p-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
                   rows="2"
                   [(ngModel)]="payment.remarks"
@@ -498,9 +563,11 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
               <div class="md:col-span-3 flex justify-end">
                 <button
+                  type="submit"
+                  [disabled]="savingPayment()"
                   class="bm-btn bm-btn-primary text-xs px-5 py-2.5 font-bold shadow-md hover:shadow-lg transition"
                 >
-                  Save Payment Line
+                  {{ savingPayment() ? 'Saving…' : 'Save Payment Line' }}
                 </button>
               </div>
             </form>
@@ -511,31 +578,21 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <table class="w-full text-left text-xs border-collapse">
               <thead>
                 <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]"
+                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]"
                 >
-                  <th class="py-3 px-4">Direction</th>
-                  <th class="py-3 px-4">Particulars</th>
-                  <th class="py-3 px-4">Mode</th>
-                  <th class="py-3 px-4">Amount</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Settlement Action</th>
+                  <th scope="col" class="py-3 px-4">Direction</th>
+                  <th scope="col" class="py-3 px-4">Particulars</th>
+                  <th scope="col" class="py-3 px-4">Mode</th>
+                  <th scope="col" class="py-3 px-4">Amount</th>
+                  <th scope="col" class="py-3 px-4">Status</th>
+                  <th scope="col" class="py-3 px-4 text-right print:hidden">Settlement Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 font-medium">
                 @for (line of record()!.payments || []; track line.id) {
                   <tr class="hover:bg-slate-50/80 transition-colors">
                     <td class="py-3.5 px-4">
-                      <span
-                        class="px-2.5 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider border inline-flex items-center gap-1"
-                        [class.bg-emerald-50]="line.direction === 'inward'"
-                        [class.text-emerald-800]="line.direction === 'inward'"
-                        [class.border-emerald-200]="line.direction === 'inward'"
-                        [class.bg-amber-50]="line.direction === 'outward'"
-                        [class.text-amber-800]="line.direction === 'outward'"
-                        [class.border-amber-200]="line.direction === 'outward'"
-                      >
-                        {{ line.direction }}
-                      </span>
+                      <bm-status-badge [status]="line.direction"></bm-status-badge>
                     </td>
                     <td class="py-3.5 px-4 font-bold text-slate-900">{{ line.particulars }}</td>
                     <td class="py-3.5 px-4 capitalize text-slate-700">
@@ -546,19 +603,12 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       </span>
                     </td>
                     <td class="py-3.5 px-4 font-extrabold text-slate-900 tabular-nums">
-                      <div class="flex items-center">
-                        <dirham-symbol
-                          size="0.85em"
-                          weight="bold"
-                          class="mr-1 text-slate-400 select-none"
-                        ></dirham-symbol>
-                        <span>{{ money(line.amount) }}</span>
-                      </div>
+                      <bm-money [amount]="line.amount" size="0.85em" />
                     </td>
                     <td class="py-3.5 px-4">
                       <bm-status-badge [status]="line.status"></bm-status-badge>
                     </td>
-                    <td class="py-3.5 px-4 text-right">
+                    <td class="py-3.5 px-4 text-right print:hidden">
                       <div class="flex items-center justify-end gap-2">
                         @if (line.receipt) {
                           <a
@@ -573,6 +623,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
+                              aria-hidden="true"
                             >
                               <path
                                 stroke-linecap="round"
@@ -584,12 +635,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                           </a>
                         }
                         <button
-                          class="px-3 py-1 rounded-md font-bold text-xs transition cursor-pointer"
+                          type="button"
+                          class="px-3 py-1 rounded-md font-bold text-xs transition cursor-pointer disabled:cursor-not-allowed"
                           [class.bg-emerald-700]="line.status !== 'paid'"
                           [class.text-white]="line.status !== 'paid'"
                           [class.hover:bg-emerald-800]="line.status !== 'paid'"
                           [class.bg-slate-100]="line.status === 'paid'"
-                          [class.text-slate-400]="line.status === 'paid'"
+                          [class.text-slate-600]="line.status === 'paid'"
                           [disabled]="line.status === 'paid' || posting()"
                           (click)="postPayment(line)"
                         >
@@ -600,7 +652,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="6" class="p-8 text-center text-slate-500 font-medium">
+                    <td colspan="6" class="p-8 text-center text-slate-600 font-medium">
                       No payment settlement lines attached. Click "+ Add Payment Line" to record
                       payments.
                     </td>
@@ -610,30 +662,28 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </table>
           </div>
         </div>
-      } @else if (!error()) {
-        <div
-          class="rounded-2xl border border-slate-200/90 bg-white p-12 text-center text-slate-500 font-medium"
-        >
-          Loading document details...
-        </div>
       }
     </div>
   `,
 })
 export class BillingDetailComponent {
-  formatDate = formatUaeDate;
-  private api = inject(BillingApiService);
-  private route = inject(ActivatedRoute);
+  readonly formatDate = formatUaeDate;
+  private readonly api = inject(BillingApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly confirm = inject(BmConfirmService);
+  private readonly toast = inject(BmToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload$ = new Subject<void>();
 
-  type = signal<'quotations' | 'invoices'>('quotations');
-  record = signal<Quotation | Invoice | null>(null);
-  error = signal<string | null>(null);
-  showPaymentForm = signal(false);
-  posting = signal(false);
-
-  receiptRoute(direction: 'inward' | 'outward'): string {
-    return direction === 'inward' ? '/app/accounts/inward' : '/app/accounts/outward';
-  }
+  readonly type = signal<'quotations' | 'invoices'>('quotations');
+  readonly record = signal<Quotation | Invoice | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly showPaymentForm = signal(false);
+  readonly savingPayment = signal(false);
+  readonly paymentValidationError = signal<string | null>(null);
+  readonly posting = signal(false);
+  readonly converting = signal(false);
 
   payment: {
     direction: 'inward' | 'outward';
@@ -647,37 +697,61 @@ export class BillingDetailComponent {
     bank_name: string;
     bank_reference: string;
     transfer_date: string;
-  } = {
-    direction: 'inward',
-    particulars: '',
-    amount: 0,
-    due_date: '',
-    payment_mode: 'cash',
-    remarks: '',
-    cheque_no: '',
-    cheque_date: '',
-    bank_name: '',
-    bank_reference: '',
-    transfer_date: '',
-  };
+  } = this.emptyPayment();
 
   constructor() {
-    this.route.data.subscribe((data) => this.type.set(data['type'] || 'quotations'));
-    this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('id'));
-      if (id) this.load(id);
-    });
+    combineLatest([
+      this.route.data,
+      this.route.paramMap,
+      this.reload$.pipe(startWith(null)),
+    ])
+      .pipe(
+        switchMap(([data, params]) => {
+          const docType: 'quotations' | 'invoices' =
+            data['type'] === 'invoices' ? 'invoices' : 'quotations';
+          this.type.set(docType);
+          const id = Number(params.get('id'));
+          if (!id) {
+            this.loading.set(false);
+            return of(null);
+          }
+          this.loading.set(true);
+          this.error.set(null);
+          const req$: Observable<ApiResponse<Quotation | Invoice>> =
+            docType === 'quotations' ? this.api.quotation(id) : this.api.invoice(id);
+          return req$.pipe(
+            catchError((err) => {
+              this.error.set(err.message || 'Unable to load document.');
+              this.loading.set(false);
+              return of(null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        if (res) {
+          this.record.set(res.data);
+          this.loading.set(false);
+        }
+      });
   }
 
-  load(id: number): void {
-    const failure = (err: { message?: string }) =>
-      this.error.set(err.message || 'Unable to load document.');
-    if (this.type() === 'quotations')
-      this.api
-        .quotation(id)
-        .subscribe({ next: (res) => this.record.set(res.data), error: failure });
-    else
-      this.api.invoice(id).subscribe({ next: (res) => this.record.set(res.data), error: failure });
+  reload(): void {
+    this.reload$.next();
+  }
+
+  printDocument(): void {
+    window.print();
+  }
+
+  togglePaymentForm(): void {
+    this.paymentValidationError.set(null);
+    this.showPaymentForm.update((v) => !v);
+  }
+
+  receiptRoute(direction: 'inward' | 'outward'): string {
+    return direction === 'inward' ? '/app/accounts/inward' : '/app/accounts/outward';
   }
 
   number(row: Quotation | Invoice): string {
@@ -695,51 +769,76 @@ export class BillingDetailComponent {
     return (row as Invoice).due_date || '';
   }
 
-  money(value: number | string | undefined): string {
-    return Number(value || 0).toLocaleString('en-AE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-
-  convert(): void {
+  async convert(): Promise<void> {
     const row = this.record();
-    if (!row || !('quotation_no' in row)) return;
-    this.api.convertQuotation(row.id).subscribe({
-      next: () => this.load(row.id),
-      error: (err) => this.error.set(err.message || 'Unable to convert quotation.'),
+    if (!row || !('quotation_no' in row) || this.converting()) return;
+    const accepted = await this.confirm.confirm({
+      title: 'Convert Quotation to Invoice',
+      message: `Convert quotation ${row.quotation_no} into an official tax invoice?`,
+      confirmLabel: 'Convert to Invoice',
     });
+    if (!accepted) return;
+
+    this.converting.set(true);
+    this.api
+      .convertQuotation(row.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.converting.set(false);
+          this.toast.success('Quotation converted to invoice');
+          this.reload();
+        },
+        error: (err) => {
+          this.converting.set(false);
+          this.toast.error('Conversion failed', err.message || 'Unable to convert quotation.');
+        },
+      });
   }
 
   addPayment(): void {
     const row = this.record();
-    if (!row || this.payment.amount <= 0 || !this.payment.particulars.trim()) return;
+    if (!row || this.savingPayment()) return;
+
+    if (!this.payment.particulars.trim()) {
+      this.paymentValidationError.set('Please enter payment particulars.');
+      return;
+    }
+    if (!this.payment.amount || Number(this.payment.amount) <= 0) {
+      this.paymentValidationError.set('Amount must be greater than 0.');
+      return;
+    }
+
+    this.paymentValidationError.set(null);
+    this.savingPayment.set(true);
+
     const payload = {
       ...this.payment,
-      particulars: this.payment.remarks.trim() || this.payment.particulars,
+      particulars: this.payment.particulars.trim(),
+      remarks: this.payment.remarks.trim(),
+      amount: Number(this.payment.amount),
     };
-    const success = () => {
-      this.showPaymentForm.set(false);
-      this.payment = {
-        direction: 'inward',
-        particulars: '',
-        amount: 0,
-        due_date: '',
-        payment_mode: 'cash',
-        remarks: '',
-        cheque_no: '',
-        cheque_date: '',
-        bank_name: '',
-        bank_reference: '',
-        transfer_date: '',
-      };
-      this.load(row.id);
-    };
-    const failure = (err: { message?: string }) =>
-      this.error.set(err.message || 'Unable to add payment line.');
-    if ('quotation_no' in row)
-      this.api.addQuotationPayment(row.id, payload).subscribe({ next: success, error: failure });
-    else this.api.addInvoicePayment(row.id, payload).subscribe({ next: success, error: failure });
+
+    const req$ =
+      'quotation_no' in row
+        ? this.api.addQuotationPayment(row.id, payload)
+        : this.api.addInvoicePayment(row.id, payload);
+
+    req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.savingPayment.set(false);
+        this.showPaymentForm.set(false);
+        this.payment = this.emptyPayment();
+        this.toast.success('Payment line added');
+        this.reload();
+      },
+      error: (err) => {
+        this.savingPayment.set(false);
+        this.paymentValidationError.set(
+          err.error?.message || err.message || 'Unable to add payment line.',
+        );
+      },
+    });
   }
 
   generatedPaymentReference(): string {
@@ -760,26 +859,50 @@ export class BillingDetailComponent {
     if (this.payment.payment_mode === 'cash') this.payment.bank_name = '';
   }
 
-  postPayment(line: BillingPayment): void {
+  async postPayment(line: BillingPayment): Promise<void> {
     const row = this.record();
     if (!row || line.status === 'paid' || this.posting()) return;
+
+    const accepted = await this.confirm.confirm({
+      title: 'Post Payment Line',
+      message: `Mark "${line.particulars}" (AED ${Number(line.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}) as paid and generate an Accounts voucher?`,
+      confirmLabel: 'Mark Paid',
+    });
+    if (!accepted) return;
+
     this.posting.set(true);
     const key = `billing-${row.id}-${line.id}-${Date.now()}`;
-    const success = () => {
-      this.posting.set(false);
-      this.load(row.id);
+    const req$ =
+      'quotation_no' in row
+        ? this.api.updateQuotationPayment(row.id, line.id, 'paid', key)
+        : this.api.updateInvoicePayment(row.id, line.id, 'paid', key);
+
+    req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.posting.set(false);
+        this.toast.success('Payment posted to Accounts ledger');
+        this.reload();
+      },
+      error: (err) => {
+        this.posting.set(false);
+        this.toast.error('Posting failed', err.message || 'Unable to post payment.');
+      },
+    });
+  }
+
+  private emptyPayment() {
+    return {
+      direction: 'inward' as 'inward' | 'outward',
+      particulars: '',
+      amount: 0,
+      due_date: '',
+      payment_mode: 'cash' as 'cash' | 'cheque' | 'bank_transfer',
+      remarks: '',
+      cheque_no: '',
+      cheque_date: '',
+      bank_name: '',
+      bank_reference: '',
+      transfer_date: '',
     };
-    const failure = (err: { message?: string }) => {
-      this.posting.set(false);
-      this.error.set(err.message || 'Unable to post payment.');
-    };
-    if ('quotation_no' in row)
-      this.api
-        .updateQuotationPayment(row.id, line.id, 'paid', key)
-        .subscribe({ next: success, error: failure });
-    else
-      this.api
-        .updateInvoicePayment(row.id, line.id, 'paid', key)
-        .subscribe({ next: success, error: failure });
   }
 }

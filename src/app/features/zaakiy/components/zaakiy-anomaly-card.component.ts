@@ -1,13 +1,16 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { BmMoneyComponent } from '../../../shared/components/bm-money/bm-money.component';
 
 @Component({
   selector: 'bm-zaakiy-anomaly-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink, BmMoneyComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="rounded-2xl border p-4 space-y-2.5 transition-all duration-200 shadow-2xs"
+      class="rounded-2xl border p-4 space-y-2.5 transition-all duration-200 shadow-2xs select-text"
       [ngClass]="{
         'bg-rose-50/70 border-rose-200/90 text-rose-950': severity === 'critical',
         'bg-amber-50/70 border-amber-200/90 text-amber-950': severity === 'attention',
@@ -24,6 +27,7 @@ import { CommonModule } from '@angular/common';
               'bg-amber-700 text-amber-50': severity === 'attention',
               'bg-emerald-800 text-emerald-50': severity === 'info'
             }"
+            aria-hidden="true"
           >
             @if (severity === 'critical') {
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -41,8 +45,8 @@ import { CommonModule } from '@angular/common';
           </div>
 
           <div>
-            <h4 class="text-xs font-poppins font-semibold capitalize">
-              {{ anomaly['label'] || anomaly['code'] || 'Verified Observation' }}
+            <h4 class="text-xs font-semibold capitalize">
+              {{ titleText }}
             </h4>
             <span
               class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mt-0.5"
@@ -66,17 +70,22 @@ import { CommonModule } from '@angular/common';
       }
 
       <!-- Baseline & Threshold -->
-      <div class="flex flex-wrap items-center gap-3 text-[11px] pt-1 opacity-80 border-t border-black/5">
-        @if (baselineText !== null) {
+      <div class="flex flex-wrap items-center gap-3 text-[11px] pt-1 opacity-90 border-t border-black/5">
+        @if (baselineNumeric !== null && isCurrency) {
+          <span class="inline-flex items-center gap-1">
+            Baseline:
+            <strong><bm-money [amount]="baselineNumeric" size="0.85em" /></strong>
+          </span>
+        } @else if (baselineText !== null) {
           <span>Baseline: <strong>{{ baselineText }}</strong></span>
         }
         @if (thresholdText !== null) {
           <span>Threshold: <strong>{{ thresholdText }}</strong></span>
         }
-        @if (anomaly['record_url']) {
+        @if (safeRecordUrl) {
           <a
-            [href]="anomaly['record_url']"
-            class="text-xs font-semibold underline underline-offset-2 ml-auto hover:opacity-100"
+            [routerLink]="safeRecordUrl"
+            class="text-xs font-semibold underline underline-offset-2 ml-auto hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
           >
             View record →
           </a>
@@ -88,6 +97,11 @@ import { CommonModule } from '@angular/common';
 })
 export class ZaakiyAnomalyCardComponent {
   @Input({ required: true }) anomaly!: Record<string, unknown>;
+
+  get titleText(): string {
+    const raw = this.anomaly['label'] || this.anomaly['code'] || 'Verified Observation';
+    return String(raw).replace(/_/g, ' ');
+  }
 
   get severity(): 'critical' | 'attention' | 'info' {
     const s = String(this.anomaly['severity'] || 'info').toLowerCase();
@@ -103,6 +117,21 @@ export class ZaakiyAnomalyCardComponent {
       this.anomaly['description'] ??
       this.anomaly['rule'];
     return typeof raw === 'string' && raw.trim() ? raw : null;
+  }
+
+  get isCurrency(): boolean {
+    const unit = String(this.anomaly['unit'] || '').toLowerCase();
+    if (unit === 'currency' || unit === 'aed') return true;
+    if (unit === 'percent' || unit === '%' || unit === 'days' || unit === 'count') return false;
+    const codeOrMetric = String(this.anomaly['metric'] || this.anomaly['code'] || '').toLowerCase();
+    return /amount|collection|revenue|rent|balance|cash|outstanding|receivable|payment|fee/.test(codeOrMetric);
+  }
+
+  get baselineNumeric(): number | null {
+    const raw = this.anomaly['baseline'] ?? this.anomaly['baseline_value'];
+    if (raw === undefined || raw === null || raw === '') return null;
+    const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/,/g, ''));
+    return Number.isNaN(num) ? null : num;
   }
 
   get baselineText(): string | null {
@@ -121,5 +150,15 @@ export class ZaakiyAnomalyCardComponent {
       return entries.length > 0 ? entries.join(', ') : null;
     }
     return String(raw);
+  }
+
+  get safeRecordUrl(): string | null {
+    const raw = this.anomaly['record_url'];
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith('/app/') || trimmed.startsWith('//')) {
+      return null;
+    }
+    return trimmed;
   }
 }

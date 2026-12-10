@@ -15,6 +15,10 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Property, PropertyProfile } from '../../shared/models/property.models';
@@ -32,6 +36,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-4 font-sans text-slate-900 pb-10">
@@ -932,60 +937,78 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
         </div>
 
-        <!-- REUSABLE PAYMENT LINES TABLE TEMPLATE -->
+        <!-- REUSABLE PAYMENT LINES CARD LIST TEMPLATE -->
         <ng-template #paymentLines let-lines="lines">
           @if (lines?.length) {
-            <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200/60 bg-white">
-              <table class="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr
-                    class="bg-slate-50 text-slate-600 font-bold uppercase border-b border-slate-200/80"
-                  >
-                    <th scope="col" class="py-1.5 px-2">Line</th>
-                    <th scope="col" class="py-1.5 px-2">Due Date</th>
-                    <th scope="col" class="py-1.5 px-2">Amount</th>
-                    <th scope="col" class="py-1.5 px-2">Balance</th>
-                    <th scope="col" class="py-1.5 px-2 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 font-medium">
-                  @for (line of lines; track line.id) {
-                    <tr class="hover:bg-slate-50/80 transition-colors">
-                      <td class="py-1.5 px-2 font-bold text-slate-800">#{{ line.line_no }}</td>
-                      <td class="py-1.5 px-2 text-slate-600 font-mono">
+            <div class="mt-2.5 space-y-2.5">
+              @for (line of lines; track line.id) {
+                <bm-record-card [compact]="true" [accent]="paymentStatusAccent(line.status)">
+                  <div card-header class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                    >
+                      #{{ line.line_no }}
+                    </span>
+                    <span class="text-xs font-bold text-slate-900">
+                      {{ line.particulars || 'Payment Line' }}
+                    </span>
+                    <bm-status-badge [status]="line.status"></bm-status-badge>
+                  </div>
+
+                  <div card-actions class="flex flex-wrap items-center gap-2">
+                    <div class="text-sm font-extrabold text-slate-900 tabular-nums mr-1">
+                      <bm-money
+                        [amount]="line.amount"
+                        size="0.85em"
+                        symbolClass="text-slate-600"
+                      />
+                    </div>
+                    @if (line.receipt) {
+                      <a
+                        [routerLink]="receiptRoute(line.receipt.direction)"
+                        [queryParams]="{ search: line.receipt.document_no }"
+                        class="min-h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition"
+                      >
+                        <span>{{ line.receipt.direction === 'inward' ? 'Receipt' : 'Voucher' }}</span>
+                        <span class="font-mono text-[11px] text-emerald-800">
+                          {{ line.receipt.document_no }}
+                        </span>
+                      </a>
+                    }
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Due Date
+                      </div>
+                      <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                         {{ formatDate(line.due_date) }}
-                      </td>
-                      <td class="py-1.5 px-2 font-bold text-slate-900">
-                        <bm-money
-                          [amount]="line.amount"
-                          size="0.8em"
-                          symbolClass="text-slate-600"
-                        />
-                      </td>
-                      <td class="py-1.5 px-2 font-bold text-slate-900">
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Balance
+                      </div>
+                      <div class="mt-0.5 font-semibold text-slate-900 tabular-nums">
                         <bm-money
                           [amount]="line.balance"
                           size="0.8em"
                           symbolClass="text-slate-600"
                         />
-                      </td>
-                      <td class="py-1.5 px-2 text-right">
-                        @if (line.receipt) {
-                          <a
-                            [routerLink]="receiptRoute(line.receipt.direction)"
-                            [queryParams]="{ search: line.receipt.document_no }"
-                            class="inline-flex items-center gap-0.5 text-emerald-700 hover:text-emerald-800 font-bold underline text-xs"
-                          >
-                            <span>{{ line.receipt.document_no }}</span>
-                          </a>
-                        } @else {
-                          <span class="text-slate-600">—</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Mode / Direction
+                      </div>
+                      <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <bm-status-badge [status]="line.payment_mode || line.direction"></bm-status-badge>
+                      </div>
+                    </div>
+                  </div>
+                </bm-record-card>
+              }
             </div>
           }
         </ng-template>
@@ -1078,5 +1101,19 @@ export class PropertyDetailComponent implements OnInit {
 
   receiptRoute(direction: 'inward' | 'outward'): string {
     return direction === 'inward' ? '/app/accounts/inward' : '/app/accounts/outward';
+  }
+
+  paymentStatusAccent(status?: string | null): BmRecordCardAccent {
+    switch (status) {
+      case 'paid':
+        return 'emerald';
+      case 'overdue':
+      case 'defaulted':
+        return 'rose';
+      case 'partially_paid':
+        return 'amber';
+      default:
+        return 'slate';
+    }
   }
 }

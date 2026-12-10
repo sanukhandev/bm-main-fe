@@ -15,12 +15,16 @@ import { EMPTY, Subject, catchError, combineLatest, startWith, switchMap } from 
 import { MaintenanceApiService } from '../../core/api/maintenance-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Vendor, WorkOrder, WorkOrderPayment } from '../../shared/models/maintenance.models';
-import { uaeDateInput } from '../../shared/utils/uae-formatters';
+import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmModalComponent } from '../../shared/components/bm-modal/bm-modal.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmSpinnerComponent } from '../../shared/components/bm-spinner/bm-spinner.component';
 import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
@@ -39,6 +43,7 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
     BmErrorStateComponent,
     BmModalComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
     BmSpinnerComponent,
   ],
   template: `
@@ -252,47 +257,63 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
         }
 
         <div class="bm-card overflow-hidden">
-          <div class="p-5 border-b border-slate-100 font-bold text-slate-900">Work Order Lines</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
-                <tr>
-                  <th scope="col" class="p-4">Type</th>
-                  <th scope="col" class="p-4">Particulars</th>
-                  <th scope="col" class="p-4">Inventory</th>
-                  <th scope="col" class="p-4">Qty</th>
-                  <th scope="col" class="p-4 text-right">Unit Cost</th>
-                  <th scope="col" class="p-4 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (line of item.lines || []; track line.id) {
-                  <tr>
-                    <td class="p-4">
-                      <bm-status-badge [status]="line.line_type"></bm-status-badge>
-                    </td>
-                    <td class="p-4">{{ line.description }}</td>
-                    <td class="p-4 text-slate-600">{{ line.inventory_item?.name || '—' }}</td>
-                    <td class="p-4 tabular-nums">{{ line.quantity }}</td>
-                    <td class="p-4 text-right tabular-nums">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <span class="font-bold text-slate-900">Work Order Lines</span>
+            <span
+              class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
+            >
+              {{ item.lines?.length || 0 }} Items
+            </span>
+          </div>
+          <div class="p-5 space-y-3">
+            @for (line of item.lines || []; track line.id) {
+              <bm-record-card
+                [compact]="true"
+                [accent]="line.line_type === 'inventory' ? 'blue' : 'slate'"
+              >
+                <div card-header class="flex flex-wrap items-center gap-2">
+                  <bm-status-badge [status]="line.line_type"></bm-status-badge>
+                  <span class="text-sm font-bold text-slate-900">
+                    {{ line.description }}
+                  </span>
+                </div>
+
+                <div card-actions class="flex items-center gap-2">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums">
+                    <bm-money
+                      [amount]="toNumber(line.quantity) * toNumber(line.unit_cost)"
+                      size="0.85em"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Quantity &times; Unit Cost
+                    </div>
+                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                      {{ line.quantity }} &times;
                       <bm-money [amount]="line.unit_cost" size="0.85em" />
-                    </td>
-                    <td class="p-4 text-right font-semibold tabular-nums">
-                      <bm-money
-                        [amount]="toNumber(line.quantity) * toNumber(line.unit_cost)"
-                        size="0.85em"
-                      />
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="6" class="p-8 text-center text-slate-600 font-medium">
-                      No line items.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Inventory Item
+                    </div>
+                    <div class="mt-0.5 font-semibold text-slate-700">
+                      {{ line.inventory_item?.name || '—' }}
+                    </div>
+                  </div>
+                </div>
+              </bm-record-card>
+            } @empty {
+              <div
+                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+              >
+                No line items.
+              </div>
+            }
           </div>
 
           <!-- Cost Summary Strip -->
@@ -327,66 +348,93 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
               Receipts and vouchers are generated when posted
             </span>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
-                <tr>
-                  <th scope="col" class="p-4">Direction</th>
-                  <th scope="col" class="p-4">Particulars</th>
-                  <th scope="col" class="p-4">Category</th>
-                  <th scope="col" class="p-4">Mode</th>
-                  <th scope="col" class="p-4 text-right">Amount</th>
-                  <th scope="col" class="p-4">Status</th>
-                  <th scope="col" class="p-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (payment of payments(); track payment.id) {
-                  <tr>
-                    <td class="p-4">
-                      <bm-status-badge [status]="payment.direction"></bm-status-badge>
-                    </td>
-                    <td class="p-4">{{ payment.transaction_reference || payment.particulars }}</td>
-                    <td class="p-4 text-slate-700 capitalize">
+          <div class="p-5 space-y-3">
+            @for (payment of payments(); track payment.id) {
+              <bm-record-card [compact]="true" [accent]="paymentStatusAccent(payment.status)">
+                <div card-header class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-semibold capitalize"
+                    >
                       {{ formatCategory(payment.category) }}
-                    </td>
-                    <td class="p-4">
+                    </span>
+                    <bm-status-badge [status]="payment.direction"></bm-status-badge>
+                    <bm-status-badge [status]="payment.status"></bm-status-badge>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900">
+                    {{ payment.transaction_reference || payment.particulars }}
+                  </div>
+                </div>
+
+                <div card-actions class="flex flex-wrap items-center gap-2">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums mr-1">
+                    <bm-money [amount]="payment.amount" size="0.85em" />
+                  </div>
+                  @if (payment.receipt) {
+                    <a
+                      [routerLink]="receiptRoute(payment.receipt.direction)"
+                      [queryParams]="{ search: payment.receipt.document_no }"
+                      class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition"
+                      [attr.aria-label]="'Open receipt ' + payment.receipt.document_no"
+                    >
+                      <span>View Receipt</span>
+                      <span class="font-mono text-[11px]">{{ payment.receipt.document_no }}</span>
+                    </a>
+                  }
+                  <button
+                    type="button"
+                    class="min-h-9 px-3 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center"
+                    [class.bg-emerald-700]="payment.status !== 'paid'"
+                    [class.text-white]="payment.status !== 'paid'"
+                    [class.hover:bg-emerald-800]="payment.status !== 'paid'"
+                    [class.bg-slate-100]="payment.status === 'paid'"
+                    [class.text-slate-600]="payment.status === 'paid'"
+                    [disabled]="payment.status === 'paid' || saving()"
+                    (click)="setPaymentStatus(payment, 'paid')"
+                  >
+                    {{ payment.status === 'paid' ? 'Paid ✓' : 'Mark Paid' }}
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Due Date
+                    </div>
+                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                      {{ payment.due_date ? formatDate(payment.due_date) : '—' }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Payment Mode &amp; Reference
+                    </div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <bm-status-badge [status]="payment.payment_mode"></bm-status-badge>
-                    </td>
-                    <td class="p-4 text-right font-semibold tabular-nums">
-                      <bm-money [amount]="payment.amount" size="0.85em" />
-                    </td>
-                    <td class="p-4"><bm-status-badge [status]="payment.status"></bm-status-badge></td>
-                    <td class="p-4 text-right whitespace-nowrap">
-                      @if (payment.receipt) {
-                        <a
-                          [routerLink]="receiptRoute(payment.receipt.direction)"
-                          [queryParams]="{ search: payment.receipt.document_no }"
-                          class="text-blue-700 text-xs font-semibold mr-3 hover:underline"
-                          [attr.aria-label]="'Open receipt ' + payment.receipt.document_no"
-                        >
-                          Receipt {{ payment.receipt.document_no }}
-                        </a>
+                      @if (payment.cheque_no || payment.bank_reference) {
+                        <span class="font-mono text-[11px] text-slate-700 truncate">
+                          {{ payment.cheque_no || payment.bank_reference }}
+                        </span>
                       }
-                      <button
-                        type="button"
-                        class="text-emerald-700 text-xs font-semibold hover:underline disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        [disabled]="payment.status === 'paid' || saving()"
-                        (click)="setPaymentStatus(payment, 'paid')"
-                      >
-                        Mark Paid
-                      </button>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7" class="p-8 text-center text-slate-600 font-medium">
-                      No payments added.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Remarks / Terms
+                    </div>
+                    <div class="mt-0.5 text-slate-700">
+                      {{ payment.terms || '—' }}
+                    </div>
+                  </div>
+                </div>
+              </bm-record-card>
+            } @empty {
+              <div
+                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+              >
+                No payments added.
+              </div>
+            }
           </div>
         </div>
       }
@@ -876,6 +924,22 @@ export class WorkOrderDetailComponent implements OnInit {
     if (mode !== 'bank_transfer')
       this.paymentForm.patchValue({ bank_reference: '', transfer_date: '' });
     if (mode === 'cash') this.paymentForm.patchValue({ bank_name: '' });
+  }
+
+  readonly formatDate = formatUaeDate;
+
+  paymentStatusAccent(status?: string | null): BmRecordCardAccent {
+    switch (status) {
+      case 'paid':
+        return 'emerald';
+      case 'overdue':
+      case 'defaulted':
+        return 'rose';
+      case 'partially_paid':
+        return 'amber';
+      default:
+        return 'slate';
+    }
   }
 
   async setPaymentStatus(payment: WorkOrderPayment, status: 'paid' | 'defaulted'): Promise<void> {

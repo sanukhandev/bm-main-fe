@@ -17,6 +17,10 @@ import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-confirm.service';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
@@ -33,6 +37,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmMoneyComponent,
     BmLoadingStateComponent,
     BmErrorStateComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-6xl mx-auto space-y-6 font-sans text-slate-900">
@@ -249,7 +254,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
         </div>
 
-        <!-- LINE ITEMS TABLE -->
+        <!-- LINE ITEMS CARD LIST -->
         <div class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
           <div class="p-5 border-b border-slate-100 flex items-center justify-between">
             <h2 class="text-base font-extrabold text-slate-900">Line Particulars</h2>
@@ -260,43 +265,55 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </span>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]"
-                >
-                  <th scope="col" class="py-3 px-4">Particulars</th>
-                  <th scope="col" class="py-3 px-4 text-center">Quantity</th>
-                  <th scope="col" class="py-3 px-4 text-right">Unit Price</th>
-                  <th scope="col" class="py-3 px-4 text-right">Line Total</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-medium">
-                @for (line of record()!.lines || []; track line.id ?? $index) {
-                  <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="py-3.5 px-4 font-bold text-slate-900">
-                      {{ line.transaction_reference || line.particulars }}
-                    </td>
-                    <td class="py-3.5 px-4 text-center tabular-nums text-slate-700 font-semibold">
-                      {{ line.quantity }}
-                    </td>
-                    <td class="py-3.5 px-4 text-right tabular-nums text-slate-700 font-semibold">
+          <div class="p-5 space-y-3">
+            @for (line of record()!.lines || []; track line.id ?? $index) {
+              <bm-record-card [compact]="true" accent="slate">
+                <div card-header class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                  >
+                    #{{ $index + 1 }}
+                  </span>
+                  <span class="text-sm font-bold text-slate-900">
+                    {{ line.transaction_reference || line.particulars }}
+                  </span>
+                </div>
+
+                <div card-actions class="flex items-center gap-2">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums">
+                    <bm-money [amount]="line.line_total" size="0.85em" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Quantity &times; Unit Price
+                    </div>
+                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                      {{ line.quantity }} &times;
                       <bm-money [amount]="line.unit_price" size="0.85em" />
-                    </td>
-                    <td class="py-3.5 px-4 text-right tabular-nums font-extrabold text-slate-900">
-                      <bm-money [amount]="line.line_total" size="0.85em" />
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="4" class="p-8 text-center text-slate-600 font-medium">
-                      No line items attached to this document.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                  @if (line.transaction_reference && line.particulars && line.transaction_reference !== line.particulars) {
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Particulars
+                      </div>
+                      <div class="mt-0.5 font-semibold text-slate-700">
+                        {{ line.particulars }}
+                      </div>
+                    </div>
+                  }
+                </div>
+              </bm-record-card>
+            } @empty {
+              <div
+                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+              >
+                No line items attached to this document.
+              </div>
+            }
           </div>
         </div>
 
@@ -573,93 +590,96 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </form>
           }
 
-          <!-- PAYMENT LINES DATA TABLE -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr
-                  class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]"
-                >
-                  <th scope="col" class="py-3 px-4">Direction</th>
-                  <th scope="col" class="py-3 px-4">Particulars</th>
-                  <th scope="col" class="py-3 px-4">Mode</th>
-                  <th scope="col" class="py-3 px-4">Amount</th>
-                  <th scope="col" class="py-3 px-4">Status</th>
-                  <th scope="col" class="py-3 px-4 text-right print:hidden">Settlement Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-medium">
-                @for (line of record()!.payments || []; track line.id) {
-                  <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="line.direction"></bm-status-badge>
-                    </td>
-                    <td class="py-3.5 px-4 font-bold text-slate-900">{{ line.particulars }}</td>
-                    <td class="py-3.5 px-4 capitalize text-slate-700">
-                      <span
-                        class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60 font-semibold text-[11px]"
+          <!-- PAYMENT LINES CARD LIST -->
+          <div class="space-y-3">
+            @for (line of record()!.payments || []; track line.id) {
+              <bm-record-card [compact]="true" [accent]="paymentStatusAccent(line.status)">
+                <div card-header class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                    >
+                      #{{ $index + 1 }}
+                    </span>
+                    <bm-status-badge [status]="line.direction"></bm-status-badge>
+                    <bm-status-badge [status]="line.status"></bm-status-badge>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900">
+                    {{ line.particulars }}
+                  </div>
+                </div>
+
+                <div card-actions class="flex flex-wrap items-center gap-2">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums mr-1">
+                    <bm-money [amount]="line.amount" size="0.85em" />
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 print:hidden">
+                    @if (line.receipt) {
+                      <a
+                        [routerLink]="receiptRoute(line.receipt.direction)"
+                        [queryParams]="{ search: line.receipt.document_no }"
+                        class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition"
+                        [attr.aria-label]="'Open receipt ' + line.receipt.document_no"
                       >
-                        {{ line.payment_mode.replace('_', ' ') }}
-                      </span>
-                    </td>
-                    <td class="py-3.5 px-4 font-extrabold text-slate-900 tabular-nums">
-                      <bm-money [amount]="line.amount" size="0.85em" />
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="line.status"></bm-status-badge>
-                    </td>
-                    <td class="py-3.5 px-4 text-right print:hidden">
-                      <div class="flex items-center justify-end gap-2">
-                        @if (line.receipt) {
-                          <a
-                            [routerLink]="receiptRoute(line.receipt.direction)"
-                            class="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/60 transition"
-                            [attr.aria-label]="'Open receipt ' + line.receipt.document_no"
-                          >
-                            <span>Receipt {{ line.receipt.document_no }}</span>
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              class="h-3.5 w-3.5"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                              />
-                            </svg>
-                          </a>
-                        }
-                        <button
-                          type="button"
-                          class="px-3 py-1 rounded-md font-bold text-xs transition cursor-pointer disabled:cursor-not-allowed"
-                          [class.bg-emerald-700]="line.status !== 'paid'"
-                          [class.text-white]="line.status !== 'paid'"
-                          [class.hover:bg-emerald-800]="line.status !== 'paid'"
-                          [class.bg-slate-100]="line.status === 'paid'"
-                          [class.text-slate-600]="line.status === 'paid'"
-                          [disabled]="line.status === 'paid' || posting()"
-                          (click)="postPayment(line)"
-                        >
-                          {{ line.status === 'paid' ? 'Paid ✓' : 'Mark Paid' }}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="6" class="p-8 text-center text-slate-600 font-medium">
-                      No payment settlement lines attached. Click "+ Add Payment Line" to record
-                      payments.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                        <span>View Receipt</span>
+                        <span class="font-mono text-[11px]">{{ line.receipt.document_no }}</span>
+                      </a>
+                    }
+                    <button
+                      type="button"
+                      class="min-h-9 px-3 rounded-lg text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center"
+                      [class.bg-emerald-700]="line.status !== 'paid'"
+                      [class.text-white]="line.status !== 'paid'"
+                      [class.hover:bg-emerald-800]="line.status !== 'paid'"
+                      [class.bg-slate-100]="line.status === 'paid'"
+                      [class.text-slate-600]="line.status === 'paid'"
+                      [disabled]="line.status === 'paid' || posting()"
+                      (click)="postPayment(line)"
+                    >
+                      {{ line.status === 'paid' ? 'Paid ✓' : 'Mark Paid' }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Due Date
+                    </div>
+                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                      {{ line.due_date ? formatDate(line.due_date) : '—' }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Mode &amp; Reference
+                    </div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <bm-status-badge [status]="line.payment_mode"></bm-status-badge>
+                      @if (line.cheque_no || line.bank_reference) {
+                        <span class="font-mono text-[11px] text-slate-700 truncate">
+                          {{ line.cheque_no || line.bank_reference }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Remarks / Terms
+                    </div>
+                    <div class="mt-0.5 text-slate-700">
+                      {{ line.terms || '—' }}
+                    </div>
+                  </div>
+                </div>
+              </bm-record-card>
+            } @empty {
+              <div
+                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+              >
+                No payment settlement lines attached. Click "+ Add Payment Line" to record payments.
+              </div>
+            }
           </div>
         </div>
       }
@@ -888,6 +908,20 @@ export class BillingDetailComponent {
         this.toast.error('Posting failed', err.message || 'Unable to post payment.');
       },
     });
+  }
+
+  paymentStatusAccent(status?: string | null): BmRecordCardAccent {
+    switch (status) {
+      case 'paid':
+        return 'emerald';
+      case 'overdue':
+      case 'defaulted':
+        return 'rose';
+      case 'partially_paid':
+        return 'amber';
+      default:
+        return 'slate';
+    }
   }
 
   private emptyPayment() {

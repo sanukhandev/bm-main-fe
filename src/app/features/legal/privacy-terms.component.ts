@@ -1,5 +1,14 @@
-import { Component, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 
@@ -8,9 +17,10 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 @Component({
   selector: 'bm-privacy-terms',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, BmPageHeaderComponent],
   template: `
-    <div class="max-w-[1140px] w-full mx-auto pb-16">
+    <div class="max-w-[1140px] w-full mx-auto pb-16 font-sans text-[#0F172A]">
       <!-- Screen Header (Hidden on Print) -->
       <div class="print:hidden">
         <bm-page-header
@@ -20,10 +30,14 @@ type LegalTab = 'all' | 'privacy' | 'terms';
           <div class="flex flex-wrap items-center gap-2">
             <!-- Filter Tabs -->
             <div
+              role="tablist"
+              aria-label="Legal document sections"
               class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200/80"
             >
               <button
                 type="button"
+                role="tab"
+                [attr.aria-selected]="activeTab() === 'all'"
                 (click)="activeTab.set('all')"
                 [class.bg-white]="activeTab() === 'all'"
                 [class.text-slate-900]="activeTab() === 'all'"
@@ -35,6 +49,8 @@ type LegalTab = 'all' | 'privacy' | 'terms';
               </button>
               <button
                 type="button"
+                role="tab"
+                [attr.aria-selected]="activeTab() === 'privacy'"
                 (click)="activeTab.set('privacy')"
                 [class.bg-white]="activeTab() === 'privacy'"
                 [class.text-slate-900]="activeTab() === 'privacy'"
@@ -46,6 +62,8 @@ type LegalTab = 'all' | 'privacy' | 'terms';
               </button>
               <button
                 type="button"
+                role="tab"
+                [attr.aria-selected]="activeTab() === 'terms'"
                 (click)="activeTab.set('terms')"
                 [class.bg-white]="activeTab() === 'terms'"
                 [class.text-slate-900]="activeTab() === 'terms'"
@@ -69,6 +87,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
+                aria-hidden="true"
               >
                 <path
                   stroke-linecap="round"
@@ -95,6 +114,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
             <div class="flex items-center gap-2.5 mb-1.5">
               <div
                 class="w-8 h-8 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center text-xs tracking-tight shadow-xs"
+                aria-hidden="true"
               >
                 BM
               </div>
@@ -102,15 +122,15 @@ type LegalTab = 'all' | 'privacy' | 'terms';
                 Baithul Madeena Real Estate Group
               </span>
             </div>
-            <p class="text-xs text-slate-500 font-medium">
-              Enterprise Property & Financial Management System (ERP)
+            <p class="text-xs text-slate-600 font-medium">
+              Enterprise Property &amp; Financial Management System (ERP)
             </p>
           </div>
 
-          <div class="text-left sm:text-right text-xs text-slate-500 font-medium">
+          <div class="text-left sm:text-right text-xs text-slate-600 font-medium">
             <div class="font-semibold text-slate-900">Official Policy Document</div>
             <div>Effective Date: January 1, 2026</div>
-            <div>Version: 2.4 | UAE Compliance Edition</div>
+            <div>Version: 2.5 | UAE Compliance Edition</div>
           </div>
         </header>
 
@@ -129,7 +149,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
             <div class="space-y-6 text-xs sm:text-sm text-slate-700 leading-relaxed">
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  1. Overview & Data Controller
+                  1. Overview &amp; Data Controller
                 </h3>
                 <p>
                   Baithul Madeena Real Estate Group ("the Group", "Company", "We", "Us") respects
@@ -143,7 +163,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  2. Information Collected & Scoping
+                  2. Information Collected &amp; Scoping
                 </h3>
                 <p class="mb-3">
                   In performance of real estate lease management, property maintenance, and
@@ -157,17 +177,17 @@ type LegalTab = 'all' | 'privacy' | 'terms';
                     documentation.
                   </li>
                   <li>
-                    <strong class="text-slate-900">Property & Contract Records:</strong> Property
+                    <strong class="text-slate-900">Property &amp; Contract Records:</strong> Property
                     specifications, unit numbers, owner agreement contracts, tenant lease
                     agreements, security deposit terms, and renewal terms.
                   </li>
                   <li>
-                    <strong class="text-slate-900">Financial & Payment Ledger Data:</strong> Inward
+                    <strong class="text-slate-900">Financial &amp; Payment Ledger Data:</strong> Inward
                     rent collection receipts, outward payment vouchers, bank transaction references,
                     cheque details, petty cash daybook logs, and branch revenue balances.
                   </li>
                   <li>
-                    <strong class="text-slate-900">System Telemetry & Audit Logs:</strong> User
+                    <strong class="text-slate-900">System Telemetry &amp; Audit Logs:</strong> User
                     session identifiers, active branch context tokens, system audit logs (<code
                       class="px-1 py-0.5 rounded bg-slate-100 font-mono text-[11px] text-slate-800"
                       >audit.view</code
@@ -179,7 +199,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  3. Legal Basis & Purpose of Processing
+                  3. Legal Basis &amp; Purpose of Processing
                 </h3>
                 <p class="mb-3">
                   Personal data is processed in accordance with UAE Federal Decree-Law No. 45/2021
@@ -207,7 +227,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  4. Data Isolation & Security Architecture
+                  4. Data Isolation &amp; Security Architecture
                 </h3>
                 <p>
                   The Baithul Madeena ERP implements multi-layer enterprise security. Active branch
@@ -224,7 +244,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  5. Data Retention & Third-Party Disclosure
+                  5. Data Retention &amp; Third-Party Disclosure
                 </h3>
                 <p>
                   Financial ledgers and tenancy agreements are retained for the minimum statutory
@@ -267,7 +287,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  2. Data Integrity & Validation Obligations
+                  2. Data Integrity &amp; Validation Obligations
                 </h3>
                 <p class="mb-3">
                   Operators and users of the system are required to maintain strict data precision:
@@ -321,7 +341,7 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
               <div>
                 <h3 class="text-base font-bold text-slate-900 mb-2">
-                  5. Intellectual Property & Governing Law
+                  5. Intellectual Property &amp; Governing Law
                 </h3>
                 <p>
                   The ERP software, UI components, Zaakiy AI trademarks, system architecture, and
@@ -337,16 +357,16 @@ type LegalTab = 'all' | 'privacy' | 'terms';
 
         <!-- Document Sign-off Footer -->
         <footer
-          class="mt-12 pt-8 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 print:mt-8 print:pt-4"
+          class="mt-12 pt-8 border-t border-slate-200 text-xs text-slate-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 print:mt-8 print:pt-4"
         >
           <div>
             <div class="font-bold text-slate-900">Baithul Madeena Real Estate Group</div>
-            <div>Corporate Legal & Compliance Department</div>
-            <div>Dubai, United Arab Emirates</div>
+            <div>Corporate Legal &amp; Compliance Department</div>
+            <div>Fujairah &amp; Ajman, United Arab Emirates</div>
           </div>
           <div class="text-left sm:text-right">
-            <div>Document Ref: ERP-LEG-2026-V2.4</div>
-            <div class="text-slate-400">
+            <div>Document Ref: ERP-LEG-2026-V2.5</div>
+            <div class="text-slate-600">
               Printed: {{ formatDate(currentDate) }}
             </div>
           </div>
@@ -369,10 +389,22 @@ type LegalTab = 'all' | 'privacy' | 'terms';
     `,
   ],
 })
-export class PrivacyTermsComponent {
-  formatDate = formatUaeDate;
-  activeTab = signal<LegalTab>('all');
-  currentDate = new Date(`${uaeDateInput()}T12:00:00Z`);
+export class PrivacyTermsComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly formatDate = formatUaeDate;
+  readonly activeTab = signal<LegalTab>('all');
+  readonly currentDate = new Date(`${uaeDateInput()}T12:00:00Z`);
+
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab === 'privacy' || tab === 'terms' || tab === 'all') {
+        this.activeTab.set(tab);
+      }
+    });
+  }
 
   printDocument(): void {
     window.print();

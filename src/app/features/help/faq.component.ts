@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
+import { BmSearchInputComponent } from '../../shared/components/bm-search-input/bm-search-input.component';
+import { BmEmptyStateComponent } from '../../shared/components/bm-empty-state/bm-empty-state.component';
 
 type FaqCategory = 'Getting Started' | 'Leasing' | 'Finance' | 'Reports & AI' | 'Security';
 
@@ -15,36 +17,44 @@ interface FaqItem {
 @Component({
   selector: 'bm-faq',
   standalone: true,
-  imports: [CommonModule, RouterLink, BmPageHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    RouterLink,
+    BmPageHeaderComponent,
+    BmSearchInputComponent,
+    BmEmptyStateComponent,
+  ],
   template: `
-    <div class="max-w-[1140px] w-full mx-auto pb-16">
+    <div class="max-w-[1140px] w-full mx-auto pb-16 font-sans text-[#0F172A]">
       <bm-page-header
         title="Frequently Asked Questions"
         subtitle="Practical answers for using Baithul Madeena ERP"
+        [breadcrumbs]="[{ label: 'Help' }, { label: 'FAQ' }]"
       >
-        <div class="flex flex-wrap gap-2">
-          <a routerLink="/app/zaakiy" class="bm-btn bm-btn-primary text-xs">Ask Zaakiy</a>
-          <a routerLink="/app/dashboard" class="bm-btn bm-btn-secondary text-xs">Dashboard</a>
-        </div>
+        <a routerLink="/app/zaakiy" class="bm-btn bm-btn-primary text-xs">Ask Zaakiy</a>
+        <a routerLink="/app/dashboard" class="bm-btn bm-btn-secondary text-xs">Dashboard</a>
       </bm-page-header>
 
-      <section class="bm-card p-4 sm:p-5 mb-5">
-        <label class="sr-only" for="faq-search">Search frequently asked questions</label>
-        <input
-          id="faq-search"
-          class="bm-input w-full"
-          type="search"
+      <section class="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 mb-5 shadow-2xs space-y-3">
+        <bm-search-input
           [value]="query()"
-          (input)="updateQuery($event)"
           placeholder="Search payments, agreements, reports, branches..."
-        />
-        <div class="flex flex-wrap gap-2 mt-3" aria-label="FAQ categories">
+          ariaLabel="Search frequently asked questions"
+          containerClass="w-full"
+          (searchChange)="query.set($event)"
+        ></bm-search-input>
+
+        <div class="flex flex-wrap gap-2" role="group" aria-label="FAQ categories">
           <button
             type="button"
             (click)="category.set('All')"
+            [attr.aria-pressed]="category() === 'All'"
             [class.bg-slate-900]="category() === 'All'"
             [class.text-white]="category() === 'All'"
-            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 cursor-pointer"
+            [class.bg-slate-100]="category() !== 'All'"
+            [class.text-slate-700]="category() !== 'All'"
+            class="min-h-10 px-4 rounded-full text-xs font-semibold transition cursor-pointer"
           >
             All
           </button>
@@ -52,9 +62,12 @@ interface FaqItem {
             <button
               type="button"
               (click)="category.set(item)"
+              [attr.aria-pressed]="category() === item"
               [class.bg-slate-900]="category() === item"
               [class.text-white]="category() === item"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 cursor-pointer"
+              [class.bg-slate-100]="category() !== item"
+              [class.text-slate-700]="category() !== item"
+              class="min-h-10 px-4 rounded-full text-xs font-semibold transition cursor-pointer"
             >
               {{ item }}
             </button>
@@ -64,10 +77,10 @@ interface FaqItem {
 
       <section class="space-y-3" aria-live="polite">
         @for (item of filteredFaqs(); track item.question) {
-          <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <article class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-2xs">
             <button
               type="button"
-              class="w-full px-5 py-4 flex items-start justify-between gap-4 text-left cursor-pointer hover:bg-slate-50"
+              class="w-full px-5 py-4 flex items-start justify-between gap-4 text-left cursor-pointer hover:bg-slate-50 transition"
               (click)="toggle(item.question)"
               [attr.aria-expanded]="isOpen(item.question)"
             >
@@ -79,7 +92,7 @@ interface FaqItem {
                 </span>
                 <span class="font-semibold text-slate-900">{{ item.question }}</span>
               </span>
-              <span class="text-xl leading-none text-slate-400" aria-hidden="true">
+              <span class="text-xl leading-none text-slate-600 shrink-0" aria-hidden="true">
                 {{ isOpen(item.question) ? '−' : '+' }}
               </span>
             </button>
@@ -93,32 +106,36 @@ interface FaqItem {
                     [routerLink]="item.link.url"
                     class="inline-flex mt-3 text-emerald-700 font-semibold hover:underline"
                   >
-                    {{ item.link.label }}
+                    {{ item.link.label }} →
                   </a>
                 }
               </div>
             }
           </article>
         } @empty {
-          <div class="bm-card p-10 text-center text-sm text-slate-500">
-            No FAQ entries match your search.
-          </div>
+          <bm-empty-state
+            title="No FAQ entries match your search"
+            description="Try a broader keyword or switch back to All categories."
+            actionLabel="Reset Filters"
+            (action)="resetFilters()"
+          ></bm-empty-state>
         }
       </section>
 
       <section
-        class="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5 text-sm text-slate-700"
+        class="mt-6 rounded-2xl border border-emerald-200/80 bg-white p-5 text-sm text-slate-700 shadow-2xs"
       >
         <p class="font-semibold text-emerald-900">Need a live answer?</p>
-        <p class="mt-1">
+        <p class="mt-1 text-slate-600">
           Ask Zaakiy about your authorized branch data, payments, agreements, properties or
           maintenance.
         </p>
         <a
           routerLink="/app/zaakiy"
-          class="inline-flex mt-3 text-emerald-800 font-semibold hover:underline"
-          >Open Zaakiy</a
+          class="inline-flex mt-3 text-emerald-700 font-semibold hover:underline"
         >
+          Open Zaakiy →
+        </a>
       </section>
     </div>
   `,
@@ -281,7 +298,8 @@ export class FaqComponent {
     return this.openQuestion() === question;
   }
 
-  updateQuery(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  resetFilters(): void {
+    this.query.set('');
+    this.category.set('All');
   }
 }

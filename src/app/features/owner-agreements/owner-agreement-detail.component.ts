@@ -22,6 +22,10 @@ import { BmConfirmService } from '../../shared/components/bm-confirm-dialog/bm-c
 import { BmModalComponent } from '../../shared/components/bm-modal/bm-modal.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { BmReceiptChequeModalComponent } from '../../shared/components/bm-receipt-cheque-modal/bm-receipt-cheque-modal.component';
 import {
@@ -49,6 +53,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
     BmModalComponent,
     BmMoneyComponent,
     BmStatusBadgeComponent,
+    BmRecordCardComponent,
     BmReceiptChequeModalComponent,
     BmAgreementPrintSheetComponent,
   ],
@@ -871,209 +876,32 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- Desktop & Tablet Table -->
-          <div class="hidden md:block overflow-x-auto border border-slate-200/90 rounded-2xl">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead
-                class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]"
-              >
-                <tr>
-                  <th scope="col" class="py-3.5 px-4 w-16">Payment</th>
-                  <th scope="col" class="py-3.5 px-4 w-32">Due</th>
-                  <th scope="col" class="py-3.5 px-4">Transaction Reference</th>
-                  <th scope="col" class="py-3.5 px-4 w-28">Method</th>
-                  <th scope="col" class="py-3.5 px-4 w-32 text-right">Scheduled</th>
-                  <th scope="col" class="py-3.5 px-4 w-28 text-center">Status</th>
-                  @if (canPostPayments()) {
-                    <th scope="col" class="py-3.5 px-4 w-28 text-right">Actions</th>
-                  }
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (item of agreement()!.installments || []; track item.id) {
-                  <tr
-                    class="hover:bg-slate-50/60 transition-colors"
-                    [class.bg-rose-50/30]="item.status === 'defaulted'"
-                  >
-                    <td class="py-3.5 px-4 font-semibold text-slate-700 tabular-nums">
-                      <span class="block">#{{ item.installment_no }}</span
-                      ><span class="text-[10px] font-normal text-slate-600">{{
-                        installmentCategoryLabel(item)
-                      }}</span>
-                    </td>
-                    <td
-                      class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-800 tabular-nums"
-                    >
-                      {{ formatDate(item.due_date) }}
-                    </td>
-                    <td class="py-3.5 px-4 text-slate-700">
-                      {{
-                        item.transaction_reference ||
-                          item.particulars ||
-                          item.notes ||
-                          'Rent installment'
-                      }}
-                      @if (item.receipts?.length) {
-                        <div class="mt-2 flex flex-wrap gap-1.5">
-                          @for (receipt of item.receipts; track receipt.id) {
-                            <button
-                              type="button"
-                              (click)="openVoucherModal(item, receipt)"
-                              [attr.aria-label]="'View and print voucher ' + receipt.document_no"
-                              class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 inline-flex items-center gap-1 text-[10px] font-semibold cursor-pointer"
-                            >
-                              <span>View / Print</span>
-                              <span class="font-mono">{{ receipt.document_no }}</span>
-                            </button>
-                          }
-                        </div>
-                      }
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <bm-status-badge [status]="item.payment_mode || 'cash'"></bm-status-badge>
-                    </td>
-                    <td
-                      class="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-medium text-slate-900"
-                    >
-                      <bm-money
-                        [amount]="item.amount"
-                        [currency]="agreement()!.currency_code || 'AED'"
-                      ></bm-money>
-                    </td>
-                    <td class="py-3.5 px-4 text-center">
-                      <bm-status-badge [status]="item.status"></bm-status-badge>
-                    </td>
-                    @if (canPostPayments()) {
-                      <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div class="flex items-center justify-end gap-1.5">
-                          @if (isPaidOrVoid(item) && !item.receipts?.length) {
-                            <button
-                              type="button"
-                              (click)="openVoucherModal(item)"
-                              title="View Receipt Voucher"
-                              aria-label="View Receipt Voucher"
-                              class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center gap-1 font-semibold text-xs transition shadow-2xs cursor-pointer"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-3.5 w-3.5 text-emerald-700"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                />
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                                />
-                              </svg>
-                              <span>View Voucher</span>
-                              @if (item.receipt?.document_no) {
-                                <span
-                                  class="text-[10px] bg-emerald-100/80 px-1.5 py-0.5 rounded text-emerald-800 font-mono"
-                                >
-                                  ({{ item.receipt!.document_no }})
-                                </span>
-                              }
-                            </button>
-                          }
-                          @if (canPostPayments() && !isPaidOrVoid(item)) {
-                            <button
-                              type="button"
-                              [disabled]="installmentProcessingId() === item.id"
-                              (click)="
-                                item.is_extra
-                                  ? confirmSetInstallmentStatus(item, 'paid')
-                                  : openPaymentModal(item.id)
-                              "
-                              title="Mark as Paid"
-                              aria-label="Mark as Paid"
-                              class="min-w-9 min-h-9 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 inline-flex items-center justify-center transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-emerald-50"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-4 w-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            </button>
-                            @if (item.status !== 'defaulted') {
-                              <button
-                                type="button"
-                                [disabled]="installmentProcessingId() === item.id"
-                                (click)="confirmSetInstallmentStatus(item, 'defaulted')"
-                                title="Mark as Defaulted"
-                                aria-label="Mark as Defaulted"
-                                class="min-w-9 min-h-9 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60 inline-flex items-center justify-center transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-rose-50"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  class="h-4 w-4"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  aria-hidden="true"
-                                >
-                                  <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                                  />
-                                </svg>
-                              </button>
-                            }
-                          }
-                        </div>
-                      </td>
-                    }
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td
-                      [attr.colspan]="canPostPayments() ? 7 : 6"
-                      class="p-6 text-center text-slate-600"
-                    >
-                      No payment schedule installments found.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Mobile Cards for Schedule -->
-          <div class="block md:hidden space-y-3">
+          <!-- Unified Responsive Card-Based Payment Schedule -->
+          <div class="space-y-3">
             @for (item of agreement()!.installments || []; track item.id) {
-              <div class="p-4 rounded-xl border border-slate-200 bg-white space-y-2 text-xs">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span class="font-semibold text-slate-900"
-                    >Installment #{{ item.installment_no }}</span
-                  >
-                  <bm-status-badge [status]="item.status"></bm-status-badge>
-                </div>
-                <div class="text-slate-600">
-                  <span class="inline-flex rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600 capitalize">
-                    {{ installmentCategoryLabel(item) }}
-                  </span>
-                  <div class="font-medium text-slate-900 mb-2 mt-1">
+              <bm-record-card [compact]="true" [accent]="installmentAccent(item.status)">
+                <div card-header class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                    >
+                      #{{ item.installment_no }}
+                    </span>
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 text-slate-700 text-[11px] font-semibold capitalize"
+                    >
+                      {{ installmentCategoryLabel(item) }}
+                    </span>
+                    @if (item.is_extra) {
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200/70 text-blue-700 text-[11px] font-semibold"
+                      >
+                        Extra Line
+                      </span>
+                    }
+                    <bm-status-badge [status]="item.status"></bm-status-badge>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900">
                     {{
                       item.transaction_reference ||
                         item.particulars ||
@@ -1081,51 +909,24 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                         'Rent installment'
                     }}
                   </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      Due:
-                      <span class="font-medium text-slate-900 tabular-nums">{{
-                        formatDate(item.due_date)
-                      }}</span>
-                    </div>
-                    <div>
-                      Mode:
-                      <span class="font-medium text-slate-900 capitalize">{{
-                        (item.payment_mode || '').replace('_', ' ')
-                      }}</span>
-                    </div>
-                    <div>
-                      Scheduled:
-                      <span class="font-semibold text-slate-900 tabular-nums">
-                        <bm-money
-                          [amount]="item.amount"
-                          [currency]="agreement()!.currency_code || 'AED'"
-                        ></bm-money>
-                      </span>
-                    </div>
-                  </div>
-                  @if (item.receipts?.length) {
-                    <div class="mt-2 flex flex-wrap gap-1.5">
-                      @for (receipt of item.receipts; track receipt.id) {
-                        <button
-                          type="button"
-                          (click)="openVoucherModal(item, receipt)"
-                          [attr.aria-label]="'View and print voucher ' + receipt.document_no"
-                          class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-semibold cursor-pointer"
-                        >
-                          View / Print {{ receipt.document_no }}
-                        </button>
-                      }
-                    </div>
-                  }
                 </div>
-                @if (canPostPayments()) {
-                  <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+
+                <div card-actions class="flex flex-wrap items-center gap-2">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums mr-1">
+                    <bm-money
+                      [amount]="item.amount"
+                      [currency]="agreement()!.currency_code || 'AED'"
+                      size="0.85em"
+                    ></bm-money>
+                  </div>
+                  @if (canPostPayments()) {
                     @if (isPaidOrVoid(item) && !item.receipts?.length) {
                       <button
                         type="button"
                         (click)="openVoucherModal(item)"
-                        class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60 text-xs inline-flex items-center gap-1 cursor-pointer"
+                        title="View Receipt Voucher"
+                        aria-label="View Receipt Voucher"
+                        class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 inline-flex items-center gap-1.5 font-semibold text-xs transition shadow-2xs cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -1150,13 +951,15 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                         </svg>
                         <span>View Voucher</span>
                         @if (item.receipt?.document_no) {
-                          <span class="text-[10px] opacity-80 font-mono">
-                            ({{ item.receipt!.document_no }})
+                          <span
+                            class="text-[10px] bg-emerald-100/80 px-1.5 py-0.5 rounded text-emerald-800 font-mono"
+                          >
+                            {{ item.receipt!.document_no }}
                           </span>
                         }
                       </button>
                     }
-                    @if (canPostPayments() && !isPaidOrVoid(item)) {
+                    @if (!isPaidOrVoid(item)) {
                       <button
                         type="button"
                         [disabled]="installmentProcessingId() === item.id"
@@ -1165,23 +968,136 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                             ? confirmSetInstallmentStatus(item, 'paid')
                             : openPaymentModal(item.id)
                         "
-                        class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/60 text-xs disabled:opacity-40"
+                        title="Mark as Paid"
+                        aria-label="Mark as Paid"
+                        class="min-h-9 px-3 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-emerald-50"
                       >
-                        Mark Paid
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          class="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                        <span>{{ item.is_extra ? 'Mark Paid' : 'Post Payment' }}</span>
                       </button>
                       @if (item.status !== 'defaulted') {
                         <button
                           type="button"
                           [disabled]="installmentProcessingId() === item.id"
                           (click)="confirmSetInstallmentStatus(item, 'defaulted')"
-                          class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-semibold border border-rose-200/60 text-xs disabled:opacity-40"
+                          title="Mark as Defaulted"
+                          aria-label="Mark as Defaulted"
+                          class="min-h-9 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition shadow-2xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-rose-50"
                         >
-                          Mark Defaulted
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                            />
+                          </svg>
+                          <span>Mark Defaulted</span>
                         </button>
                       }
                     }
+                  }
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Due Date
+                    </div>
+                    <div class="mt-1 font-semibold text-slate-900 tabular-nums">
+                      {{ formatDate(item.due_date) }}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Payment Mode &amp; Reference
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                      <bm-status-badge [status]="item.payment_mode || 'cash'"></bm-status-badge>
+                      @if (item.transaction_reference) {
+                        <span class="font-mono text-[11px] text-slate-700 truncate">
+                          {{ item.transaction_reference }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Paid / Balance
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5 tabular-nums font-semibold">
+                      <span class="text-emerald-700">
+                        <bm-money
+                          [amount]="item.paid_amount"
+                          [currency]="agreement()!.currency_code || 'AED'"
+                          size="0.85em"
+                        ></bm-money>
+                      </span>
+                      <span class="text-slate-400">/</span>
+                      <span class="text-slate-900">
+                        <bm-money
+                          [amount]="item.balance"
+                          [currency]="agreement()!.currency_code || 'AED'"
+                          size="0.85em"
+                        ></bm-money>
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Remarks / Terms
+                    </div>
+                    <div class="mt-1 text-slate-700">
+                      {{ item.notes || item.particulars || '—' }}
+                    </div>
+                  </div>
+                </div>
+
+                @if (item.receipts?.length) {
+                  <div card-footer class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                      Vouchers:
+                    </span>
+                    @for (receipt of item.receipts; track receipt.id) {
+                      <button
+                        type="button"
+                        (click)="openVoucherModal(item, receipt)"
+                        [attr.aria-label]="'View and print voucher ' + receipt.document_no"
+                        class="min-h-8 px-2.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/70 inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition"
+                      >
+                        <span>View / Print</span>
+                        <span class="font-mono text-[11px]">{{ receipt.document_no }}</span>
+                      </button>
+                    }
                   </div>
                 }
+              </bm-record-card>
+            } @empty {
+              <div
+                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+              >
+                No payment schedule installments found.
               </div>
             }
           </div>
@@ -2452,6 +2368,20 @@ export class OwnerAgreementDetailComponent implements OnInit {
   installmentCategoryLabel(item: AgreementInstallment): string {
     const category = (item.category || 'rent').replace(/^./, (letter) => letter.toUpperCase());
     return item.is_extra ? `Additional · ${category}` : category;
+  }
+
+  installmentAccent(status?: string | null): BmRecordCardAccent {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'paid' || normalized === 'cleared' || normalized === 'completed') {
+      return 'emerald';
+    }
+    if (normalized === 'overdue' || normalized === 'defaulted') {
+      return 'rose';
+    }
+    if (normalized === 'partially_paid') {
+      return 'amber';
+    }
+    return 'slate';
   }
 
   isPaidOrVoid(item: AgreementInstallment): boolean {

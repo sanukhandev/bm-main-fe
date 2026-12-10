@@ -7,6 +7,7 @@ import { ZaakiyTrendCardComponent } from './zaakiy-trend-card.component';
 import { ZaakiyExplanationCardComponent } from './zaakiy-explanation-card.component';
 import { ZaakiyAnomalyCardComponent } from './zaakiy-anomaly-card.component';
 import { ZaakiyActionProposalCardComponent } from './zaakiy-action-proposal-card.component';
+import { ZaakiyWorkflowComponent } from './zaakiy-workflow.component';
 import { ZaakiyDisambiguationCardComponent } from './zaakiy-disambiguation-card.component';
 import {
   ZaakiyActionProposal,
@@ -48,6 +49,7 @@ export interface ZaakiyMessageModel {
     ZaakiyExplanationCardComponent,
     ZaakiyAnomalyCardComponent,
     ZaakiyActionProposalCardComponent,
+    ZaakiyWorkflowComponent,
     ZaakiyDisambiguationCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +82,8 @@ export interface ZaakiyMessageModel {
             @if (message.text) {
               <div
                 class="zaakiy-formatted-text space-y-2.5"
+                [attr.dir]="isArabicText(message.text) ? 'rtl' : 'ltr'"
+                [class.zaakiy-malayalam]="isMalayalamText(message.text)"
                 [innerHTML]="formattedMarkdown"
               ></div>
             } @else if (isLoading && isLast) {
@@ -209,6 +213,14 @@ export interface ZaakiyMessageModel {
                     <bm-zaakiy-anomaly-card [anomaly]="anomaly" />
                   }
                 </div>
+              }
+
+              @if (block.type === 'workflow' && block.workflow) {
+                <bm-zaakiy-workflow
+                  [title]="block.workflow.title"
+                  [mermaid]="block.workflow.mermaid"
+                  [altText]="block.workflow.alt_text"
+                />
               }
 
               <!-- Warnings -->
@@ -461,6 +473,14 @@ export class ZaakiyMessageComponent {
 
   proposalState(proposalId: string): ZaakiyProposalUiState | undefined {
     return this.proposalStates[proposalId];
+  }
+
+  isArabicText(text: string): boolean {
+    return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text);
+  }
+
+  isMalayalamText(text: string): boolean {
+    return /[\u0D00-\u0D7F]/.test(text);
   }
 
   mergedProposal(proposal: ZaakiyActionProposal): ZaakiyActionProposal {

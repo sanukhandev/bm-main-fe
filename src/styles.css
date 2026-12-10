@@ -98,6 +98,10 @@ body {
   letter-spacing: 0.04em;
 }
 
+.zaakiy-malayalam {
+  font-family: 'Noto Sans Malayalam', var(--font-ui);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

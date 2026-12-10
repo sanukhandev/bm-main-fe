@@ -48,6 +48,12 @@ export interface ZaakiyNavigationAction {
   query?: Record<string, unknown>;
 }
 
+export interface ZaakiyWorkflow {
+  title: string;
+  mermaid: string;
+  alt_text: string;
+}
+
 export interface ZaakiyDisambiguationCandidate {
   type: string;
   id: number;
@@ -132,6 +138,7 @@ export interface ZaakiyStructuredBlock {
     | 'sections'
     | 'warnings'
     | 'suggestions'
+    | 'workflow'
     | 'disambiguation'
     | 'action_proposal';
   metrics?: ZaakiyMetricCard[];
@@ -143,6 +150,7 @@ export interface ZaakiyStructuredBlock {
   sections?: Array<Record<string, unknown>>;
   warnings?: Array<Record<string, unknown>>;
   suggestions?: string[];
+  workflow?: ZaakiyWorkflow;
   query?: string;
   candidates?: ZaakiyDisambiguationCandidate[];
   proposal?: ZaakiyActionProposal;
@@ -173,6 +181,7 @@ const STRUCTURED_EVENT_TYPES: ZaakiyStructuredEventType[] = [
   'sections',
   'warnings',
   'suggestions',
+  'workflow',
   'disambiguation',
   'action_proposal',
 ];
@@ -231,6 +240,24 @@ export function normalizeZaakiyEvent(
         type: 'action_proposal',
         ...(proposal ? { proposal } : {}),
       },
+    };
+  }
+
+  if (type === 'workflow') {
+    const workflow = payload['workflow'];
+    if (!workflow || typeof workflow !== 'object') return null;
+    const values = workflow as Record<string, unknown>;
+    if (
+      typeof values['title'] !== 'string' ||
+      typeof values['mermaid'] !== 'string' ||
+      values['mermaid'].length > 6000 ||
+      typeof values['alt_text'] !== 'string'
+    ) {
+      return null;
+    }
+    return {
+      type: 'workflow',
+      block: { type: 'workflow', workflow: workflow as ZaakiyWorkflow },
     };
   }
 

@@ -15,6 +15,10 @@ import { BmLoadingStateComponent } from '../../shared/components/bm-loading-stat
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import {
+  BmRecordCardAccent,
+  BmRecordCardComponent,
+} from '../../shared/components/bm-record-card/bm-record-card.component';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Customer, CustomerProfile } from '../../shared/models/customer.models';
@@ -31,6 +35,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmMoneyComponent,
+    BmRecordCardComponent,
   ],
   template: `
     <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
@@ -367,59 +372,68 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               @if (profile()?.properties?.length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold"
-                      >
-                        <th scope="col" class="py-2.5 px-3">Property Code</th>
-                        <th scope="col" class="py-2.5 px-3">Name / Building</th>
-                        <th scope="col" class="py-2.5 px-3">Unit Number</th>
-                        <th scope="col" class="py-2.5 px-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (property of profile()!.properties; track property.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3 font-semibold text-emerald-800">
-                            <a
-                              [routerLink]="['/app/properties', property.id]"
-                              class="hover:underline flex items-center gap-1"
-                            >
-                              <span>{{ property.property_code }}</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-3.5 w-3.5 opacity-60"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                                />
-                              </svg>
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 text-slate-900 font-medium">
+                <div class="space-y-3">
+                  @for (property of profile()!.properties; track property.id) {
+                    <bm-record-card [compact]="true" [accent]="propertyAccent(property.status)">
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-xs font-bold"
+                        >
+                          {{ property.property_code }}
+                        </span>
+                        <a
+                          [routerLink]="['/app/properties', property.id]"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>{{ property.name || property.building_name || property.property_code }}</span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5 opacity-60"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                            />
+                          </svg>
+                        </a>
+                        <bm-status-badge [status]="property.status || 'active'"></bm-status-badge>
+                      </div>
+
+                      <div card-actions>
+                        <a
+                          [routerLink]="['/app/properties', property.id]"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          Open Property
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Building / Name
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-900">
                             {{ property.name || property.building_name || '—' }}
-                          </td>
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Unit Number
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ property.unit_number || '—' }}
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge
-                              [status]="property.status || 'active'"
-                            ></bm-status-badge>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
               } @else {
                 <div
@@ -468,164 +482,170 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
 
               @if (allAgreements().length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold"
-                      >
-                        <th scope="col" class="py-2.5 px-3">Type</th>
-                        <th scope="col" class="py-2.5 px-3">Agreement No</th>
-                        <th scope="col" class="py-2.5 px-3">Period Range</th>
-                        <th scope="col" class="py-2.5 px-3">Status</th>
-                        <th scope="col" class="py-2.5 px-3 text-right">Contract Amount</th>
-                        <th scope="col" class="py-2.5 px-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (agreement of allAgreements(); track agreement.type + agreement.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3">
-                            <span
-                              class="capitalize text-xs font-semibold px-2 py-0.5 rounded"
-                              [class.bg-emerald-50]="agreement.type === 'owner'"
-                              [class.text-emerald-700]="agreement.type === 'owner'"
-                              [class.bg-blue-50]="agreement.type === 'tenant'"
-                              [class.text-blue-700]="agreement.type === 'tenant'"
-                            >
-                              {{ agreement.type }}
-                            </span>
-                          </td>
-                          <td class="py-3 px-3 font-semibold text-emerald-800">
-                            <a
-                              [routerLink]="
-                                agreement.type === 'owner'
-                                  ? ['/app/owner-agreements', agreement.id]
-                                  : ['/app/tenant-agreements', agreement.id]
-                              "
-                              class="hover:underline flex items-center gap-1"
-                            >
-                              <span>{{ agreement.agreement_no }}</span>
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-3.5 w-3.5 opacity-60"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  stroke-width="2"
-                                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                                />
-                              </svg>
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
+                <div class="space-y-3">
+                  @for (agreement of allAgreements(); track agreement.type + agreement.id) {
+                    <bm-record-card
+                      [compact]="true"
+                      [accent]="agreement.type === 'owner' ? 'emerald' : 'blue'"
+                    >
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="capitalize text-xs font-semibold px-2 py-0.5 rounded-md"
+                          [class.bg-emerald-50]="agreement.type === 'owner'"
+                          [class.text-emerald-700]="agreement.type === 'owner'"
+                          [class.bg-blue-50]="agreement.type === 'tenant'"
+                          [class.text-blue-700]="agreement.type === 'tenant'"
+                        >
+                          {{ agreement.type }}
+                        </span>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>{{ agreement.agreement_no }}</span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5 opacity-60"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                            />
+                          </svg>
+                        </a>
+                        <bm-status-badge [status]="agreement.status"></bm-status-badge>
+                      </div>
+
+                      <div card-actions class="flex flex-wrap items-center gap-2">
+                        <div class="text-sm font-extrabold text-slate-900 tabular-nums mr-1">
+                          <bm-money
+                            [amount]="agreement.total_amount"
+                            size="0.85em"
+                            symbolClass="text-slate-600"
+                          />
+                        </div>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          [queryParams]="{ action: 'add-payment-line' }"
+                          class="min-h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition whitespace-nowrap"
+                        >
+                          Add Payment Line
+                        </a>
+                        <a
+                          [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          Open
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Period Range
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ formatDate(agreement.start_date) }} –
                             {{ formatDate(agreement.end_date) }}
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge [status]="agreement.status"></bm-status-badge>
-                          </td>
-                          <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
-                            <bm-money
-                              [amount]="agreement.total_amount"
-                              size="0.85em"
-                              symbolClass="text-slate-600"
-                            />
-                          </td>
-                          <td class="py-3 px-3 text-right">
-                            <a
-                              [routerLink]="agreementRoute(agreement.type, agreement.id)"
-                              [queryParams]="{ action: 'add-payment-line' }"
-                              class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap"
-                            >
-                              Add Payment Line
-                            </a>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Payment Schedule
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-700">
+                            {{ agreement.payment_lines.length }}
+                            {{ agreement.payment_lines.length === 1 ? 'Line' : 'Lines' }}
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
                 @for (
                   agreement of allAgreements();
                   track agreement.type + '-lines-' + agreement.id
                 ) {
                   @if (agreement.payment_lines.length) {
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-4 space-y-3">
-                      <div class="flex items-center justify-between">
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
                         <h4 class="text-xs font-bold text-slate-800">
                           Payment Lines · {{ agreement.agreement_no }}
                         </h4>
                         <a
                           [routerLink]="agreementRoute(agreement.type, agreement.id)"
                           [queryParams]="{ action: 'add-payment-line' }"
-                          class="text-xs font-semibold text-emerald-700 hover:underline"
+                          class="min-h-9 px-3 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition"
                         >
                           Add Payment Line
                         </a>
                       </div>
-                      <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                          <thead>
-                            <tr
-                              class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold"
-                            >
-                              <th scope="col" class="py-2 px-2">Line</th>
-                              <th scope="col" class="py-2 px-2">Particulars</th>
-                              <th scope="col" class="py-2 px-2">Due</th>
-                              <th scope="col" class="py-2 px-2 text-right">Amount</th>
-                              <th scope="col" class="py-2 px-2">Status</th>
-                              <th scope="col" class="py-2 px-2 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody class="divide-y divide-slate-200">
-                            @for (line of agreement.payment_lines; track line.line_type + line.id) {
-                              <tr>
-                                <td class="py-2 px-2 font-semibold text-slate-800">
-                                  {{ line.line_no }}
-                                </td>
-                                <td class="py-2 px-2 text-slate-600">
-                                  {{ line.particulars || line.category || '—' }}
-                                </td>
-                                <td class="py-2 px-2 text-slate-600">
+                      <div class="space-y-2.5">
+                        @for (line of agreement.payment_lines; track line.line_type + line.id) {
+                          <bm-record-card [compact]="true" [accent]="paymentStatusAccent(line.status)">
+                            <div card-header class="flex flex-wrap items-center gap-2">
+                              <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                              >
+                                #{{ line.line_no }}
+                              </span>
+                              <span class="text-xs font-bold text-slate-900">
+                                {{ line.particulars || line.category || '—' }}
+                              </span>
+                              <bm-status-badge [status]="line.status"></bm-status-badge>
+                            </div>
+
+                            <div card-actions class="flex flex-wrap items-center gap-2">
+                              <div class="text-sm font-extrabold text-slate-900 tabular-nums mr-1">
+                                <bm-money [amount]="line.amount" size="0.85em" />
+                              </div>
+                              @if (line.receipt?.document_no) {
+                                <a
+                                  [routerLink]="receiptRoute(line.receipt!.direction)"
+                                  [queryParams]="{ search: line.receipt!.document_no }"
+                                  class="min-h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 inline-flex items-center text-xs font-semibold transition"
+                                >
+                                  {{ line.receipt!.direction === 'inward' ? 'Receipt' : 'Voucher' }}
+                                </a>
+                              } @else {
+                                <a
+                                  [routerLink]="agreementRoute(agreement.type, agreement.id)"
+                                  [queryParams]="paymentLineParams(line)"
+                                  class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center text-xs font-semibold transition"
+                                >
+                                  Post Payment
+                                </a>
+                              }
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  Due Date
+                                </div>
+                                <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                                   {{ formatDate(line.due_date) }}
-                                </td>
-                                <td class="py-2 px-2 text-right font-semibold tabular-nums">
-                                  <bm-money [amount]="line.amount" size="0.85em" />
-                                </td>
-                                <td class="py-2 px-2">
-                                  <bm-status-badge [status]="line.status"></bm-status-badge>
-                                </td>
-                                <td class="py-2 px-2 text-right">
-                                  @if (line.receipt?.document_no) {
-                                    <a
-                                      [routerLink]="receiptRoute(line.receipt!.direction)"
-                                      [queryParams]="{ search: line.receipt!.document_no }"
-                                      class="text-xs font-semibold text-emerald-700 hover:underline"
-                                    >
-                                      {{
-                                        line.receipt!.direction === 'inward' ? 'Receipt' : 'Voucher'
-                                      }}
-                                    </a>
-                                  } @else {
-                                    <a
-                                      [routerLink]="agreementRoute(agreement.type, agreement.id)"
-                                      [queryParams]="paymentLineParams(line)"
-                                      class="text-xs font-semibold text-blue-700 hover:underline"
-                                    >
-                                      Post Payment
-                                    </a>
-                                  }
-                                </td>
-                              </tr>
-                            }
-                          </tbody>
-                        </table>
+                                </div>
+                              </div>
+                              @if (line.receipt?.document_no) {
+                                <div>
+                                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                    Receipt / Voucher No
+                                  </div>
+                                  <div class="mt-0.5 font-mono text-xs font-semibold text-emerald-800">
+                                    {{ line.receipt!.document_no }}
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          </bm-record-card>
+                        }
                       </div>
                     </div>
                   }
@@ -678,55 +698,69 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </p>
                 </div>
               } @else if (profile()?.transactions?.data?.length) {
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left text-xs">
-                    <thead>
-                      <tr
-                        class="border-b border-slate-200 text-slate-600 uppercase tracking-wider font-bold"
-                      >
-                        <th scope="col" class="py-2.5 px-3">Date</th>
-                        <th scope="col" class="py-2.5 px-3">Document No</th>
-                        <th scope="col" class="py-2.5 px-3">Payment Mode</th>
-                        <th scope="col" class="py-2.5 px-3">Agreement</th>
-                        <th scope="col" class="py-2.5 px-3 text-right">Amount</th>
-                        <th scope="col" class="py-2.5 px-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                      @for (transaction of profile()!.transactions.data; track transaction.id) {
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                          <td class="py-3 px-3 text-slate-700 tabular-nums">
+                <div class="space-y-3">
+                  @for (transaction of profile()!.transactions.data; track transaction.id) {
+                    <bm-record-card
+                      [compact]="true"
+                      [accent]="transaction.direction === 'inward' ? 'emerald' : 'rose'"
+                    >
+                      <div card-header class="flex flex-wrap items-center gap-2">
+                        <a
+                          [routerLink]="receiptRoute(transaction.direction)"
+                          [queryParams]="{ search: transaction.document_no }"
+                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline font-mono"
+                        >
+                          {{ transaction.document_no }}
+                        </a>
+                        <bm-status-badge [status]="transaction.direction"></bm-status-badge>
+                        <bm-status-badge [status]="transaction.status"></bm-status-badge>
+                      </div>
+
+                      <div card-actions class="flex flex-wrap items-center gap-2">
+                        <div class="text-sm font-extrabold text-slate-900 tabular-nums">
+                          <bm-money
+                            [amount]="transaction.amount"
+                            size="0.85em"
+                            symbolClass="text-slate-600"
+                          />
+                        </div>
+                        <a
+                          [routerLink]="receiptRoute(transaction.direction)"
+                          [queryParams]="{ search: transaction.document_no }"
+                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                        >
+                          {{ transaction.direction === 'inward' ? 'View Receipt' : 'View Voucher' }}
+                        </a>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Date
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ formatDate(transaction.transaction_date) }}
-                          </td>
-                          <td class="py-3 px-3 font-semibold text-slate-900">
-                            <a
-                              [routerLink]="receiptRoute(transaction.direction)"
-                              [queryParams]="{ search: transaction.document_no }"
-                              class="hover:underline text-emerald-800"
-                            >
-                              {{ transaction.document_no }}
-                            </a>
-                          </td>
-                          <td class="py-3 px-3 capitalize text-slate-700">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Payment Mode
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-800 capitalize">
                             {{ transaction.payment_mode.replace('_', ' ') }}
-                          </td>
-                          <td class="py-3 px-3 text-slate-600">
+                          </div>
+                        </div>
+                        <div>
+                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Linked Agreements
+                          </div>
+                          <div class="mt-0.5 font-semibold text-slate-700">
                             {{ transaction.agreement_numbers.join(', ') || '—' }}
-                          </td>
-                          <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
-                            <bm-money
-                              [amount]="transaction.amount"
-                              size="0.85em"
-                              symbolClass="text-slate-600"
-                            />
-                          </td>
-                          <td class="py-3 px-3">
-                            <bm-status-badge [status]="transaction.status"></bm-status-badge>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      </div>
+                    </bm-record-card>
+                  }
                 </div>
                 @if (profile()!.transactions.truncated) {
                   <p class="text-[11px] text-slate-600 mt-2 font-medium">
@@ -1041,5 +1075,33 @@ export class CustomerDetailComponent implements OnInit {
 
   paymentLineParams(line: { line_type: string; id: number }): Record<string, number> {
     return line.line_type === 'scheduled' ? { payment_line: line.id } : {};
+  }
+
+  propertyAccent(status?: string | null): BmRecordCardAccent {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'occupied' || normalized === 'active' || normalized === 'available') {
+      return 'emerald';
+    }
+    if (normalized === 'maintenance' || normalized === 'under_maintenance') {
+      return 'amber';
+    }
+    if (normalized === 'inactive' || normalized === 'archived') {
+      return 'rose';
+    }
+    return 'slate';
+  }
+
+  paymentStatusAccent(status?: string | null): BmRecordCardAccent {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'paid' || normalized === 'cleared' || normalized === 'completed') {
+      return 'emerald';
+    }
+    if (normalized === 'overdue' || normalized === 'defaulted') {
+      return 'rose';
+    }
+    if (normalized === 'partially_paid') {
+      return 'amber';
+    }
+    return 'slate';
   }
 }

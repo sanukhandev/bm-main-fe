@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
+import { ZaakiyLiveAudioService } from '../../core/api/zaakiy-live-audio.service';
 import {
   ZaakiyApiService,
   ZaakiyConversationContext,
@@ -175,6 +176,7 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
 })
 export class ZaakiyComponent implements OnInit, OnDestroy {
   private zaakiy = inject(ZaakiyApiService);
+  private liveAudio = inject(ZaakiyLiveAudioService);
   private auth = inject(AuthService);
   private branchContext = inject(BranchContextService);
   private router = inject(Router);
@@ -197,12 +199,6 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   private voiceSpeechDetected = false;
   private voiceLastSoundAt = 0;
   private voiceRecordTimeout: ReturnType<typeof setTimeout> | null = null;
-  private waitingAudio: HTMLAudioElement | null = null;
-  private waitingClipCache = new Map<string, { audio: string; mimeType: string }>();
-  private waitingAudioUrl: string | null = null;
-  private waitingAudioRequest = 0;
-  private spokenAudio: HTMLAudioElement | null = null;
-  private spokenAudioUrl: string | null = null;
   private voiceRestartTimeout: ReturnType<typeof setTimeout> | null = null;
   private voiceSession = 0;
 
@@ -390,6 +386,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.voiceMode.set(true);
     this.voiceSession++;
+    this.liveAudio.prepare();
     if (typeof AudioContext !== 'undefined') {
       this.voiceAudioContext = new AudioContext();
       void this.voiceAudioContext.resume().catch(() => undefined);
@@ -491,28 +488,10 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   }
 
   private startWaitingAudio(language: 'en-IN' | 'ml-IN' | 'ar-XA'): void {
-    this.stopVoiceAudio();
-    const requestId = this.waitingAudioRequest;
-    void (async () => {
-      let clip = this.waitingClipCache.get(language);
-      if (!clip) {
-        try {
-          const generated = await this.zaakiy.synthesizeSpeech({ text: this.waitingText(language) });
-          if (requestId !== this.waitingAudioRequest || !this.voiceMode()) return;
-          clip = { audio: generated.audio, mimeType: generated.mime_type };
-          this.waitingClipCache.set(language, clip);
-        } catch {
-          return;
-        }
-      }
-      if (!clip) return;
-      if (requestId !== this.waitingAudioRequest || !this.voiceMode()) return;
-      const bytes = Uint8Array.from(atob(clip.audio), (char) => char.charCodeAt(0));
-      this.waitingAudioUrl = URL.createObjectURL(new Blob([bytes], { type: clip.mimeType || 'audio/wav' }));
-      this.waitingAudio = new Audio(this.waitingAudioUrl);
-      this.waitingAudio.loop = true;
-      void this.waitingAudio.play().catch(() => undefined);
-    })();
+    const session = this.voiceSession;
+    void this.liveAudio.speak(this.waitingText(language)).catch((err: Error) => {
+      if (this.voiceMode() && session === this.voiceSession) this.voiceStatus.set(err.message || 'Unable to play the waiting message.');
+    });
   }
 
   private startSilenceDetection(): void {
@@ -551,25 +530,15 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     if (!this.voiceMode()) return;
     const session = this.voiceSession;
     this.voiceBusy.set(true);
-    this.voiceStatus.set('Preparing spoken response…');
+    this.voiceStatus.set('Zaakiy is preparing a spoken response…');
     try {
-      const result = await this.zaakiy.synthesizeSpeech({ text });
+      await this.liveAudio.speak(text);
       if (!this.voiceMode() || session !== this.voiceSession) return;
-      this.stopVoiceAudio();
-      const bytes = Uint8Array.from(atob(result.audio), (char) => char.charCodeAt(0));
-      this.spokenAudioUrl = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || 'audio/wav' }));
-      this.spokenAudio = new Audio(this.spokenAudioUrl);
-      this.voiceStatus.set('Zaakiy is speaking…');
-      this.spokenAudio.onended = () => {
-        this.stopVoiceAudio();
-        this.voiceBusy.set(false);
-        this.voiceStatus.set('');
-        this.scheduleVoiceRestart();
-      };
-      await this.spokenAudio.play();
+      this.voiceBusy.set(false);
+      this.voiceStatus.set('');
+      this.scheduleVoiceRestart();
     } catch (err) {
       this.voiceBusy.set(false);
-      this.stopVoiceAudio();
       this.voiceStatus.set((err as Error).message || 'Unable to play the spoken response.');
       this.scheduleVoiceRestart();
     }
@@ -582,15 +551,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   }
 
   private stopVoiceAudio(): void {
-    this.waitingAudioRequest++;
-    this.waitingAudio?.pause();
-    this.waitingAudio = null;
-    if (this.waitingAudioUrl) URL.revokeObjectURL(this.waitingAudioUrl);
-    this.waitingAudioUrl = null;
-    this.spokenAudio?.pause();
-    this.spokenAudio = null;
-    if (this.spokenAudioUrl) URL.revokeObjectURL(this.spokenAudioUrl);
-    this.spokenAudioUrl = null;
+    this.liveAudio.stop();
   }
 
   private voiceError(message: string): void {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, Out
 import { CommonModule } from '@angular/common';
 import { BmMoneyComponent } from '../../../shared/components/bm-money/bm-money.component';
 import { ZaakiyOrbComponent } from './zaakiy-orb.component';
+import { ZaakiyLiveAudioService } from '../../../core/api/zaakiy-live-audio.service';
 import { ZaakiyComparisonCardComponent } from './zaakiy-comparison-card.component';
 import { ZaakiyTrendCardComponent } from './zaakiy-trend-card.component';
 import { ZaakiyExplanationCardComponent } from './zaakiy-explanation-card.component';
@@ -16,7 +17,6 @@ import {
   ZaakiyNavigationAction,
   ZaakiyStructuredBlock,
   ZaakiyStructuredRecord,
-  ZaakiyApiService,
 } from '../../../core/api/zaakiy-api.service';
 
 export interface ZaakiyProposalUiState {
@@ -363,14 +363,11 @@ let activeVoiceStopper: (() => void) | null = null;
             <button
               type="button"
               (click)="toggleVoice()"
-              [disabled]="voiceLoading()"
-              [attr.aria-pressed]="voicePlaying()"
+              [attr.aria-pressed]="voiceLoading() || voicePlaying()"
               [attr.aria-label]="
-                voiceLoading()
-                  ? 'Generating audio'
-                  : voicePlaying()
-                    ? 'Pause spoken response'
-                    : 'Listen to response'
+                voiceLoading() || voicePlaying()
+                  ? 'Stop spoken response'
+                  : 'Listen to response'
               "
               class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-60 cursor-pointer"
             >
@@ -379,12 +376,12 @@ let activeVoiceStopper: (() => void) | null = null;
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
                   <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
                 </svg>
-                <span>Loading…</span>
+                <span>Speaking…</span>
               } @else if (voicePlaying()) {
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
                 </svg>
-                <span>Pause</span>
+                <span>Stop</span>
               } @else {
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
@@ -491,67 +488,43 @@ export class ZaakiyMessageComponent implements OnDestroy {
   voicePlaying = signal(false);
   voiceLoading = signal(false);
   voiceError = signal<string | null>(null);
-  private readonly zaakiyApi = inject(ZaakiyApiService);
-  private audio: HTMLAudioElement | null = null;
-  private audioUrl: string | null = null;
+  private readonly liveAudio = inject(ZaakiyLiveAudioService);
+  private voiceWasStopped = false;
   private expandedMetrics = signal<Record<number, boolean>>({});
   private lastMarkdownSource: string | null = null;
   private lastMarkdownHtml = '';
   private readonly stopActiveVoice = (): void => {
-    this.audio?.pause();
-    this.voicePlaying.set(false);
+    this.voiceWasStopped = true;
     if (activeVoiceStopper === this.stopActiveVoice) {
+      this.liveAudio.stop();
       activeVoiceStopper = null;
     }
+    this.voicePlaying.set(false);
+    this.voiceLoading.set(false);
   };
 
   async toggleVoice(): Promise<void> {
-    if (this.audio && !this.audio.paused) {
+    if (this.voicePlaying() || this.voiceLoading()) {
       this.stopActiveVoice();
       return;
     }
-    if (this.audio?.paused && this.audioUrl) {
-      this.voiceError.set(null);
-      if (activeVoiceStopper && activeVoiceStopper !== this.stopActiveVoice) {
-        activeVoiceStopper();
-      }
-      try {
-        await this.audio.play();
-        activeVoiceStopper = this.stopActiveVoice;
-        this.voicePlaying.set(true);
-      } catch (error) {
-        this.voiceError.set(error instanceof Error ? error.message : 'Unable to resume audio playback.');
-        this.voicePlaying.set(false);
-      }
-      return;
-    }
-
     if (activeVoiceStopper && activeVoiceStopper !== this.stopActiveVoice) {
       activeVoiceStopper();
     }
     this.voiceError.set(null);
     this.voiceLoading.set(true);
+    this.voiceWasStopped = false;
+    activeVoiceStopper = this.stopActiveVoice;
     try {
-      const result = await this.zaakiyApi.synthesizeSpeech({
-        text: this.message.voiceText ?? '',
-      });
-      const bytes = Uint8Array.from(atob(result.audio), (char) => char.charCodeAt(0));
-      this.audioUrl = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || 'audio/wav' }));
-      this.audio = new Audio(this.audioUrl);
-      this.audio.onended = () => {
-        this.voicePlaying.set(false);
-        if (activeVoiceStopper === this.stopActiveVoice) {
-          activeVoiceStopper = null;
-        }
-      };
-      await this.audio.play();
-      activeVoiceStopper = this.stopActiveVoice;
-      this.voicePlaying.set(true);
+      await this.liveAudio.speak(this.message.voiceText ?? '');
+      this.voicePlaying.set(false);
+      if (activeVoiceStopper === this.stopActiveVoice) activeVoiceStopper = null;
     } catch (error) {
-      this.voiceError.set(error instanceof Error ? error.message : 'Speech generation is temporarily unavailable.');
-      this.resetAudio();
+      if (!this.voiceWasStopped) this.voiceError.set(error instanceof Error ? error.message : 'Speech generation is temporarily unavailable.');
+      if (activeVoiceStopper === this.stopActiveVoice) activeVoiceStopper = null;
     } finally {
       this.voiceLoading.set(false);
+      this.voicePlaying.set(false);
     }
   }
 
@@ -560,10 +533,7 @@ export class ZaakiyMessageComponent implements OnDestroy {
   }
 
   private resetAudio(): void {
-    this.stopActiveVoice();
-    this.audio = null;
-    if (this.audioUrl) URL.revokeObjectURL(this.audioUrl);
-    this.audioUrl = null;
+    if (activeVoiceStopper === this.stopActiveVoice) this.stopActiveVoice();
   }
 
   visibleMetrics(metrics: ZaakiyMetricCard[], blockIndex: number): ZaakiyMetricCard[] {

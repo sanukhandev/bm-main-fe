@@ -385,17 +385,17 @@ export class ZaakiyApiService {
     });
   }
 
-  async synthesizeSpeech(request: {
-    text: string;
-  }): Promise<{ audio: string; mime_type: string }> {
-    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/speech'), {
+  async createLiveVoiceToken(): Promise<string> {
+    const response = await fetch(apiUrl('/api/v1/ai/zaakiy/live-token'), {
       method: 'POST',
       credentials: 'include',
       headers: this.buildHeaders(),
-      body: JSON.stringify(request),
+      body: JSON.stringify({}),
     });
-    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Unable to generate speech.'));
-    return (await response.json()) as { audio: string; mime_type: string };
+    if (!response.ok) throw new Error(await parseErrorMessage(response, 'Gemini Live voice is unavailable.'));
+    const json = (await response.json()) as { token?: string };
+    if (!json.token) throw new Error('Gemini Live returned an invalid session token.');
+    return json.token;
   }
 
   async transcribeSpeech(audio: Blob): Promise<{ text: string; language: 'en-IN' | 'ml-IN' | 'ar-XA' }> {

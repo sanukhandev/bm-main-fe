@@ -519,7 +519,12 @@ export class ZaakiyMessageComponent implements OnDestroy {
     this.voiceWasStopped = false;
     activeVoiceStopper = this.stopActiveVoice;
     try {
-      await this.liveAudio.speak(this.message.voiceText ?? '');
+      await this.liveAudio.speak(this.message.voiceText ?? '', () => {
+        if (!this.voiceWasStopped) {
+          this.voiceLoading.set(false);
+          this.voicePlaying.set(true);
+        }
+      });
       this.voicePlaying.set(false);
       if (activeVoiceStopper === this.stopActiveVoice) activeVoiceStopper = null;
     } catch (error) {

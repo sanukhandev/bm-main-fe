@@ -23,14 +23,15 @@ export class ZaakiyLiveAudioService {
   private connectionGeneration = 0;
   private finishTurn: (() => void) | null = null;
   private failTurn: ((error: Error) => void) | null = null;
+  private onAudioStart: (() => void) | null = null;
 
   prepare(): void {
     this.audioContext ??= new AudioContext();
     void this.audioContext.resume().catch(() => undefined);
   }
 
-  speak(text: string): Promise<void> {
-    const turn = this.tail.catch(() => undefined).then(() => this.speakTurn(text));
+  speak(text: string, onAudioStart?: () => void): Promise<void> {
+    const turn = this.tail.catch(() => undefined).then(() => this.speakTurn(text, onAudioStart));
     this.tail = turn;
     return turn;
   }
@@ -41,6 +42,7 @@ export class ZaakiyLiveAudioService {
     this.socket = null;
     this.ready = null;
     this.finishTurn = null;
+    this.onAudioStart = null;
     this.failTurn?.(new Error('Voice playback stopped.'));
     this.failTurn = null;
     this.audioContext?.close().catch(() => undefined);
@@ -51,15 +53,16 @@ export class ZaakiyLiveAudioService {
     this.tail = Promise.resolve();
   }
 
-  private async speakTurn(text: string): Promise<void> {
+  private async speakTurn(text: string, onAudioStart?: () => void): Promise<void> {
     await this.connect();
     const socket = this.socket;
     if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error('Gemini Live voice disconnected.');
 
     return new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('Gemini Live voice response timed out.')), 60000);
-      this.finishTurn = () => { clearTimeout(timeout); this.finishTurn = null; this.failTurn = null; resolve(); };
-      this.failTurn = (error) => { clearTimeout(timeout); this.finishTurn = null; this.failTurn = null; reject(error); };
+      this.onAudioStart = onAudioStart ?? null;
+      this.finishTurn = () => { clearTimeout(timeout); this.finishTurn = null; this.failTurn = null; this.onAudioStart = null; resolve(); };
+      this.failTurn = (error) => { clearTimeout(timeout); this.finishTurn = null; this.failTurn = null; this.onAudioStart = null; reject(error); };
       this.turnComplete = false;
       socket.send(JSON.stringify({
         clientContent: {
@@ -160,9 +163,17 @@ export class ZaakiyLiveAudioService {
 
   private playPcm(encoded: string): void {
     if (!this.audioContext) return;
+    if (this.audioContext.state === 'suspended') {
+      void this.audioContext.resume().catch(() => undefined);
+    }
     const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
     const sampleCount = Math.floor(bytes.byteLength / 2);
     if (!sampleCount) return;
+    if (this.onAudioStart) {
+      const notify = this.onAudioStart;
+      this.onAudioStart = null;
+      notify();
+    }
     const samples = new Int16Array(bytes.buffer, bytes.byteOffset, sampleCount);
     const buffer = this.audioContext.createBuffer(1, sampleCount, 24000);
     const channel = buffer.getChannelData(0);

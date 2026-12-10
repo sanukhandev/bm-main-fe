@@ -411,14 +411,17 @@ describe('BmAgreementPrintSheetComponent', () => {
     open.mockRestore();
   });
 
-  it('does nothing when the browser blocks the print window', () => {
+  it('falls back to window.print() when the browser blocks the print popup', () => {
     const component = fixture.componentInstance as any;
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
     expect(() => component.openPrintWindow()).not.toThrow();
-    expect(open).toHaveBeenCalled();
+    expect(open).toHaveBeenCalledOnce();
+    expect(printSpy).toHaveBeenCalledOnce();
 
     open.mockRestore();
+    printSpy.mockRestore();
   });
 
   it('renders room details for multiple rooms and omits role/branch from tenant details', () => {

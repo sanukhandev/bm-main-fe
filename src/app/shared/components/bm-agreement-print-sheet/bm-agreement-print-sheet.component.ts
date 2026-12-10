@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, inject } from '@angular/core';
 import { Branch } from '../../../core/branch-context/branch.models';
 import { Customer } from '../../models/customer.models';
 import { OwnerAgreement, TenantAgreement } from '../../models/agreement.models';
@@ -115,6 +115,7 @@ const AGREEMENT_PRINT_STYLES = `
   selector: 'bm-agreement-print-sheet',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="agreement-print-sheet" aria-label="Printable agreement">
       <header class="print-header">
@@ -132,7 +133,7 @@ const AGREEMENT_PRINT_STYLES = `
         </div>
       </header>
 
-      <ng-container *ngIf="isOwnerAgreement; else lessorDetails">
+      @if (isOwnerAgreement) {
         <section class="print-section">
           <h2>OWNER DETAILS / بيانات المالك</h2>
           <table class="print-table party-table owner-party-table">
@@ -160,8 +161,7 @@ const AGREEMENT_PRINT_STYLES = `
             </tbody>
           </table>
         </section>
-      </ng-container>
-      <ng-template #lessorDetails>
+      } @else {
         <section class="print-section">
           <h2>LESSOR DETAILS / بيانات المؤجر</h2>
           <table class="print-table party-table lessor-table">
@@ -185,34 +185,32 @@ const AGREEMENT_PRINT_STYLES = `
             </tbody>
           </table>
         </section>
-      </ng-template>
+      }
 
       <section class="print-section">
         <h2>TENANT DETAILS / بيانات المستأجر</h2>
-        <table
-          *ngIf="isOwnerAgreement; else tenancyTenantDetails"
-          class="print-table party-table tenant-table"
-        >
-          <thead>
-            <tr>
-              <th>Tenant Name / اسم المستأجر</th>
-              <th>Address / العنوان</th>
-              <th>License / ID No / رقم الرخصة/الهوية</th>
-              <th>Contact / التواصل</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <strong>{{ branchBusinessName() }}</strong>
-              </td>
-              <td>{{ branchBusinessAddress() }}</td>
-              <td>{{ branchBusinessLicense() }}</td>
-              <td>{{ branchBusinessContact() }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <ng-template #tenancyTenantDetails>
+        @if (isOwnerAgreement) {
+          <table class="print-table party-table tenant-table">
+            <thead>
+              <tr>
+                <th>Tenant Name / اسم المستأجر</th>
+                <th>Address / العنوان</th>
+                <th>License / ID No / رقم الرخصة/الهوية</th>
+                <th>Contact / التواصل</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>{{ branchBusinessName() }}</strong>
+                </td>
+                <td>{{ branchBusinessAddress() }}</td>
+                <td>{{ branchBusinessLicense() }}</td>
+                <td>{{ branchBusinessContact() }}</td>
+              </tr>
+            </tbody>
+          </table>
+        } @else {
           <table class="print-table party-table tenant-table">
             <thead>
               <tr>
@@ -235,7 +233,7 @@ const AGREEMENT_PRINT_STYLES = `
               </tr>
             </tbody>
           </table>
-        </ng-template>
+        }
       </section>
 
       <section class="print-section">
@@ -254,21 +252,24 @@ const AGREEMENT_PRINT_STYLES = `
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let property of properties">
-              <td class="capitalize-text">
-                {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
-              </td>
-              <td>{{ getPropertyField(property, 'unit_number') }}</td>
-              <td>{{ propertyUnitsCount(property) }}</td>
-              <td>{{ getPropertyField(property, 'plot_number') }}</td>
-              <td>{{ display(agreement.file_no) }}</td>
-              <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
-              <td>{{ getPropertyField(property, 'landmark') }}</td>
-              <td>{{ propertyAddress(property) }}</td>
-            </tr>
-            <tr *ngIf="properties.length === 0" class="empty-row">
-              <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
-            </tr>
+            @for (property of properties; track $index) {
+              <tr>
+                <td class="capitalize-text">
+                  {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
+                </td>
+                <td>{{ getPropertyField(property, 'unit_number') }}</td>
+                <td>{{ propertyUnitsCount(property) }}</td>
+                <td>{{ getPropertyField(property, 'plot_number') }}</td>
+                <td>{{ display(agreement.file_no) }}</td>
+                <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
+                <td>{{ getPropertyField(property, 'landmark') }}</td>
+                <td>{{ propertyAddress(property) }}</td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
@@ -287,23 +288,28 @@ const AGREEMENT_PRINT_STYLES = `
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let room of printableRooms">
-              <td>
-                <strong>{{ room.room_number }}</strong>
-                <div class="room-subtext">{{ room.property_label }}</div>
-              </td>
-              <td>{{ room.details }}</td>
-              <td>
-                {{ room.utilities }}
-                <div class="room-subtext">Paid by: {{ room.paid_by }}</div>
-              </td>
-            </tr>
-            <tr *ngIf="printableRooms.length === 0" class="empty-row">
-              <td colspan="3">No room details recorded</td>
-            </tr>
-            <tr *ngIf="amenityNotes" class="amenity-notes-row">
-              <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
-            </tr>
+            @for (room of printableRooms; track $index) {
+              <tr>
+                <td>
+                  <strong>{{ room.room_number }}</strong>
+                  <div class="room-subtext">{{ room.property_label }}</div>
+                </td>
+                <td>{{ room.details }}</td>
+                <td>
+                  {{ room.utilities }}
+                  <div class="room-subtext">Paid by: {{ room.paid_by }}</div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="3">No room details recorded</td>
+              </tr>
+            }
+            @if (amenityNotes) {
+              <tr class="amenity-notes-row">
+                <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
@@ -361,39 +367,45 @@ const AGREEMENT_PRINT_STYLES = `
         </table>
       </section>
 
-      <section class="print-section" *ngIf="agreement.additional_payments?.length">
-        <h2>OTHER PAYMENT TERMS / شروط دفع أخرى</h2>
-        <table class="print-table">
-          <thead>
-            <tr>
-              <th>Particulars / التفاصيل</th>
-              <th>Due Date / الاستحقاق</th>
-              <th>Amount / المبلغ</th>
-              <th>Mode / الطريقة</th>
-              <th>Terms / الشروط</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let item of agreement.additional_payments">
-              <td>{{ display(item.particulars) }}</td>
-              <td>{{ formatDate(item.due_date) }}</td>
-              <td>{{ money(item.amount) }}</td>
-              <td>{{ formatPaymentMode(item.payment_mode) }}</td>
-              <td>{{ display(item.terms) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      @if (agreement.additional_payments?.length) {
+        <section class="print-section">
+          <h2>OTHER PAYMENT TERMS / شروط دفع أخرى</h2>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th>Particulars / التفاصيل</th>
+                <th>Due Date / الاستحقاق</th>
+                <th>Amount / المبلغ</th>
+                <th>Mode / الطريقة</th>
+                <th>Terms / الشروط</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of agreement.additional_payments; track $index) {
+                <tr>
+                  <td>{{ display(item.particulars) }}</td>
+                  <td>{{ formatDate(item.due_date) }}</td>
+                  <td>{{ money(item.amount) }}</td>
+                  <td>{{ formatPaymentMode(item.payment_mode) }}</td>
+                  <td>{{ display(item.terms) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
 
       <section class="print-section">
         <h2>TERMS AND CONDITIONS / الشروط والأحكام</h2>
         <table class="print-table terms-table">
           <tbody>
-            <tr *ngFor="let clause of clauses; let i = index">
-              <td>{{ i + 1 }}.</td>
-              <td>{{ clause.en }}</td>
-              <td dir="rtl">{{ clause.ar }}</td>
-            </tr>
+            @for (clause of clauses; track $index; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}.</td>
+                <td>{{ clause.en }}</td>
+                <td dir="rtl">{{ clause.ar }}</td>
+              </tr>
+            }
           </tbody>
         </table>
       </section>
@@ -434,7 +446,7 @@ export class BmAgreementPrintSheetComponent {
   readonly business = {
     name: 'BAITHUL MADEENA REAL ESTATE',
     licenseId: '1014157',
-    address: 'Office 000, Business Bay, Dubai, United Arab Emirates',
+    address: 'United Arab Emirates',
     contact: '092236364, 055 4191214',
   };
 
@@ -491,7 +503,10 @@ export class BmAgreementPrintSheetComponent {
     if (!source) return;
 
     const printWindow = window.open('', '_blank', 'popup');
-    if (!printWindow) return;
+    if (!printWindow) {
+      window.print();
+      return;
+    }
 
     const print = () => {
       printWindow.focus();

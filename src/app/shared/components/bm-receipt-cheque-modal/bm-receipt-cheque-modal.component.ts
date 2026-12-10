@@ -1,8 +1,18 @@
-import { Component, ElementRef, input, output, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AccountTransaction } from '../../../core/api/accounts-api.service';
 import { BranchContextService } from '../../../core/branch-context/branch-context.service';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
+import { BmMoneyComponent } from '../bm-money/bm-money.component';
 
 const VOUCHER_PRINT_STYLES = `
   * { box-sizing: border-box; }
@@ -31,13 +41,19 @@ const VOUCHER_PRINT_STYLES = `
 @Component({
   selector: 'bm-receipt-cheque-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, BmMoneyComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isOpen() && transaction()) {
       <div
         class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto bm-modal-backdrop print:p-0 print:bg-white print:static print:block"
+        (click)="closeModal()"
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Receipt or Payment Voucher"
+          (click)="$event.stopPropagation()"
           class="max-w-3xl w-full bg-white rounded-2xl lg:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden bm-modal-content print:shadow-none print:border-none print:max-w-none print:w-full"
         >
           <!-- Top Toolbar (Hidden on Print) -->
@@ -94,7 +110,8 @@ const VOUCHER_PRINT_STYLES = `
               <button
                 type="button"
                 (click)="closeModal()"
-                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-base font-bold transition"
+                aria-label="Close voucher modal"
+                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-base font-bold transition"
               >
                 ✕
               </button>
@@ -148,7 +165,7 @@ const VOUCHER_PRINT_STYLES = `
                 <!-- Company Info & Logo -->
                 <div class="flex items-center gap-3">
                   <div
-                    class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#132a13] to-[#31572c] text-white flex items-center justify-center font-bold text-xl shadow-xs shrink-0"
+                    class="w-12 h-12 rounded-xl bg-[#0F172A] text-white flex items-center justify-center font-bold text-xl shadow-xs shrink-0"
                   >
                     BM
                   </div>
@@ -329,9 +346,10 @@ const VOUCHER_PRINT_STYLES = `
                     <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
                       VOUCHER AMOUNT
                     </div>
-                    <div class="text-2xl font-bold font-mono tracking-tight tabular-nums mt-0.5">
-                      <span class="text-xs text-slate-400 font-normal mr-1">AED</span>
-                      <span>*** {{ formatAmount(transaction()!.amount) }} ***</span>
+                    <div class="text-2xl font-bold font-mono tracking-tight tabular-nums mt-0.5 inline-flex items-center gap-1.5">
+                      <span>***</span>
+                      <bm-money [amount]="transaction()!.amount" symbolClass="text-emerald-400" />
+                      <span>***</span>
                     </div>
                   </div>
                 </div>
@@ -601,7 +619,10 @@ export class BmReceiptChequeModalComponent {
     if (!source) return;
 
     const printWindow = window.open('', '_blank', 'popup');
-    if (!printWindow) return;
+    if (!printWindow) {
+      window.print();
+      return;
+    }
 
     const print = () => {
       printWindow.focus();
@@ -630,6 +651,13 @@ export class BmReceiptChequeModalComponent {
       return `Bank Transfer · Ref ${transaction.bank_reference || '—'}${transferDate}${bank}`;
     }
     return 'Cash';
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen()) {
+      this.closeModal();
+    }
   }
 
   closeModal(): void {

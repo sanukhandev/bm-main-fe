@@ -659,11 +659,11 @@ import {
                 <div formArrayName="additional_phone_numbers" class="space-y-2.5">
                   @for (phone of additionalPhoneNumbers.controls; track phone; let i = $index) {
                     <div [formGroupName]="i" class="space-y-1">
-                      <div class="flex gap-2 items-start">
+                      <div class="flex flex-wrap sm:flex-nowrap gap-2 items-start">
                         <select
                           formControlName="type"
                           [attr.aria-label]="'Additional phone ' + (i + 1) + ' type'"
-                          class="bm-input w-32 h-10 text-xs font-medium shrink-0"
+                          class="bm-input w-full sm:w-32 h-10 text-xs font-medium sm:shrink-0"
                         >
                           <option value="contact">Contact</option>
                           <option value="whatsapp">WhatsApp</option>

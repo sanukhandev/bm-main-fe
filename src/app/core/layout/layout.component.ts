@@ -52,7 +52,7 @@ export type { MegaMenuTab, PageSearchItem };
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="h-screen w-full max-w-full flex flex-col overflow-hidden bg-[#F8FAFC] relative font-sans text-[#0F172A]"
+      class="h-dvh w-full max-w-full flex flex-col overflow-hidden bg-[#F8FAFC] relative font-sans text-[#0F172A]"
     >
       <!-- Global Top Loading Progress Bar -->
       @if (loadingService.isLoading()) {
@@ -192,7 +192,7 @@ export type { MegaMenuTab, PageSearchItem };
           </div>
 
           <!-- DESKTOP CENTER PRIMARY NAVIGATION LINKS -->
-          <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5 ml-1 xl:ml-4 shrink-0">
+          <nav class="hidden xl:flex items-center gap-1 xl:gap-1.5 ml-1 xl:ml-4 shrink-0">
             <!-- Dashboard -->
             <a
               routerLink="/app/dashboard"
@@ -406,7 +406,7 @@ export type { MegaMenuTab, PageSearchItem };
             <!-- Help & Shortcuts Popover Panel -->
             @if (helpMenuOpen()) {
               <div
-                class="absolute top-12 right-0 z-50 w-64 bg-white border border-[#E2E8F0] rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.18)] p-2 animate-fade-in space-y-0.5"
+                class="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-12 z-50 sm:w-64 bg-white border border-[#E2E8F0] rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.18)] p-2 animate-fade-in space-y-0.5"
                 (click)="$event.stopPropagation()"
               >
                 <div
@@ -670,12 +670,12 @@ export type { MegaMenuTab, PageSearchItem };
             </button>
           </div>
 
-          <!-- Mobile Navigation Toggle Button (< 1024px) -->
+          <!-- Mobile Navigation Toggle Button (< 1280px) -->
           <button
             type="button"
             aria-label="Open navigation menu"
             (click)="toggleMobileDrawer()"
-            class="lg:hidden text-[#334155] hover:text-[#0F172A] p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+            class="xl:hidden text-[#334155] hover:text-[#0F172A] p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -795,8 +795,12 @@ export type { MegaMenuTab, PageSearchItem };
         [isSuperAdmin]="isSuperAdmin()"
         [canViewAccounts]="canViewAccounts()"
         [canViewAudit]="canViewAudit()"
+        [activeBranchName]="activeBranch()?.name || ''"
+        [activeBranchCode]="activeBranch()?.code || ''"
+        [canSwitchBranch]="availableBranches().length > 1"
         (closed)="closeMobileDrawer()"
         (openSearch)="openSearch()"
+        (switchBranch)="openLogoBranchDropdown()"
         (logout)="logout()"
       />
 
@@ -1006,6 +1010,17 @@ export class LayoutComponent {
     this.closeShortcutHelp();
     this.closeHelpMenu();
     this.logoBranchDropdownOpen.set(next);
+  }
+
+  openLogoBranchDropdown(): void {
+    if (this.availableBranches().length <= 1) {
+      return;
+    }
+    this.closeMegaMenu();
+    this.closeSearch();
+    this.closeShortcutHelp();
+    this.closeHelpMenu();
+    this.logoBranchDropdownOpen.set(true);
   }
 
   closeLogoBranchDropdown(): void {

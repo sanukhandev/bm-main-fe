@@ -115,7 +115,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
       <!-- Toolbar Search & Filters -->
       <div class="bm-card p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
           <bm-search-input
             [value]="searchQuery()"
             [placeholder]="

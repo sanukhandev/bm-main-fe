@@ -33,10 +33,34 @@ import { FormsModule } from '@angular/forms';
           (keydown.enter)="onEnter($event)"
           placeholder="Ask Zaakiy"
           aria-label="Ask Zaakiy"
-          class="flex-1 resize-none border-0 bg-transparent px-2 py-2 text-[15px] text-slate-800 placeholder-slate-500 focus:outline-none max-h-36 min-h-[40px] leading-snug select-text"
+          class="flex-1 min-w-0 resize-none border-0 bg-transparent px-2 py-2 text-base sm:text-[15px] text-slate-800 placeholder-slate-500 focus:outline-none max-h-36 min-h-[40px] leading-snug select-text"
         ></textarea>
 
         <div class="flex items-center gap-1.5 shrink-0 pb-0.5">
+          <button
+            type="button"
+            (click)="onToggleVoiceMode.emit()"
+            [attr.aria-pressed]="voiceMode"
+            [attr.aria-label]="voiceMode ? 'Disable voice mode' : 'Enable voice mode'"
+            [title]="voiceMode ? 'Disable voice mode' : 'Enable voice mode'"
+            class="min-w-10 min-h-10 px-3 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition cursor-pointer"
+            [ngClass]="voiceMode ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-200'"
+          >
+            <span class="text-[11px] font-semibold">{{ voiceMode ? 'Voice on' : 'Voice mode' }}</span>
+          </button>
+          @if (voiceMode) {
+            <button
+              type="button"
+              (click)="onToggleRecording.emit()"
+              [disabled]="isLoading || voiceBusy"
+              [attr.aria-label]="voiceRecording ? 'Finish voice input' : 'Start voice input'"
+              [title]="voiceRecording ? 'Finish voice input' : 'Start voice input'"
+              class="min-w-10 min-h-10 rounded-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 transition cursor-pointer disabled:opacity-50"
+              [ngClass]="voiceRecording ? 'bg-rose-600 text-white animate-pulse' : 'text-slate-700 hover:bg-slate-200'"
+            >
+              @if (voiceRecording) { Stop } @else { Mic }
+            </button>
+          }
           @if (isLoading) {
             <button
               type="button"
@@ -75,7 +99,7 @@ import { FormsModule } from '@angular/forms';
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-2 text-[11px] select-text">
-        <span class="text-slate-500">Enter to send · Shift+Enter for new line</span>
+        <span class="text-slate-500">{{ voiceStatus || 'Enter to send · Shift+Enter for new line' }}</span>
         <span class="text-slate-600">
           Zaakiy uses verified branch ERP data. Proposed actions always require your confirmation.
         </span>
@@ -88,8 +112,14 @@ export class ZaakiyComposerComponent implements OnChanges {
   @Input() draft = '';
   @Output() draftChange = new EventEmitter<string>();
   @Input() isLoading = false;
+  @Input() voiceMode = false;
+  @Input() voiceRecording = false;
+  @Input() voiceBusy = false;
+  @Input() voiceStatus = '';
   @Output() onSend = new EventEmitter<void>();
   @Output() onStop = new EventEmitter<void>();
+  @Output() onToggleVoiceMode = new EventEmitter<void>();
+  @Output() onToggleRecording = new EventEmitter<void>();
 
   @ViewChild('inputArea') inputRef?: ElementRef<HTMLTextAreaElement>;
 

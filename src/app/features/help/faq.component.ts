@@ -94,7 +94,7 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
             <section class="space-y-3">
               <h2 class="text-base font-bold text-slate-900">Form fields</h2>
               <div class="overflow-x-auto rounded-xl border border-slate-200">
-                <table class="w-full text-left text-sm">
+                <table class="w-full min-w-[540px] text-left text-sm">
                   <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                     <tr><th scope="col" class="p-3">Field</th><th scope="col" class="p-3">What it means</th><th scope="col" class="p-3">When required</th></tr>
                   </thead>

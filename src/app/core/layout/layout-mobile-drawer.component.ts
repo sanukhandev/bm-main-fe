@@ -10,13 +10,13 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden print:hidden"
+        class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs xl:hidden print:hidden"
         (click)="closed.emit()"
       ></div>
 
       <aside
         aria-label="Mobile Navigation"
-        class="fixed top-0 right-0 bottom-0 z-50 w-72 bg-white border-l border-[#E2E8F0] p-5 flex flex-col justify-between shadow-2xl lg:hidden animate-fade-in print:hidden"
+        class="fixed top-0 right-0 bottom-0 z-50 w-72 bg-white border-l border-[#E2E8F0] p-5 flex flex-col justify-between shadow-2xl xl:hidden animate-fade-in print:hidden"
       >
         <div class="min-h-0 flex-1 flex flex-col">
           <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4 shrink-0">
@@ -52,6 +52,39 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           </div>
 
           <nav class="space-y-1 overflow-y-auto flex-1 pr-1">
+            @if (activeBranchName() || activeBranchCode()) {
+              <div
+                class="mb-2.5 px-3 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                    Active Branch
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                    @if (activeBranchCode()) {
+                      <span
+                        class="text-[10px] px-1.5 py-0.5 rounded bg-white text-emerald-800 font-bold border border-emerald-200 uppercase tracking-wider shrink-0"
+                      >
+                        {{ activeBranchCode() }}
+                      </span>
+                    }
+                    <span class="text-xs font-semibold text-[#0F172A] truncate">
+                      {{ activeBranchName() }}
+                    </span>
+                  </div>
+                </div>
+                @if (canSwitchBranch()) {
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); switchBranch.emit(); closed.emit()"
+                    class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100/60 transition cursor-pointer"
+                  >
+                    Switch
+                  </button>
+                }
+              </div>
+            }
+
             <button
               type="button"
               (click)="closed.emit(); openSearch.emit()"
@@ -344,8 +377,12 @@ export class LayoutMobileDrawerComponent {
   readonly isSuperAdmin = input<boolean>(false);
   readonly canViewAccounts = input<boolean>(false);
   readonly canViewAudit = input<boolean>(false);
+  readonly activeBranchName = input<string>('');
+  readonly activeBranchCode = input<string>('');
+  readonly canSwitchBranch = input<boolean>(false);
 
   readonly closed = output<void>();
   readonly openSearch = output<void>();
+  readonly switchBranch = output<void>();
   readonly logout = output<void>();
 }

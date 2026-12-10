@@ -60,7 +60,7 @@ import { BmToastOutletComponent } from '../../shared/components/bm-toast/bm-toas
 
       <!-- Main Login Container Panel -->
       <div
-        class="max-w-[1120px] w-full my-auto min-h-[640px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] z-10"
+        class="max-w-[1120px] w-full my-auto lg:min-h-[640px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] z-10"
       >
         <!-- Left Branding Panel (Desktop & Tablet) -->
         <div

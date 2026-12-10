@@ -19,14 +19,14 @@ import { formatUaeDate } from '../../../shared/utils/uae-formatters';
     @if (open) {
       <!-- Mobile Backdrop -->
       <div
-        class="fixed inset-0 z-40 bg-slate-900/40 sm:hidden"
+        class="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
         (click)="onClose.emit()"
         aria-hidden="true"
       ></div>
 
       <aside
         aria-label="Conversation history"
-        class="fixed inset-y-0 left-0 z-50 w-72 sm:static sm:z-auto sm:w-64 border-r border-slate-200/80 bg-slate-50 sm:bg-slate-50/70 flex flex-col shrink-0 shadow-xl sm:shadow-none select-text"
+        class="fixed inset-y-0 left-0 z-50 w-72 lg:static lg:z-auto lg:w-64 border-r border-slate-200/80 bg-slate-50 lg:bg-slate-50/70 flex flex-col shrink-0 shadow-xl lg:shadow-none select-text"
       >
         <div class="p-3 flex items-center gap-2">
           <button
@@ -44,7 +44,7 @@ import { formatUaeDate } from '../../../shared/utils/uae-formatters';
             type="button"
             (click)="onClose.emit()"
             aria-label="Close conversation history"
-            class="sm:hidden w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition cursor-pointer shrink-0"
+            class="lg:hidden w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition cursor-pointer shrink-0"
           >
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -98,7 +98,7 @@ import { formatUaeDate } from '../../../shared/utils/uae-formatters';
                   (click)="onDeleteThread.emit(thread.uuid); $event.stopPropagation()"
                   [attr.aria-label]="'Delete conversation ' + thread.title"
                   title="Delete conversation"
-                  class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 min-w-8 min-h-8 flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition cursor-pointer shrink-0"
+                  class="opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus:opacity-100 min-w-8 min-h-8 flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition cursor-pointer shrink-0"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />

@@ -36,7 +36,7 @@ import { ZaakiyOrbComponent } from './zaakiy-orb.component';
             </h1>
             @if (activeBranch) {
               <span
-                class="inline-flex items-center text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-full truncate max-w-[120px] sm:max-w-[200px]"
+                class="hidden sm:inline-flex items-center text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-full truncate max-w-[120px] sm:max-w-[200px]"
                 [title]="activeBranch.name"
               >
                 {{ activeBranch.name }}

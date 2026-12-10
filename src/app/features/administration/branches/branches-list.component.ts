@@ -61,7 +61,7 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
       <!-- TOP SUMMARY STRIP -->
       <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div
-          class="grid grid-cols-2 md:grid-cols-4 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100"
+          class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:divide-x md:divide-slate-100"
         >
           <div class="space-y-1">
             <div
@@ -89,7 +89,7 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+          <div class="space-y-1 md:pl-6">
             <div
               class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 uppercase tracking-wider"
             >
@@ -115,7 +115,7 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+          <div class="space-y-1 md:pl-6">
             <div
               class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 uppercase tracking-wider"
             >
@@ -141,7 +141,7 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+          <div class="space-y-1 md:pl-6">
             <div
               class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 uppercase tracking-wider"
             >

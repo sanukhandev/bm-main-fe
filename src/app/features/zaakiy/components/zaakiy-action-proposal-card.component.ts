@@ -79,7 +79,7 @@ import { formatUaeDateTime } from '../../../shared/utils/uae-formatters';
 
       <!-- Key/Value Context Summary -->
       @if (proposal.fields?.length) {
-        <div class="grid grid-cols-2 gap-x-6 gap-y-2 py-2.5 border-y border-slate-100 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 py-2.5 border-y border-slate-100 text-xs">
           @for (field of proposal.fields; track field.key) {
             <div class="min-w-0">
               <div class="text-[11px] text-slate-600">{{ field.label }}</div>
@@ -102,7 +102,7 @@ import { formatUaeDateTime } from '../../../shared/utils/uae-formatters';
                       [value]="fieldValue(field.key)"
                       [disabled]="submitting"
                       (change)="onFieldChange(field.key, $any($event.target).value)"
-                      class="bm-input !h-9 !text-xs"
+                      class="bm-input !h-9 text-base sm:!text-xs"
                     >
                       @for (opt of field.options || []; track opt) {
                         <option [value]="opt">{{ opt }}</option>
@@ -114,7 +114,7 @@ import { formatUaeDateTime } from '../../../shared/utils/uae-formatters';
                       [value]="fieldValue(field.key)"
                       [disabled]="submitting"
                       (input)="onFieldChange(field.key, $any($event.target).value)"
-                      class="bm-input !min-h-[68px] !text-xs"
+                      class="bm-input !min-h-[68px] text-base sm:!text-xs"
                     ></textarea>
                   } @else {
                     <input
@@ -123,7 +123,7 @@ import { formatUaeDateTime } from '../../../shared/utils/uae-formatters';
                       [value]="fieldValue(field.key)"
                       [disabled]="submitting"
                       (input)="onFieldChange(field.key, $any($event.target).value)"
-                      class="bm-input !h-9 !text-xs"
+                      class="bm-input !h-9 text-base sm:!text-xs"
                     />
                   }
                 </label>

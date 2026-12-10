@@ -22,14 +22,14 @@ let nextModalId = 0;
         (click)="onBackdropClick()"
       >
         <div
-          class="relative w-full bg-white border border-slate-200/90 shadow-2xl rounded-2xl overflow-hidden bm-modal-content max-h-[90vh] flex flex-col"
+          class="relative w-full bg-white border border-slate-200/90 shadow-2xl rounded-2xl overflow-hidden bm-modal-content max-h-[90dvh] flex flex-col"
           [ngClass]="sizeClass()"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
           (click)="$event.stopPropagation()"
         >
-          <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
             <div class="min-w-0">
               <h2 [id]="titleId" class="text-base font-bold text-slate-900 tracking-tight">
                 {{ title() }}
@@ -50,7 +50,7 @@ let nextModalId = 0;
             </button>
           </div>
 
-          <div class="px-6 py-5 overflow-y-auto flex-1">
+          <div class="px-4 sm:px-6 py-5 overflow-y-auto flex-1">
             @if (error()) {
               <div
                 role="alert"
@@ -63,7 +63,7 @@ let nextModalId = 0;
             <ng-content></ng-content>
           </div>
 
-          <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0 empty:hidden">
+          <div class="px-4 sm:px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3 shrink-0 empty:hidden">
             <ng-content select="[modal-footer]"></ng-content>
           </div>
         </div>

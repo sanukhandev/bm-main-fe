@@ -92,7 +92,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
     <!-- Top Bento KPI Summary Strip -->
     <div class="rounded-2xl border border-slate-200/90 bg-white p-5 mb-6 shadow-xs">
       <div
-        class="grid grid-cols-2 md:grid-cols-5 gap-6 divide-y md:divide-y-0 md:divide-x divide-slate-100"
+        class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 lg:divide-x lg:divide-slate-100"
       >
         <div class="space-y-1">
           <div
@@ -120,7 +120,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           </div>
         </div>
 
-        <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+        <div class="space-y-1 lg:pl-6">
           <div
             class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 uppercase tracking-wider"
           >
@@ -146,7 +146,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           </div>
         </div>
 
-        <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+        <div class="space-y-1 lg:pl-6">
           <div
             class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 uppercase tracking-wider"
           >
@@ -172,7 +172,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           </div>
         </div>
 
-        <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+        <div class="space-y-1 lg:pl-6">
           <div
             class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider"
           >
@@ -183,7 +183,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           </div>
         </div>
 
-        <div class="space-y-1 pt-4 md:pt-0 md:pl-6">
+        <div class="space-y-1 lg:pl-6">
           <div
             class="flex items-center gap-1.5 text-xs font-semibold text-amber-700 uppercase tracking-wider"
           >
@@ -215,7 +215,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
     <div
       class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-3 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs"
     >
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+      <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
         <bm-search-input
           [value]="searchQuery()"
           placeholder="Search code, name, property number..."

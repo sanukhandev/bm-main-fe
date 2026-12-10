@@ -48,7 +48,7 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="w-full h-[calc(100dvh-10.5rem)] min-h-[520px] flex flex-col bg-white rounded-2xl border border-slate-200/80 overflow-hidden select-text">
+    <div class="w-full h-[calc(100dvh-10.5rem)] min-h-[360px] sm:min-h-[520px] flex flex-col bg-white rounded-2xl border border-slate-200/80 overflow-hidden select-text">
       <!-- Screen-reader live status region (start/finish only) -->
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {{ liveStatus() }}
@@ -66,7 +66,7 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
         (onToggleHistory)="toggleHistory()"
       />
 
-      <div class="flex-1 flex flex-col sm:flex-row min-h-0 relative bg-white">
+      <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative bg-white">
         <!-- Collapsible Left History Rail -->
         <bm-zaakiy-thread-sidebar
           [open]="historyOpen()"
@@ -156,8 +156,14 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
               <bm-zaakiy-composer
                 [(draft)]="draft"
                 [isLoading]="loading()"
+                [voiceMode]="voiceMode()"
+                [voiceRecording]="voiceRecording()"
+                [voiceBusy]="voiceBusy()"
+                [voiceStatus]="voiceStatus()"
                 (onSend)="send()"
                 (onStop)="stopStreaming()"
+                (onToggleVoiceMode)="toggleVoiceMode()"
+                (onToggleRecording)="toggleVoiceRecording()"
               />
             </div>
           </div>
@@ -181,6 +187,24 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   private queryParamsSubscription?: Subscription;
   private scrollRafId: number | null = null;
   private localSeq = 0;
+  private voiceRecorder: MediaRecorder | null = null;
+  private voiceChunks: BlobPart[] = [];
+  private voiceStream: MediaStream | null = null;
+  private voiceAudioContext: AudioContext | null = null;
+  private voiceAnalyser: AnalyserNode | null = null;
+  private voiceAudioSource: MediaStreamAudioSourceNode | null = null;
+  private voiceSilenceTimer: ReturnType<typeof setInterval> | null = null;
+  private voiceSpeechDetected = false;
+  private voiceLastSoundAt = 0;
+  private voiceRecordTimeout: ReturnType<typeof setTimeout> | null = null;
+  private waitingAudio: HTMLAudioElement | null = null;
+  private waitingClipCache = new Map<string, { audio: string; mimeType: string }>();
+  private waitingAudioUrl: string | null = null;
+  private waitingAudioRequest = 0;
+  private spokenAudio: HTMLAudioElement | null = null;
+  private spokenAudioUrl: string | null = null;
+  private voiceRestartTimeout: ReturnType<typeof setTimeout> | null = null;
+  private voiceSession = 0;
 
   conversationContext = signal<ZaakiyConversationContext | null>(null);
   activeThreadId = signal<string | null>(null);
@@ -194,6 +218,11 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
 
   draft = '';
   loading = signal(false);
+  voiceMode = signal(false);
+  voiceRecording = signal(false);
+  voiceBusy = signal(false);
+  voiceStatus = signal('');
+  private voiceLanguage = signal<'en-IN' | 'ml-IN' | 'ar-XA'>('en-IN');
   error = signal<string | null>(null);
   messages = signal<ZaakiyMessageModel[]>([]);
 
@@ -269,7 +298,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   async selectThread(uuid: string): Promise<void> {
     if (this.loading()) return;
     this.error.set(null);
-    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       this.historyOpen.set(false);
     }
     try {
@@ -322,7 +351,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     this.send();
   }
 
-  send(): void {
+  send(responseLanguage?: 'en-IN' | 'ml-IN' | 'ar-XA'): void {
     const message = this.draft.trim();
     if (!message || this.loading()) return;
 
@@ -343,7 +372,230 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
       },
     ]);
 
-    this.startStream(message, history);
+    this.startStream(message, history, responseLanguage);
+  }
+
+  async toggleVoiceMode(): Promise<void> {
+    if (this.voiceMode()) {
+      this.voiceMode.set(false);
+      this.voiceSession++;
+      this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop();
+      this.stopSilenceDetection(true);
+      this.stopVoiceAudio();
+      this.voiceBusy.set(false);
+      this.voiceStatus.set('');
+      return;
+    }
+
+    this.error.set(null);
+    this.voiceMode.set(true);
+    this.voiceSession++;
+    if (typeof AudioContext !== 'undefined') {
+      this.voiceAudioContext = new AudioContext();
+      void this.voiceAudioContext.resume().catch(() => undefined);
+    }
+    await this.startVoiceRecording();
+  }
+
+  async toggleVoiceRecording(): Promise<void> {
+    if (this.voiceRecording()) {
+      this.voiceRecorder?.stop();
+      return;
+    }
+    await this.startVoiceRecording();
+  }
+
+  private async startVoiceRecording(): Promise<void> {
+    if (!this.voiceMode() || this.loading() || this.voiceBusy() || this.voiceRecording()) return;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        throw new Error('Voice mode is not supported by this browser.');
+      }
+      if (this.voiceAudioContext?.state === 'suspended') {
+        await this.voiceAudioContext.resume().catch(() => undefined);
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!this.voiceMode()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.voiceStream = stream;
+      if (this.voiceAudioContext) {
+        this.voiceAnalyser = this.voiceAudioContext.createAnalyser();
+        this.voiceAnalyser.fftSize = 2048;
+        this.voiceAudioSource = this.voiceAudioContext.createMediaStreamSource(stream);
+        this.voiceAudioSource.connect(this.voiceAnalyser);
+        this.startSilenceDetection();
+      }
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      this.voiceRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      this.voiceChunks = [];
+      this.voiceRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) this.voiceChunks.push(event.data);
+      };
+      this.voiceRecorder.onstop = () => {
+        if (this.voiceRecordTimeout) clearTimeout(this.voiceRecordTimeout);
+        this.voiceRecordTimeout = null;
+        this.stopSilenceDetection();
+        const blob = new Blob(this.voiceChunks, { type: this.voiceRecorder?.mimeType || mimeType || 'audio/webm' });
+        this.voiceStream?.getTracks().forEach((track) => track.stop());
+        this.voiceStream = null;
+        this.voiceRecorder = null;
+        this.voiceRecording.set(false);
+        if (this.voiceMode() && blob.size > 1000) void this.processVoiceInput(blob);
+        else this.voiceStatus.set(this.voiceMode() ? 'No speech captured. Tap Mic to try again.' : '');
+      };
+      this.voiceRecorder.start(250);
+      this.voiceRecording.set(true);
+      this.voiceStatus.set('Listening… pause for one second or tap Stop to finish.');
+      this.voiceRecordTimeout = setTimeout(() => this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop(), 60000);
+    } catch (err) {
+      this.voiceMode.set(false);
+      if (this.voiceRecordTimeout) clearTimeout(this.voiceRecordTimeout);
+      this.voiceRecordTimeout = null;
+      this.voiceStream?.getTracks().forEach((track) => track.stop());
+      this.voiceStream = null;
+      this.voiceRecording.set(false);
+      this.stopSilenceDetection(true);
+      this.voiceError((err as Error).message || 'Microphone access is unavailable.');
+    }
+  }
+
+  private async processVoiceInput(audio: Blob): Promise<void> {
+    const session = this.voiceSession;
+    this.voiceBusy.set(true);
+    this.voiceStatus.set('Transcribing your voice…');
+    try {
+      const transcript = await this.zaakiy.transcribeSpeech(audio);
+      if (!this.voiceMode() || session !== this.voiceSession) return;
+      this.voiceLanguage.set(transcript.language);
+      this.voiceStatus.set(this.waitingText(transcript.language));
+      this.startWaitingAudio(transcript.language);
+      this.voiceBusy.set(false);
+      this.draft = transcript.text;
+      this.send(transcript.language);
+    } catch (err) {
+      this.voiceBusy.set(false);
+      this.voiceStatus.set((err as Error).message || 'Voice transcription failed.');
+      if (this.voiceMode()) this.scheduleVoiceRestart();
+    }
+  }
+
+  private waitingText(language: 'en-IN' | 'ml-IN' | 'ar-XA'): string {
+    return ({
+      'en-IN': 'I’m checking that for you. Please wait.',
+      'ml-IN': 'ഞാൻ അത് പരിശോധിക്കുകയാണ്. ഒരു നിമിഷം കാത്തിരിക്കൂ.',
+      'ar-XA': 'أتحقق من ذلك الآن. يرجى الانتظار لحظة.',
+    })[language];
+  }
+
+  private startWaitingAudio(language: 'en-IN' | 'ml-IN' | 'ar-XA'): void {
+    this.stopVoiceAudio();
+    const requestId = this.waitingAudioRequest;
+    void (async () => {
+      let clip = this.waitingClipCache.get(language);
+      if (!clip) {
+        try {
+          const generated = await this.zaakiy.synthesizeSpeech({ text: this.waitingText(language) });
+          if (requestId !== this.waitingAudioRequest || !this.voiceMode()) return;
+          clip = { audio: generated.audio, mimeType: generated.mime_type };
+          this.waitingClipCache.set(language, clip);
+        } catch {
+          return;
+        }
+      }
+      if (!clip) return;
+      if (requestId !== this.waitingAudioRequest || !this.voiceMode()) return;
+      const bytes = Uint8Array.from(atob(clip.audio), (char) => char.charCodeAt(0));
+      this.waitingAudioUrl = URL.createObjectURL(new Blob([bytes], { type: clip.mimeType || 'audio/wav' }));
+      this.waitingAudio = new Audio(this.waitingAudioUrl);
+      this.waitingAudio.loop = true;
+      void this.waitingAudio.play().catch(() => undefined);
+    })();
+  }
+
+  private startSilenceDetection(): void {
+    if (!this.voiceAnalyser) return;
+    const samples = new Float32Array(this.voiceAnalyser.fftSize);
+    this.voiceSpeechDetected = false;
+    this.voiceLastSoundAt = 0;
+    this.voiceSilenceTimer = setInterval(() => {
+      const analyser = this.voiceAnalyser;
+      if (!analyser || this.voiceRecorder?.state !== 'recording') return;
+      analyser.getFloatTimeDomainData(samples);
+      const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+      const now = performance.now();
+      if (rms >= 0.015) {
+        this.voiceSpeechDetected = true;
+        this.voiceLastSoundAt = now;
+      } else if (this.voiceSpeechDetected && now - this.voiceLastSoundAt >= 1000) {
+        this.voiceRecorder.stop();
+      }
+    }, 100);
+  }
+
+  private stopSilenceDetection(closeContext = false): void {
+    if (this.voiceSilenceTimer) clearInterval(this.voiceSilenceTimer);
+    this.voiceSilenceTimer = null;
+    this.voiceAudioSource?.disconnect();
+    this.voiceAudioSource = null;
+    this.voiceAnalyser = null;
+    if (closeContext && this.voiceAudioContext) {
+      void this.voiceAudioContext.close();
+      this.voiceAudioContext = null;
+    }
+  }
+
+  private async speakVoiceAnswer(text: string): Promise<void> {
+    if (!this.voiceMode()) return;
+    const session = this.voiceSession;
+    this.voiceBusy.set(true);
+    this.voiceStatus.set('Preparing spoken response…');
+    try {
+      const result = await this.zaakiy.synthesizeSpeech({ text });
+      if (!this.voiceMode() || session !== this.voiceSession) return;
+      this.stopVoiceAudio();
+      const bytes = Uint8Array.from(atob(result.audio), (char) => char.charCodeAt(0));
+      this.spokenAudioUrl = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || 'audio/wav' }));
+      this.spokenAudio = new Audio(this.spokenAudioUrl);
+      this.voiceStatus.set('Zaakiy is speaking…');
+      this.spokenAudio.onended = () => {
+        this.stopVoiceAudio();
+        this.voiceBusy.set(false);
+        this.voiceStatus.set('');
+        this.scheduleVoiceRestart();
+      };
+      await this.spokenAudio.play();
+    } catch (err) {
+      this.voiceBusy.set(false);
+      this.stopVoiceAudio();
+      this.voiceStatus.set((err as Error).message || 'Unable to play the spoken response.');
+      this.scheduleVoiceRestart();
+    }
+  }
+
+  private scheduleVoiceRestart(): void {
+    if (!this.voiceMode()) return;
+    if (this.voiceRestartTimeout) clearTimeout(this.voiceRestartTimeout);
+    this.voiceRestartTimeout = setTimeout(() => void this.startVoiceRecording(), 500);
+  }
+
+  private stopVoiceAudio(): void {
+    this.waitingAudioRequest++;
+    this.waitingAudio?.pause();
+    this.waitingAudio = null;
+    if (this.waitingAudioUrl) URL.revokeObjectURL(this.waitingAudioUrl);
+    this.waitingAudioUrl = null;
+    this.spokenAudio?.pause();
+    this.spokenAudio = null;
+    if (this.spokenAudioUrl) URL.revokeObjectURL(this.spokenAudioUrl);
+    this.spokenAudioUrl = null;
+  }
+
+  private voiceError(message: string): void {
+    this.error.set(message);
+    this.voiceStatus.set('');
   }
 
   retryLastPrompt(): void {
@@ -456,6 +708,10 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   }
 
   resetChat(): void {
+    if (this.voiceMode()) void this.toggleVoiceMode();
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      this.historyOpen.set(false);
+    }
     this.stopStreaming();
     this.activeThreadId.set(null);
     this.messages.set([]);
@@ -472,6 +728,14 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.voiceMode.set(false);
+    this.voiceSession++;
+    this.voiceRecorder?.state === 'recording' && this.voiceRecorder.stop();
+    this.voiceStream?.getTracks().forEach((track) => track.stop());
+    this.stopSilenceDetection(true);
+    this.stopVoiceAudio();
+    if (this.voiceRestartTimeout) clearTimeout(this.voiceRestartTimeout);
+    if (this.voiceRecordTimeout) clearTimeout(this.voiceRecordTimeout);
     this.stopStreaming();
     this.branchSubscription.unsubscribe();
     this.queryParamsSubscription?.unsubscribe();
@@ -481,7 +745,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     }
   }
 
-  private startStream(message: string, history: ZaakiyHistoryItem[]): void {
+  private startStream(message: string, history: ZaakiyHistoryItem[], responseLanguage?: 'en-IN' | 'ml-IN' | 'ar-XA'): void {
     this.error.set(null);
     this.loading.set(true);
     this.liveStatus.set('Zaakiy is generating a response.');
@@ -490,7 +754,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
 
     this.stream?.unsubscribe();
     this.stream = this.zaakiy
-      .stream(message, history, this.conversationContext(), this.activeThreadId())
+      .stream(message, history, this.conversationContext(), this.activeThreadId(), responseLanguage)
       .subscribe({
         next: (event) => {
           if (event.type === 'status' && event.label) {
@@ -575,6 +839,11 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
           this.loading.set(false);
           this.liveStatus.set('Zaakiy finished responding.');
           this.scheduleScrollToBottom();
+          if (this.voiceMode()) {
+            const lastAssistant = this.messages().at(-1);
+            if (lastAssistant?.role === 'model') void this.speakVoiceAnswer(lastAssistant.voiceText || lastAssistant.text);
+            else this.scheduleVoiceRestart();
+          }
         },
       });
   }

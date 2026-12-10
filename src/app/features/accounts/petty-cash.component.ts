@@ -93,7 +93,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
           </div>
         }
 
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-start">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
           <div>
             <label for="pc-date" class="block text-xs font-semibold text-slate-700 mb-1">
               Date <span class="text-rose-600">*</span>
@@ -151,7 +151,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
             }
           </div>
 
-          <div class="md:pt-6">
+          <div class="sm:col-span-2 lg:col-span-1 lg:pt-6">
             <button
               type="submit"
               class="bm-btn bm-btn-primary text-xs w-full"
@@ -216,7 +216,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
             <option value="outward">Cash Out</option>
           </select>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <label for="pc-filter-from" class="sr-only">Date from</label>
             <input
               id="pc-filter-from"
@@ -224,7 +224,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
               [value]="dateFrom()"
               (change)="onDateFromChange($event)"
               aria-label="Date from"
-              class="bm-input !w-auto text-xs font-medium"
+              class="bm-input w-full sm:!w-auto text-xs font-medium"
             />
             <span class="text-xs text-slate-600">to</span>
             <label for="pc-filter-to" class="sr-only">Date to</label>
@@ -234,7 +234,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
               [value]="dateTo()"
               (change)="onDateToChange($event)"
               aria-label="Date to"
-              class="bm-input !w-auto text-xs font-medium"
+              class="bm-input w-full sm:!w-auto text-xs font-medium"
             />
           </div>
         </div>

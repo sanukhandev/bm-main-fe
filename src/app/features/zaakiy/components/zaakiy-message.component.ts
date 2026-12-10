@@ -78,7 +78,7 @@ let activeVoiceStopper: (() => void) | null = null;
       >
         <!-- Message Body -->
         @if (message.role === 'user') {
-          <div class="bg-slate-100 text-slate-900 rounded-3xl rounded-tr-md px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap">
+          <div class="bg-slate-100 text-slate-900 rounded-3xl rounded-tr-md px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {{ message.text }}
           </div>
         } @else {
@@ -306,7 +306,7 @@ let activeVoiceStopper: (() => void) | null = null;
               (click)="copyMessageText()"
               [title]="copied() ? 'Copied' : 'Copy response'"
               aria-label="Copy response"
-              class="w-8 h-8 rounded-full hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
+              class="w-10 h-10 rounded-full hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
               [class.text-emerald-700]="copied()"
             >
               @if (copied()) {
@@ -326,7 +326,7 @@ let activeVoiceStopper: (() => void) | null = null;
                 (click)="onFeedback.emit({ messageId: message.id!, feedback: 'helpful' })"
                 [attr.aria-pressed]="message.feedback === 'helpful'"
                 title="Good response"
-                class="w-8 h-8 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
+                class="w-10 h-10 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
                 [ngClass]="{
                   'text-emerald-700 bg-emerald-50': message.feedback === 'helpful',
                   'text-slate-600 hover:text-slate-900': message.feedback !== 'helpful'
@@ -343,7 +343,7 @@ let activeVoiceStopper: (() => void) | null = null;
                 (click)="onFeedback.emit({ messageId: message.id!, feedback: 'unhelpful' })"
                 [attr.aria-pressed]="message.feedback === 'unhelpful'"
                 title="Needs work"
-                class="w-8 h-8 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
+                class="w-10 h-10 rounded-full hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 transition flex items-center justify-center cursor-pointer"
                 [ngClass]="{
                   'text-rose-700 bg-rose-50': message.feedback === 'unhelpful',
                   'text-slate-600 hover:text-slate-900': message.feedback !== 'unhelpful'
@@ -402,6 +402,10 @@ let activeVoiceStopper: (() => void) | null = null;
   `,
   styles: [
     `
+      :host ::ng-deep .zaakiy-formatted-text {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
       :host ::ng-deep .zaakiy-formatted-text h1,
       :host ::ng-deep .zaakiy-formatted-text h2,
       :host ::ng-deep .zaakiy-formatted-text h3 {
@@ -428,6 +432,8 @@ let activeVoiceStopper: (() => void) | null = null;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.8rem;
         color: #047857;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
       :host ::ng-deep .zaakiy-formatted-text ul {
         list-style-type: disc;

@@ -225,7 +225,7 @@ interface LeasedPropertyView {
                 @if (showMoreMenu()) {
                   <div
                     role="menu"
-                    class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-30 text-xs"
+                    class="absolute left-0 sm:left-auto sm:right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-30 text-xs"
                   >
                     <button
                       type="button"
@@ -1480,7 +1480,7 @@ interface LeasedPropertyView {
           [error]="modalError()"
           (closed)="closeRenewModal()"
         >
-          <form id="tenantRenewForm" (ngSubmit)="submitRenew()" class="grid grid-cols-2 gap-4">
+          <form id="tenantRenewForm" (ngSubmit)="submitRenew()" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label class="block text-xs font-semibold text-slate-700"
               >Start date<input
                 [(ngModel)]="renewStartDate"

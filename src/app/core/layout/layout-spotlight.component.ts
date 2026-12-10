@@ -262,12 +262,12 @@ export interface PageSearchItem {
 
                     <div class="min-w-0">
                       <div
-                        class="text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-emerald-800 flex items-center gap-2"
+                        class="text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-emerald-800 flex items-center gap-2 min-w-0"
                       >
-                        <span>{{ item.title }}</span>
+                        <span class="truncate">{{ item.title }}</span>
                         @if (item.badge) {
                           <span
-                            class="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800"
+                            class="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 shrink-0"
                           >
                             {{ item.badge }}
                           </span>
@@ -326,9 +326,9 @@ export interface PageSearchItem {
 
           <!-- Spotlight Footer Legend -->
           <div
-            class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 shrink-0"
+            class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 shrink-0"
           >
-            <div class="flex items-center gap-4 text-[11px]">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
               <span
                 ><kbd
                   class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold text-slate-700"
@@ -351,7 +351,7 @@ export interface PageSearchItem {
                 close</span
               >
             </div>
-            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest"
+            <span class="hidden sm:inline text-[10px] font-bold text-slate-500 uppercase tracking-widest"
               >Baithul Madeena Spotlight</span
             >
           </div>

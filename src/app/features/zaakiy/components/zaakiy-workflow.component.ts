@@ -25,7 +25,10 @@ let renderSequence = 0;
     </section>
   `,
   styles: [`
-    :host ::ng-deep svg { max-width: 100%; height: auto; }
+    :host ::ng-deep svg { max-width: none; height: auto; }
+    @media (min-width: 640px) {
+      :host ::ng-deep svg { max-width: 100%; }
+    }
     :host ::ng-deep .nodeLabel, :host ::ng-deep .edgeLabel { font-family: inherit; }
   `],
 })

@@ -349,7 +349,7 @@ const AGREEMENT_PRINT_STYLES = `
               <th>In Words</th>
               <th>Mode of Pay</th>
               <th>No of Pay</th>
-              <th>Security Deposit</th>
+              <th>Deposit</th>
             </tr>
           </thead>
           <tbody>
@@ -358,7 +358,7 @@ const AGREEMENT_PRINT_STYLES = `
               <td>{{ amountInWords(agreement.total_amount) }}</td>
               <td>{{ formatPaymentMode(agreement.payment_mode) }}</td>
               <td>{{ display(agreement.payment_count) }}</td>
-              <td>{{ depositAmount }}</td>
+              <td>{{ depositDisplay }}</td>
             </tr>
             <tr>
               <td colspan="5"><b>REMARKS:</b> {{ agreementTerms }}</td>
@@ -383,7 +383,7 @@ const AGREEMENT_PRINT_STYLES = `
             <tbody>
               @for (item of agreement.additional_payments; track $index) {
                 <tr>
-                  <td>{{ display(item.particulars) }}</td>
+                  <td>{{ displayPaymentParticulars(item.particulars) }}</td>
                   <td>{{ formatDate(item.due_date) }}</td>
                   <td>{{ money(item.amount) }}</td>
                   <td>{{ formatPaymentMode(item.payment_mode) }}</td>
@@ -483,7 +483,7 @@ export class BmAgreementPrintSheetComponent {
       ar: 'في حال طلب المستأجر أي براءة ذمة أو مستندات للعقار مثل مخطط الموقع أو سند الملكية أو التوكيل يجب أن يوفرها المؤجر.',
     },
     {
-      en: 'In the event of cancellation of the lease contract from the tenant, he must warn the lessor 3 months in advance and refund the security deposit to the tenant.',
+      en: 'In the event of cancellation of the lease contract from the tenant, he must warn the lessor 3 months in advance and refund the deposit to the tenant.',
       ar: 'في حالة إلغاء عقد الإيجار من المستأجر يجب عليه إنذار المؤجر قبل ثلاثة أشهر وإرجاع مبلغ التأمين للمستأجر.',
     },
     {
@@ -617,12 +617,26 @@ export class BmAgreementPrintSheetComponent {
   }
 
   get depositAmount(): string {
-    const lines = [
+    const total = this.depositLines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
+    return total > 0 ? this.money(total.toFixed(2)) : 'NIL';
+  }
+
+  get depositDisplay(): string {
+    const mode = this.isOwnerAgreement
+      ? this.depositLines.find((line) => line.payment_mode)?.payment_mode
+      : null;
+    return mode ? `${this.depositAmount} (${this.formatPaymentMode(mode)})` : this.depositAmount;
+  }
+
+  private get depositLines(): Array<{ amount: string | number; payment_mode?: string }> {
+    return [
       ...(this.agreement?.installments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
       ...(this.agreement?.additional_payments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
     ];
-    const total = lines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
-    return total > 0 ? this.money(total.toFixed(2)) : 'NIL';
+  }
+
+  displayPaymentParticulars(value: string): string {
+    return this.display(value.replace(/security deposit/gi, 'Deposit'));
   }
 
   get amenityNotes(): string {

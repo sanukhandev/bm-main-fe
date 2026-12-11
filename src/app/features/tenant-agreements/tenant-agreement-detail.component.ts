@@ -42,6 +42,7 @@ import {
 } from '../../shared/models/agreement.models';
 import type { PaymentReceipt } from '../../shared/models/payment.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
+import { formatPaymentFrequency } from '../../shared/utils/installment-generator';
 
 interface LeasedPropertyView {
   id: number;
@@ -519,7 +520,7 @@ interface LeasedPropertyView {
                 >
                 <div class="my-1">
                   <div class="text-base font-bold text-slate-900 capitalize">
-                    {{ agreement()!.payment_frequency || 'Monthly' }}
+                    {{ formatFrequency(agreement()!.payment_frequency) }}
                   </div>
                   <div class="text-xs font-semibold text-slate-600 capitalize mt-0.5">
                     {{ (agreement()!.payment_mode || '').replace('_', ' ') }}
@@ -1681,6 +1682,10 @@ export class TenantAgreementDetailComponent implements OnInit {
   bankName = '';
   bankReference = '';
   transferDate = uaeDateInput();
+
+  formatFrequency(frequency?: string | null): string {
+    return formatPaymentFrequency(frequency);
+  }
 
   paymentLineOpen = signal(false);
   holdModalOpen = signal(false);

@@ -30,6 +30,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { OwnerAgreement } from '../../shared/models/agreement.models';
 import { PaginationMeta } from '../../core/api/api.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
+import { formatPaymentFrequency } from '../../shared/utils/installment-generator';
 
 @Component({
   selector: 'bm-owner-agreements-list',
@@ -559,7 +560,7 @@ export class OwnerAgreementsListComponent implements OnInit {
   }
 
   formatFrequency(freq?: string | null): string {
-    return freq ? freq.replace(/_/g, ' ') : '—';
+    return formatPaymentFrequency(freq);
   }
 
   getCardAccent(status?: string | null): BmRecordCardAccent {

@@ -19,6 +19,21 @@ export interface GeneratedInstallment {
   payment_mode: string;
 }
 
+export function formatPaymentFrequency(frequency?: string | null): string {
+  const labels: Record<string, string> = {
+    every_two_months: 'Every 2 months',
+    three_per_year: '3 payments per year',
+    four_per_year: '4 payments per year',
+    monthly: 'Monthly',
+    quarterly: 'Quarterly',
+    semi_annually: 'Semi-Annually',
+    'semi-annually': 'Semi-Annually',
+    annually: 'Annually',
+  };
+
+  return frequency ? labels[frequency.toLowerCase()] || frequency.replace(/_/g, ' ') : '—';
+}
+
 /**
  * Generate a precise, rounded payment schedule for owner & tenant agreements.
  */
@@ -38,6 +53,9 @@ export function generateInstallmentSchedule(
     : new Date(`${uaeDateInput()}T12:00:00Z`);
   const end = input.endDate ? new Date(`${input.endDate}T12:00:00Z`) : null;
   const monthStepMap: Record<string, number> = {
+    every_two_months: 2,
+    three_per_year: 4,
+    four_per_year: 3,
     monthly: 1,
     quarterly: 3,
     semi_annually: 6,

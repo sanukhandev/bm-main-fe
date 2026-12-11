@@ -34,7 +34,7 @@ import { Customer } from '../../shared/models/customer.models';
 import { Property } from '../../shared/models/property.models';
 import { InstallmentItem, OwnerAgreement, PaymentMode } from '../../shared/models/agreement.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
-import { generateInstallmentSchedule } from '../../shared/utils/installment-generator';
+import { formatPaymentFrequency, generateInstallmentSchedule } from '../../shared/utils/installment-generator';
 import {
   BmComboboxComponent,
   ComboboxOption,
@@ -576,10 +576,12 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   formControlName="payment_frequency"
                   class="bm-input"
                 >
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="semi-annually">Semi-Annually</option>
-                  <option value="annually">Annually</option>
+                  <option value="every_two_months">Every 2 months</option>
+                  <option value="three_per_year">3 payments per year</option>
+                  <option value="four_per_year">4 payments per year</option>
+                  @if (isEditMode() && legacyPaymentFrequency()) {
+                    <option [value]="legacyPaymentFrequency()">{{ formatFrequency(legacyPaymentFrequency()) }} (existing)</option>
+                  }
                 </select>
               </div>
 
@@ -987,7 +989,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       end_date: ['', Validators.required],
       total_amount: [0, [Validators.required, Validators.min(0.01)]],
       payment_count: [1, [Validators.required, Validators.min(1), Validators.max(36)]],
-      payment_frequency: ['monthly'],
+      payment_frequency: ['four_per_year'],
       payment_mode: ['cheque' as PaymentMode, Validators.required],
       notes: [''],
     },
@@ -1087,7 +1089,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
     const count = Number(this.agreementForm.value.payment_count) || 1;
     const startDateStr = this.agreementForm.value.start_date || uaeDateInput();
     const endDateStr = this.agreementForm.value.end_date || startDateStr;
-    const frequency = this.agreementForm.value.payment_frequency || 'monthly';
+    const frequency = this.agreementForm.value.payment_frequency || 'four_per_year';
 
     if (total <= 0 || count <= 0) return [];
 
@@ -1129,6 +1131,17 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
     }));
     return [...scheduledLines, ...manualSchedule];
   });
+
+  legacyPaymentFrequency(): string | null {
+    const frequency = this.agreementForm.get('payment_frequency')?.value;
+    return frequency && !['every_two_months', 'three_per_year', 'four_per_year'].includes(frequency)
+      ? frequency
+      : null;
+  }
+
+  formatFrequency(frequency?: string | null): string {
+    return formatPaymentFrequency(frequency);
+  }
 
   scheduleTotal = computed(() =>
     this.installmentPreview()
@@ -1681,7 +1694,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
               end_date: agr.end_date,
               total_amount: Number(agr.total_amount),
               payment_count: rentLines.length || agr.payment_count || 1,
-              payment_frequency: agr.payment_frequency || 'monthly',
+              payment_frequency: agr.payment_frequency || 'four_per_year',
               payment_mode: agr.payment_mode || 'cheque',
               notes: agr.notes || '',
             },
@@ -1836,7 +1849,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       end_date: val.end_date!,
       total_amount: Number(val.total_amount),
       payment_count: Number(val.payment_count),
-      payment_frequency: val.payment_frequency || 'monthly',
+      payment_frequency: val.payment_frequency || 'four_per_year',
       payment_mode: val.payment_mode as PaymentMode,
       installments: this.installmentPreview().map((item) => ({
         installment_no: item.installment_number,

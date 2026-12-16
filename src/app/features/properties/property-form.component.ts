@@ -533,7 +533,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
               <div>
                 <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Rooms</h3>
                 <p class="text-xs text-slate-600 font-normal">
-                  Enter the room count, then add room details and provided utilities.
+                  Enter the room count, then add room numbers and details.
                 </p>
               </div>
             </div>
@@ -644,35 +644,21 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                         }
                       </div>
 
-                      <div>
+                      <div class="sm:col-span-2">
                         <label
                           [for]="'room-details-' + i"
                           class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
                         >
                           Additional Details
                         </label>
-                        <input
+                        <textarea
                           [id]="'room-details-' + i"
                           formControlName="details"
                           [attr.aria-label]="'Room ' + (i + 1) + ' additional details'"
-                          class="bm-input h-10 w-full bg-white text-sm font-medium"
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          [for]="'room-utilities-' + i"
-                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
-                        >
-                          Provided Utilities
-                        </label>
-                        <input
-                          [id]="'room-utilities-' + i"
-                          formControlName="utilities"
-                          [attr.aria-label]="'Room ' + (i + 1) + ' provided utilities'"
-                          placeholder="e.g. Water, electricity"
-                          class="bm-input h-10 w-full bg-white text-sm font-medium"
-                        />
+                          rows="2"
+                          placeholder="Describe the room, e.g. furnished, master bedroom, attached bath"
+                          class="bm-input w-full bg-white text-sm font-medium"
+                        ></textarea>
                       </div>
                     </div>
                   </div>
@@ -1093,7 +1079,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       if (hasData) {
         const confirmed = await this.confirmService.confirm({
           title: 'Remove rooms with details?',
-          message: `Reducing the room count from ${currentLen} to ${count} will discard rooms that contain details or utilities.`,
+          message: `Reducing the room count from ${currentLen} to ${count} will discard rooms with details or saved utility data.`,
           confirmLabel: 'Remove Rooms',
           isDanger: true,
         });

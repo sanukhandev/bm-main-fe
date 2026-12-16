@@ -616,7 +616,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
             </div>
 
-            <!-- CARD 1.3: ROOMS & PROVIDED UTILITIES -->
+            <!-- CARD 1.3: ROOMS & DETAILS -->
             <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
@@ -638,7 +638,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     />
                   </svg>
                 </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Rooms & Provided Utilities</h3>
+                <h3 class="text-sm font-extrabold text-slate-900">Rooms & Details</h3>
               </div>
 
               <div class="space-y-2 text-xs">
@@ -654,9 +654,6 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       </span>
                       <div class="text-slate-900 font-medium text-xs mt-0.5">
                         {{ room.details || '—' }}
-                      </div>
-                      <div class="text-slate-600 text-xs mt-1">
-                        Utilities: {{ room.utilities || '—' }}
                       </div>
                     </div>
                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1"></span>

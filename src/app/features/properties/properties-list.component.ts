@@ -629,7 +629,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
 
               <div>
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                  Rooms &amp; Utilities
+                  Rooms
                 </div>
                 <div class="text-[#334155] font-medium tabular-nums">
                   @if ((prop.rooms_count || 0) > 0) {
@@ -640,7 +640,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
                 </div>
                 @if (prop.utilities_paid_by) {
                   <div class="text-[11px] text-slate-600 mt-0.5 capitalize">
-                    Utilities: {{ prop.utilities_paid_by }}
+                    Utilities paid by: {{ prop.utilities_paid_by }}
                   </div>
                 }
               </div>

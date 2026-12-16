@@ -275,7 +275,7 @@ const AGREEMENT_PRINT_STYLES = `
       </section>
 
       <section class="print-section">
-        <h2>PROPERTY ROOMS AND PROVIDED UTILITIES</h2>
+        <h2>PROPERTY ROOMS AND DETAILS</h2>
         <table
           class="print-table services-table"
           [ngClass]="isOwnerAgreement ? 'owner-services-table' : 'tenant-services-table'"
@@ -284,7 +284,7 @@ const AGREEMENT_PRINT_STYLES = `
             <tr>
               <th>Room No.</th>
               <th>Additional Details</th>
-              <th>Provided Utilities</th>
+              <th>Utilities Paid By</th>
             </tr>
           </thead>
           <tbody>
@@ -296,8 +296,7 @@ const AGREEMENT_PRINT_STYLES = `
                 </td>
                 <td>{{ room.details }}</td>
                 <td>
-                  {{ room.utilities }}
-                  <div class="room-subtext">Paid by: {{ room.paid_by }}</div>
+                  {{ room.paid_by }}
                 </td>
               </tr>
             } @empty {
@@ -596,7 +595,7 @@ export class BmAgreementPrintSheetComponent {
     return this.display(terms);
   }
 
-  get printableRooms(): Array<{ room_number: string; property_label: string; details: string; utilities: string; paid_by: string }> {
+  get printableRooms(): Array<{ room_number: string; property_label: string; details: string; paid_by: string }> {
     return this.properties.flatMap((property) => {
       const value = this.propertyValue(property);
       const selectedRoomIds = new Set((property.room_ids || []).map(Number));
@@ -610,7 +609,6 @@ export class BmAgreementPrintSheetComponent {
         room_number: room.room_number,
         property_label: propertyLabel,
         details: room.details || '—',
-        utilities: room.utilities || '—',
         paid_by: value.utilities_paid_by ? this.formatStatus(value.utilities_paid_by) : '—',
       }));
     });

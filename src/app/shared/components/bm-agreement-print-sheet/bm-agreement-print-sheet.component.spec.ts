@@ -169,11 +169,11 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('Baithul Madeena Real Estate Dubai');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).not.toBeNull();
-    expect(text).toContain('PROPERTY ROOMS AND PROVIDED UTILITIES');
+    expect(text).toContain('PROPERTY ROOMS AND DETAILS');
     expect(text).toContain('Room No.');
     expect(text).toContain('Additional Details');
-    expect(text).toContain('Provided Utilities');
-    expect(text).toContain('Electricity and water included.');
+    expect(text).toContain('Utilities Paid By');
+    expect(text).not.toContain('E-101, G-101');
     expect(text).toContain('Business Bay, Dubai, Dubai');
     expect(text).toContain('If the lease contract includes electricity and water');
     expect(text).toContain('Unit No:');
@@ -478,11 +478,11 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('FILE NO');
     expect(text).toContain('F-99');
 
-    // Room details and utilities for multiple rooms
-    expect(text).toContain('E-101, G-101');
-    expect(text).toContain('E-102, G-102');
+    // Room details and property-level utilities payer for multiple rooms
+    expect(text).not.toContain('E-101, G-101');
+    expect(text).not.toContain('E-102, G-102');
     expect(text).toContain('Paid by: Tenant');
     expect(text).toContain('Paid by: Owner');
-    expect(text).toContain('PROPERTY ROOMS AND PROVIDED UTILITIES');
+    expect(text).toContain('PROPERTY ROOMS AND DETAILS');
   });
 });

@@ -295,6 +295,8 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   class="bm-input h-11 w-full text-sm font-medium"
                 >
                   <option value="apartment">Apartment</option>
+                  <option value="building">Building</option>
+                  <option value="flats">Flats</option>
                   <option value="villa">Villa</option>
                   <option value="shop">Shop</option>
                   <option value="office">Office</option>

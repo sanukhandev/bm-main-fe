@@ -1,7 +1,7 @@
 import { Customer } from './customer.models';
 
 export type PropertyType =
-  'apartment' | 'villa' | 'shop' | 'office' | 'space' | 'labor_camp' | 'warehouse' | 'land' | 'garage';
+  'apartment' | 'building' | 'flats' | 'villa' | 'shop' | 'office' | 'space' | 'labor_camp' | 'warehouse' | 'land' | 'garage';
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'others';

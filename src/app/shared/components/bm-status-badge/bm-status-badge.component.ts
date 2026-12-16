@@ -58,6 +58,8 @@ const INFO_STATUSES = new Set([
   'quarterly',
   'bank_transfer',
   'apartment',
+  'building',
+  'flats',
   'villa',
   'low',
   'sent',

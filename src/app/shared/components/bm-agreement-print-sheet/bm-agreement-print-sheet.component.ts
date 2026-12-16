@@ -661,6 +661,8 @@ export class BmAgreementPrintSheetComponent {
     if (!type || type === '—') return '—';
     const map: Record<string, string> = {
       apartment: 'Apartment / شقة',
+      building: 'Building',
+      flats: 'Flats',
       villa: 'Villa / فيلا',
       shop: 'Shop / محل',
       office: 'Office / مكتب',

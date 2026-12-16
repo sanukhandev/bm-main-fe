@@ -230,6 +230,8 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
         >
           <option value="">All Property Types</option>
           <option value="apartment">Apartment</option>
+          <option value="building">Building</option>
+          <option value="flats">Flats</option>
           <option value="villa">Villa</option>
           <option value="shop">Shop</option>
           <option value="office">Office</option>

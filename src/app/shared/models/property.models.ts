@@ -1,7 +1,7 @@
 import { Customer } from './customer.models';
 
 export type PropertyType =
-  'apartment' | 'building' | 'flats' | 'villa' | 'shop' | 'office' | 'space' | 'labor_camp' | 'warehouse' | 'land' | 'garage';
+  'apartment' | 'building' | 'flats' | 'villa' | 'shop' | 'store' | 'office' | 'bedspace' | 'labor_camp' | 'warehouse' | 'workshop' | 'land' | 'garage';
 export type UnitNumberType = 'makkani' | 'title_deed' | 'property' | 'unit';
 export const UNIT_NUMBER_TYPE_OPTIONS: { value: UnitNumberType; label: string }[] = [
   { value: 'makkani', label: 'Makkani No' },

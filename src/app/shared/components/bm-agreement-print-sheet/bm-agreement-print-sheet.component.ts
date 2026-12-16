@@ -667,10 +667,12 @@ export class BmAgreementPrintSheetComponent {
       flats: 'Flats',
       villa: 'Villa / فيلا',
       shop: 'Shop / محل',
+      store: 'Store',
       office: 'Office / مكتب',
-      space: 'Space / مساحة',
+      bedspace: 'Bedspace',
       labor_camp: 'Labor Camp / سكن عمال',
       warehouse: 'Warehouse / مستودع',
+      workshop: 'Workshop',
       land: 'Land / أرض',
       garage: 'Garage / كراج',
     };

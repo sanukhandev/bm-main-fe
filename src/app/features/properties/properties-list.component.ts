@@ -32,7 +32,7 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
-import { Property } from '../../shared/models/property.models';
+import { Property, unitNumberTypeLabel } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 import { PaginationMeta } from '../../core/api/api.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
@@ -495,7 +495,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
                   <span
                     class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums"
                   >
-                    Unit {{ prop.unit_number }}
+                    {{ unitNumberTypeLabel(prop.unit_number_type) }} {{ prop.unit_number }}
                   </span>
                 }
                 <bm-status-badge [status]="prop.status"></bm-status-badge>
@@ -697,6 +697,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
 })
 export class PropertiesListComponent implements OnInit {
   readonly formatDate = formatUaeDate;
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
 
   private readonly api = inject(PropertiesApiService);
   private readonly customersApi = inject(CustomersApiService);

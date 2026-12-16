@@ -2,6 +2,14 @@ import { Customer } from './customer.models';
 
 export type PropertyType =
   'apartment' | 'building' | 'flats' | 'villa' | 'shop' | 'office' | 'space' | 'labor_camp' | 'warehouse' | 'land' | 'garage';
+export type UnitNumberType = 'makkani' | 'title_deed_property' | 'unit';
+export const UNIT_NUMBER_TYPE_OPTIONS: { value: UnitNumberType; label: string }[] = [
+  { value: 'makkani', label: 'Makkani No' },
+  { value: 'title_deed_property', label: 'Title Deed Property No' },
+  { value: 'unit', label: 'Unit No' },
+];
+export const unitNumberTypeLabel = (type?: UnitNumberType | null): string =>
+  UNIT_NUMBER_TYPE_OPTIONS.find((option) => option.value === type)?.label || 'Unit No';
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'others';
@@ -28,6 +36,7 @@ export interface Property {
   owner?: { data: Customer } | Customer;
   property_code: string;
   unit_number: string;
+  unit_number_type?: UnitNumberType;
   plot_number?: string | null;
   usage?: PropertyUsage | null;
   property_type: PropertyType;
@@ -57,6 +66,7 @@ export interface CreatePropertyDto {
   owner_customer_id: number;
   property_code?: string;
   unit_number: string;
+  unit_number_type?: UnitNumberType;
   plot_number?: string | null;
   usage?: PropertyUsage | null;
   property_type: PropertyType;

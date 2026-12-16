@@ -36,6 +36,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.service';
 import { AccountTransaction } from '../../core/api/accounts-api.service';
 import { OwnerAgreement, AgreementInstallment } from '../../shared/models/agreement.models';
+import { unitNumberTypeLabel } from '../../shared/models/property.models';
 import type { PaymentReceipt } from '../../shared/models/payment.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency } from '../../shared/utils/installment-generator';
@@ -688,7 +689,7 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                       <div>
                         <span
                           class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
-                          >Unit Number</span
+                          >{{ unitNumberTypeLabel(property.unit_number_type) }}</span
                         >
                         <span class="font-bold text-slate-800">{{
                           property.unit_number || '—'
@@ -1673,6 +1674,7 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
   `,
 })
 export class OwnerAgreementDetailComponent implements OnInit {
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private api = inject(OwnerAgreementsApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);

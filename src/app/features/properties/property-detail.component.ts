@@ -21,7 +21,7 @@ import {
 } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
-import { Property, PropertyProfile } from '../../shared/models/property.models';
+import { Property, PropertyProfile, unitNumberTypeLabel } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
@@ -470,7 +470,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
 
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">Unit Number</div>
+                  <div class="text-[11px] font-bold text-slate-600 uppercase">{{ unitNumberTypeLabel(property()!.unit_number_type) }}</div>
                   <div class="font-extrabold text-slate-900 mt-0.5 text-xs tabular-nums">
                     {{ property()!.unit_number }}
                   </div>
@@ -1015,6 +1015,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 })
 export class PropertyDetailComponent implements OnInit {
   readonly formatDate = formatUaeDate;
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
 
   private readonly api = inject(PropertiesApiService);
   private readonly route = inject(ActivatedRoute);

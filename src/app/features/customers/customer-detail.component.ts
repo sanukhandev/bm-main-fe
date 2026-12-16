@@ -22,6 +22,7 @@ import {
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { Customer, CustomerProfile } from '../../shared/models/customer.models';
+import { unitNumberTypeLabel } from '../../shared/models/property.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
 @Component({
@@ -425,7 +426,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                         </div>
                         <div>
                           <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            Unit Number
+                            {{ unitNumberTypeLabel(property.unit_number_type) }}
                           </div>
                           <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
                             {{ property.unit_number || '—' }}
@@ -939,6 +940,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
   `,
 })
 export class CustomerDetailComponent implements OnInit {
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   readonly formatDate = formatUaeDate;
   private readonly api = inject(CustomersApiService);
   private readonly route = inject(ActivatedRoute);

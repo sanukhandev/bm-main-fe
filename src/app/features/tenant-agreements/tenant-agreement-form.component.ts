@@ -31,7 +31,7 @@ import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.s
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { Customer } from '../../shared/models/customer.models';
-import { Property } from '../../shared/models/property.models';
+import { Property, unitNumberTypeLabel } from '../../shared/models/property.models';
 import { InstallmentItem, OwnerAgreement, PaymentMode } from '../../shared/models/agreement.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency, generateInstallmentSchedule } from '../../shared/utils/installment-generator';
@@ -452,7 +452,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                         <div class="text-xs overflow-hidden flex-1">
                           <div class="flex items-center justify-between gap-1 mb-0.5">
                             <span class="font-extrabold text-slate-900 truncate"
-                              >Unit {{ prop.unit_number }}</span
+                              >{{ unitNumberTypeLabel(prop.unit_number_type) }} {{ prop.unit_number }}</span
                             >
                             <span
                               class="font-mono text-[11px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0"
@@ -928,6 +928,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 })
 export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   formatDate = formatUaeDate;
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private fb = inject(FormBuilder);
   private api = inject(TenantAgreementsApiService);
   private ownerAgreementsApi = inject(OwnerAgreementsApiService);

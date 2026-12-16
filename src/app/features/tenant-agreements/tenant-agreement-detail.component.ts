@@ -43,12 +43,14 @@ import {
 import type { PaymentReceipt } from '../../shared/models/payment.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency } from '../../shared/utils/installment-generator';
+import { unitNumberTypeLabel } from '../../shared/models/property.models';
 
 interface LeasedPropertyView {
   id: number;
   name: string;
   propertyCode: string;
   unitNumber: string;
+  unitNumberType: 'makkani' | 'title_deed_property' | 'unit';
   propertyType: string;
   status: string;
   address: string;
@@ -408,7 +410,9 @@ interface LeasedPropertyView {
                         class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200 mt-1"
                       >
                         <span>
-                          Unit {{ leasedProperties()[0].unitNumber }}
+                          {{
+                            unitNumberTypeLabel(leasedProperties()[0].unitNumberType)
+                          }} {{ leasedProperties()[0].unitNumber }}
                           @if (leasedProperties()[0].propertyCode !== '—') {
                             ({{ leasedProperties()[0].propertyCode }})
                           }
@@ -698,7 +702,7 @@ interface LeasedPropertyView {
                       <div>
                         <span
                           class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
-                          >Unit Number</span
+                          >{{ unitNumberTypeLabel(prop.unitNumberType) }}</span
                         >
                         <span class="font-bold text-slate-800">{{ prop.unitNumber }}</span>
                       </div>
@@ -1642,6 +1646,7 @@ interface LeasedPropertyView {
   `,
 })
 export class TenantAgreementDetailComponent implements OnInit {
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private api = inject(TenantAgreementsApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -1770,6 +1775,7 @@ export class TenantAgreementDetailComponent implements OnInit {
         name: prop?.name || prop?.building_name || prop?.property_code || 'Assigned Property',
         propertyCode: prop?.property_code || '—',
         unitNumber: prop?.unit_number || '—',
+        unitNumberType: prop?.unit_number_type || 'unit',
         propertyType: prop?.property_type || 'Residential',
         status: prop?.status || 'occupied',
         address: prop?.address || prop?.location || address,

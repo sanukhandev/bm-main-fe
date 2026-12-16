@@ -29,7 +29,7 @@ import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.s
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { Customer } from '../../shared/models/customer.models';
-import { Property } from '../../shared/models/property.models';
+import { Property, unitNumberTypeLabel } from '../../shared/models/property.models';
 import { InstallmentItem, PaymentMode } from '../../shared/models/agreement.models';
 import { uaeDateInput } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency, generateInstallmentSchedule } from '../../shared/utils/installment-generator';
@@ -332,7 +332,8 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                           [{{ prop.property_code }}] {{ prop.name }}
                         </div>
                         <div class="text-slate-600 text-[10px] truncate">
-                          Unit {{ prop.unit_number }} · {{ prop.property_type }} · Rooms:
+                          {{ unitNumberTypeLabel(prop.unit_number_type) }}
+                          {{ prop.unit_number }} · {{ prop.property_type }} · Rooms:
                           {{ prop.rooms_count ?? 0 }}
                         </div>
                       </div>
@@ -770,6 +771,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
   `,
 })
 export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private fb = inject(FormBuilder);
   private api = inject(OwnerAgreementsApiService);
   private customersApi = inject(CustomersApiService);

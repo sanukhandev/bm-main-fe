@@ -27,6 +27,8 @@ import {
   CreatePropertyDto,
   PropertyRoom,
   PropertyType,
+  UNIT_NUMBER_TYPE_OPTIONS,
+  UnitNumberType,
   PropertyUsage,
 } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
@@ -208,24 +210,36 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 />
               </div>
 
-              <!-- Property / Unit Number -->
+              <!-- Unit Number -->
               <div>
                 <label
                   for="property-unit-number"
                   class="block text-[13px] font-semibold text-slate-800 mb-2"
                 >
-                  Property / Unit No. <span class="text-rose-600 font-bold ml-0.5">*</span>
+                  Unit No <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
-                <input
-                  id="property-unit-number"
-                  type="text"
-                  formControlName="unit_number"
-                  placeholder="e.g. 101 or Villa 12"
-                  [attr.aria-invalid]="isFieldInvalid('unit_number')"
-                  aria-describedby="unit_number-error"
-                  [class.border-rose-400]="isFieldInvalid('unit_number')"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
+                <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_15rem] gap-2">
+                  <input
+                    id="property-unit-number"
+                    type="text"
+                    formControlName="unit_number"
+                    placeholder="e.g. 101 or Villa 12"
+                    [attr.aria-invalid]="isFieldInvalid('unit_number')"
+                    aria-describedby="unit_number-error"
+                    [class.border-rose-400]="isFieldInvalid('unit_number')"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  />
+                  <select
+                    id="property-unit-number-type"
+                    formControlName="unit_number_type"
+                    aria-label="Unit number type"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  >
+                    @for (option of unitNumberTypeOptions; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </div>
                 @if (isFieldInvalid('unit_number')) {
                   <span
                     id="unit_number-error"
@@ -798,6 +812,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     owner_customer_id: ['', Validators.required],
     property_code: [{ value: '', disabled: true }],
     unit_number: ['', Validators.required],
+    unit_number_type: ['unit' as UnitNumberType],
     plot_number: [''],
     usage: ['' as PropertyUsage | ''],
     property_type: ['apartment' as PropertyType, Validators.required],
@@ -814,6 +829,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     rooms: this.fb.array([]),
     notes: [''],
   });
+  readonly unitNumberTypeOptions = UNIT_NUMBER_TYPE_OPTIONS;
 
   hasUnsavedChanges(): boolean {
     return this.propertyForm.dirty && !this.savedSuccessfully;
@@ -922,6 +938,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
             owner_customer_id: String(p.owner_customer_id),
             property_code: p.property_code,
             unit_number: p.unit_number,
+            unit_number_type: p.unit_number_type || 'unit',
             plot_number: p.plot_number || '',
             usage: p.usage || '',
             property_type: p.property_type,
@@ -974,6 +991,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     const dto: CreatePropertyDto = {
       owner_customer_id: Number(val.owner_customer_id),
       unit_number: val.unit_number!,
+      unit_number_type: val.unit_number_type as UnitNumberType,
       plot_number: val.plot_number || null,
       usage: (val.usage || null) as PropertyUsage | null,
       name: [val.building_name, val.unit_number].filter(Boolean).join(' - '),

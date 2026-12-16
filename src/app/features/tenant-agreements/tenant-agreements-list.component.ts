@@ -28,6 +28,7 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
 import { TenantAgreementsApiService } from '../../core/api/tenant-agreements-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
 import { TenantAgreement } from '../../shared/models/agreement.models';
+import { unitNumberTypeLabel } from '../../shared/models/property.models';
 import { PaginationMeta } from '../../core/api/api.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency } from '../../shared/utils/installment-generator';
@@ -558,7 +559,7 @@ export class TenantAgreementsListComponent implements OnInit {
     const first = agr.properties[0];
     if (first.property) {
       return first.property.unit_number
-        ? `${first.property.name} (${first.property.unit_number})`
+        ? `${first.property.name} (${unitNumberTypeLabel(first.property.unit_number_type)} ${first.property.unit_number})`
         : first.property.name || first.property.property_code || 'Assigned Property';
     }
     return 'Assigned Property';

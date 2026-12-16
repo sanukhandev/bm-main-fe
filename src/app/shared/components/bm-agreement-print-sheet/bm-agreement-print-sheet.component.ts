@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Input, inject } from '@
 import { Branch } from '../../../core/branch-context/branch.models';
 import { Customer } from '../../models/customer.models';
 import { OwnerAgreement, TenantAgreement } from '../../models/agreement.models';
-import { Property } from '../../models/property.models';
+import { Property, unitNumberTypeLabel } from '../../models/property.models';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
 type PrintableAgreement = OwnerAgreement | TenantAgreement;
@@ -257,7 +257,10 @@ const AGREEMENT_PRINT_STYLES = `
                 <td class="capitalize-text">
                   {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
                 </td>
-                <td>{{ getPropertyField(property, 'unit_number') }}</td>
+                <td>
+                  {{ getPropertyField(property, 'unit_number') }}
+                  <div class="room-subtext">{{ unitNumberTypeLabel(propertyValue(property).unit_number_type) }}</div>
+                </td>
                 <td>{{ propertyUnitsCount(property) }}</td>
                 <td>{{ getPropertyField(property, 'plot_number') }}</td>
                 <td>{{ display(agreement.file_no) }}</td>
@@ -429,6 +432,7 @@ const AGREEMENT_PRINT_STYLES = `
   styles: [AGREEMENT_PRINT_STYLES],
 })
 export class BmAgreementPrintSheetComponent {
+  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private readonly host = inject(ElementRef<HTMLElement>);
 
   @Input({ required: true }) agreement!: PrintableAgreement;

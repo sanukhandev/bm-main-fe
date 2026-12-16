@@ -13,7 +13,7 @@ export const unitNumberTypeLabel = (type?: UnitNumberType | null): string =>
   UNIT_NUMBER_TYPE_OPTIONS.find((option) => option.value === type)?.label || 'Unit No';
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
-export type PropertyUsage = 'residential' | 'commercial' | 'others';
+export type PropertyUsage = 'residential' | 'commercial' | 'residential_commercial' | 'others';
 export type PropertyOccupancyStatus = 'vacant' | 'partially_occupied' | 'occupied';
 export interface ActivePropertyTenantAgreement {
   id: number;

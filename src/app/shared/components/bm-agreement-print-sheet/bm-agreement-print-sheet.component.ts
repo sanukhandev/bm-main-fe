@@ -682,6 +682,7 @@ export class BmAgreementPrintSheetComponent {
     const map: Record<string, string> = {
       residential: 'Residential',
       commercial: 'Commercial',
+      residential_commercial: 'Residential/Commercial',
       others: 'Others',
     };
     return map[usage.toLowerCase()] || this.formatStatus(usage);

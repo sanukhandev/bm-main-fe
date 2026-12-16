@@ -64,6 +64,7 @@ const INFO_STATUSES = new Set([
   'low',
   'sent',
   'commercial',
+  'residential_commercial',
   'organization',
   'semi_annual',
   'annual',

@@ -325,6 +325,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
               <option value="">All usages</option>
               <option value="residential">Residential</option>
               <option value="commercial">Commercial</option>
+              <option value="residential_commercial">Residential/Commercial</option>
               <option value="others">Others</option>
             </select>
           </div>

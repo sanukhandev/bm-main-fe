@@ -1094,6 +1094,7 @@ export class PropertyDetailComponent implements OnInit {
   }
 
   formatType(val: string): string {
+    if (val === 'residential_commercial') return 'Residential/Commercial';
     return (val || '').replace(/_/g, ' ');
   }
 

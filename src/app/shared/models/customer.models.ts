@@ -55,7 +55,7 @@ export interface CustomerProperty {
   name?: string | null;
   building_name?: string | null;
   unit_number?: string | null;
-  unit_number_type?: 'makkani' | 'title_deed_property' | 'unit';
+  unit_number_type?: 'makkani' | 'title_deed' | 'property' | 'unit';
   property_type?: string | null;
   status?: string | null;
 }

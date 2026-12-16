@@ -50,7 +50,7 @@ interface LeasedPropertyView {
   name: string;
   propertyCode: string;
   unitNumber: string;
-  unitNumberType: 'makkani' | 'title_deed_property' | 'unit';
+  unitNumberType: 'makkani' | 'title_deed' | 'property' | 'unit';
   propertyType: string;
   status: string;
   address: string;

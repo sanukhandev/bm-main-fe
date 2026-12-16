@@ -2,10 +2,11 @@ import { Customer } from './customer.models';
 
 export type PropertyType =
   'apartment' | 'building' | 'flats' | 'villa' | 'shop' | 'office' | 'space' | 'labor_camp' | 'warehouse' | 'land' | 'garage';
-export type UnitNumberType = 'makkani' | 'title_deed_property' | 'unit';
+export type UnitNumberType = 'makkani' | 'title_deed' | 'property' | 'unit';
 export const UNIT_NUMBER_TYPE_OPTIONS: { value: UnitNumberType; label: string }[] = [
   { value: 'makkani', label: 'Makkani No' },
-  { value: 'title_deed_property', label: 'Title Deed Property No' },
+  { value: 'title_deed', label: 'Title Deed No' },
+  { value: 'property', label: 'Property No' },
   { value: 'unit', label: 'Unit No' },
 ];
 export const unitNumberTypeLabel = (type?: UnitNumberType | null): string =>

@@ -286,7 +286,7 @@ const AGREEMENT_PRINT_STYLES = `
           <thead>
             <tr>
               <th>Room No.</th>
-              <th>Additional Details</th>
+              <th>Premise ID / Account No</th>
               <th>Utilities Paid By</th>
             </tr>
           </thead>

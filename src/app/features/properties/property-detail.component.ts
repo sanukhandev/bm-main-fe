@@ -652,6 +652,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       >
                         Room {{ room.room_number }}
                       </span>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
+                        Premise ID / Account No
+                      </div>
                       <div class="text-slate-900 font-medium text-xs mt-0.5">
                         {{ room.details || '—' }}
                       </div>

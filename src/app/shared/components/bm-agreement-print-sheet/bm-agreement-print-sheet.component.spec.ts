@@ -171,7 +171,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).not.toBeNull();
     expect(text).toContain('PROPERTY ROOMS AND DETAILS');
     expect(text).toContain('Room No.');
-    expect(text).toContain('Additional Details');
+    expect(text).toContain('Premise ID / Account No');
     expect(text).toContain('Utilities Paid By');
     expect(text).not.toContain('E-101, G-101');
     expect(text).toContain('Business Bay, Dubai, Dubai');

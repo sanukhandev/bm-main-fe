@@ -666,14 +666,14 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                           [for]="'room-details-' + i"
                           class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
                         >
-                          Additional Details
+                          Premise ID / Account No
                         </label>
                         <textarea
                           [id]="'room-details-' + i"
                           formControlName="details"
-                          [attr.aria-label]="'Room ' + (i + 1) + ' additional details'"
+                          [attr.aria-label]="'Room ' + (i + 1) + ' premise ID or account number'"
                           rows="2"
-                          placeholder="Describe the room, e.g. furnished, master bedroom, attached bath"
+                          placeholder="Enter the premise ID or account number"
                           class="bm-input w-full bg-white text-sm font-medium"
                         ></textarea>
                       </div>

@@ -525,7 +525,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- SECTION 4: Rooms -->
+          <!-- SECTION 4: Units -->
           <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
@@ -548,24 +548,24 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 </svg>
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Rooms</h3>
+                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Units</h3>
                 <p class="text-xs text-slate-600 font-normal">
-                  Enter the room count, then add room numbers and details.
+                  Add at least one unit, then enter its number and Premise ID / Account No.
                 </p>
               </div>
             </div>
             <div class="flex flex-wrap items-end gap-3">
               <div class="w-full max-w-[180px]">
                 <label
-                  for="property-room-count"
+                  for="property-unit-count"
                   class="block text-xs font-semibold text-slate-700 mb-2"
                 >
-                  Number of rooms
+                  Number of units
                 </label>
                 <input
-                  id="property-room-count"
+                  id="property-unit-count"
                   type="number"
-                  min="0"
+                  [attr.min]="isEditMode() ? 0 : 1"
                   max="500"
                   formControlName="room_count"
                   (change)="syncRoomCount()"
@@ -594,12 +594,17 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 (click)="addRoom()"
                 class="h-11 shrink-0 px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 transition cursor-pointer"
               >
-                + Add room
+                + Add unit
               </button>
             </div>
+            @if (isFieldInvalid('room_count')) {
+              <p class="mt-2 text-xs font-medium text-rose-600" role="alert">
+                Add at least one unit to create this property.
+              </p>
+            }
             @if (roomRows().length > 0) {
               <div formArrayName="rooms" class="mt-5 space-y-3">
-                @for (room of roomRows().controls; track room; let i = $index) {
+                @for (unit of roomRows().controls; track unit; let i = $index) {
                   <div
                     [formGroupName]="i"
                     class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 sm:p-4 hover:border-emerald-300/70 transition space-y-3"
@@ -610,13 +615,13 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                       <span
                         class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold tabular-nums"
                       >
-                        Room #{{ i + 1 }}
+                        Unit #{{ i + 1 }}
                       </span>
                       <button
                         type="button"
                         (click)="removeRoom(i)"
-                        title="Remove room"
-                        [attr.aria-label]="'Remove room ' + (i + 1)"
+                        title="Remove unit"
+                        [attr.aria-label]="'Remove unit ' + (i + 1)"
                         class="min-h-9 px-2.5 text-rose-700 bg-rose-50 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold transition cursor-pointer"
                       >
                         <svg
@@ -641,37 +646,37 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <label
-                          [for]="'room-number-' + i"
+                          [for]="'unit-number-' + i"
                           class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
                         >
-                          Room No. <span class="text-rose-600 font-bold ml-0.5">*</span>
+                          Unit No. <span class="text-rose-600 font-bold ml-0.5">*</span>
                         </label>
                         <input
-                          [id]="'room-number-' + i"
+                          [id]="'unit-number-' + i"
                           formControlName="room_number"
-                          [attr.aria-label]="'Room ' + (i + 1) + ' number'"
+                          [attr.aria-label]="'Unit ' + (i + 1) + ' number'"
                           [attr.aria-invalid]="isRoomFieldInvalid(i, 'room_number')"
                           [class.border-rose-400]="isRoomFieldInvalid(i, 'room_number')"
                           class="bm-input h-10 w-full bg-white text-sm font-medium"
                         />
                         @if (isRoomFieldInvalid(i, 'room_number')) {
                           <span class="text-xs font-medium text-rose-600 mt-1 block">
-                            Room number is required.
+                            Unit number is required.
                           </span>
                         }
                       </div>
 
                       <div class="sm:col-span-2">
                         <label
-                          [for]="'room-details-' + i"
+                          [for]="'unit-details-' + i"
                           class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
                         >
                           Premise ID / Account No
                         </label>
                         <textarea
-                          [id]="'room-details-' + i"
+                          [id]="'unit-details-' + i"
                           formControlName="details"
-                          [attr.aria-label]="'Room ' + (i + 1) + ' premise ID or account number'"
+                          [attr.aria-label]="'Unit ' + (i + 1) + ' premise ID or account number'"
                           rows="2"
                           placeholder="Enter the premise ID or account number"
                           class="bm-input w-full bg-white text-sm font-medium"
@@ -846,6 +851,8 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       this.propertyId.set(Number(id));
       this.loadProperty();
     } else {
+      this.propertyForm.get('room_count')?.addValidators(Validators.min(1));
+      this.propertyForm.get('room_count')?.updateValueAndValidity({ emitEvent: false });
       const ownerId = this.route.snapshot.queryParamMap.get('owner_customer_id');
       if (ownerId && /^\d+$/.test(ownerId)) {
         this.ownerPrefilled.set(true);
@@ -1099,9 +1106,9 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
 
       if (hasData) {
         const confirmed = await this.confirmService.confirm({
-          title: 'Remove rooms with details?',
-          message: `Reducing the room count from ${currentLen} to ${count} will discard rooms with details or saved utility data.`,
-          confirmLabel: 'Remove Rooms',
+          title: 'Remove units with details?',
+          message: `Reducing the unit count from ${currentLen} to ${count} will discard unit details or saved utility data.`,
+          confirmLabel: 'Remove Units',
           isDanger: true,
         });
         if (!confirmed) {

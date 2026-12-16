@@ -384,7 +384,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- BENTO TILE 3: LEASE READINESS & ROOMS SNAPSHOT (Asymmetric 3 Cols) -->
+          <!-- BENTO TILE 3: LEASE READINESS & UNITS SNAPSHOT (Asymmetric 3 Cols) -->
           <div
             class="lg:col-span-3 rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between space-y-3"
           >
@@ -424,7 +424,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <div class="text-xs font-bold uppercase text-slate-600">Rooms</div>
+              <div class="text-xs font-bold uppercase text-slate-600">Units</div>
               <span class="text-sm font-extrabold text-slate-900 tabular-nums">
                 {{ property()?.rooms?.length ?? property()?.rooms_count ?? 0 }}
               </span>
@@ -616,7 +616,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
             </div>
 
-            <!-- CARD 1.3: ROOMS & DETAILS -->
+            <!-- CARD 1.3: UNITS & PREMISE DETAILS -->
             <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
@@ -638,11 +638,11 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     />
                   </svg>
                 </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Rooms & Details</h3>
+                <h3 class="text-sm font-extrabold text-slate-900">Units & Premise Details</h3>
               </div>
 
               <div class="space-y-2 text-xs">
-                @for (room of property()?.rooms || []; track room.id || $index) {
+                @for (unit of property()?.rooms || []; track unit.id || $index) {
                   <div
                     class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2"
                   >
@@ -650,13 +650,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       <span
                         class="text-[11px] font-extrabold uppercase text-slate-600 tracking-wider block"
                       >
-                        Room {{ room.room_number }}
+                        Unit {{ unit.room_number }}
                       </span>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
                         Premise ID / Account No
                       </div>
                       <div class="text-slate-900 font-medium text-xs mt-0.5">
-                        {{ room.details || '—' }}
+                        {{ unit.details || '—' }}
                       </div>
                     </div>
                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1"></span>
@@ -665,7 +665,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   <div
                     class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 text-xs text-center"
                   >
-                    No rooms recorded.
+                    No units recorded.
                   </div>
                 }
               </div>

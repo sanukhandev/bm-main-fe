@@ -632,13 +632,13 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
 
               <div>
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                  Rooms
+                  Units
                 </div>
                 <div class="text-[#334155] font-medium tabular-nums">
                   @if ((prop.rooms_count || 0) > 0) {
-                    <span>{{ prop.occupied_rooms_count || 0 }} / {{ prop.rooms_count }} rooms leased</span>
+                    <span>{{ prop.occupied_rooms_count || 0 }} / {{ prop.rooms_count }} units leased</span>
                   } @else {
-                    <span>{{ prop.rooms_count ?? 0 }} rooms</span>
+                    <span>{{ prop.rooms_count ?? 0 }} units</span>
                   }
                 </div>
                 @if (prop.utilities_paid_by) {
@@ -664,7 +664,7 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
                     </span>
                     <span class="text-[#334155] font-medium">· {{ agreement.tenant_name }}</span>
                     <span class="text-slate-600 tabular-nums">
-                      · {{ agreement.room_count ? agreement.room_count + ' room(s)' : 'Full unit' }}
+                      · {{ agreement.room_count ? agreement.room_count + ' unit(s)' : 'Full unit' }}
                       · {{ formatDate(agreement.start_date) }}–{{ formatDate(agreement.end_date) }}
                     </span>
                   </a>

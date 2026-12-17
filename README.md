@@ -12,13 +12,13 @@ npm ci
 
 ## Development server
 
-Start the Laravel backend at `http://127.0.0.1:8001` (see [backend setup](../backend/README.md)), then run:
+Start the Laravel backend at `http://127.0.0.1:8000` (see [backend setup](../backend/README.md)), then run:
 
 ```bash
 npm start
 ```
 
-Open `http://localhost:4200`. The Angular dev-server configuration loads `proxy.conf.json`, which forwards `/api` and `/sanctum` requests to the backend on port `8001`. If the backend uses another port, update that proxy target.
+Open `http://localhost:4200`. The Angular dev-server configuration loads `proxy.conf.json`, which forwards `/api` and `/sanctum` requests to the backend on port `8000`. If the backend uses another port, update that proxy target.
 
 ## Implemented feature areas
 

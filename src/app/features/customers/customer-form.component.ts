@@ -364,23 +364,36 @@ import {
                     Owner Representative
                   </h3>
                   <p class="text-xs text-slate-600 font-normal">
-                    Optional son, family member, or authorised representative
+                    Optional family member, authorised representative, or property management firm
                   </p>
                 </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
                 <div>
+                  <label for="rep-type" class="block text-[13px] font-semibold text-slate-800 mb-2">
+                    Representative Type
+                  </label>
+                  <select
+                    id="rep-type"
+                    formControlName="representative_type"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  >
+                    <option value="individual">Individual</option>
+                    <option value="organization">Organization</option>
+                  </select>
+                </div>
+                <div>
                   <label
                     for="rep-name"
                     class="block text-[13px] font-semibold text-slate-800 mb-2"
                   >
-                    Representative Name
+                    {{ representativeType() === 'organization' ? 'Representative / Firm Name' : 'Representative Name' }}
                   </label>
                   <input
                     id="rep-name"
                     type="text"
                     formControlName="representative_name"
-                    placeholder="Full name"
+                    [placeholder]="representativeType() === 'organization' ? 'Company name' : 'Full name'"
                     class="bm-input h-11 w-full text-sm font-medium"
                   />
                 </div>
@@ -396,13 +409,17 @@ import {
                     formControlName="representative_relationship"
                     class="bm-input h-11 w-full text-sm font-medium"
                   >
-                    <option value="">Select relationship</option>
-                    <option value="son">Son</option>
-                    <option value="daughter">Daughter</option>
-                    <option value="spouse">Spouse</option>
-                    <option value="family_member">Family member</option>
-                    <option value="authorised_representative">Authorised representative</option>
-                    <option value="other">Other</option>
+                    @if (representativeType() === 'organization') {
+                      <option value="Property Management Firm">Property Management Firm</option>
+                    } @else {
+                      <option value="">Select relationship</option>
+                      <option value="son">Son</option>
+                      <option value="daughter">Daughter</option>
+                      <option value="spouse">Spouse</option>
+                      <option value="family_member">Family member</option>
+                      <option value="authorised_representative">Authorised representative</option>
+                      <option value="other">Other</option>
+                    }
                   </select>
                 </div>
                 <div>
@@ -463,13 +480,21 @@ import {
                     for="rep-identity"
                     class="block text-[13px] font-semibold text-slate-800 mb-2"
                   >
-                    Representative Emirates ID
+                    {{
+                      representativeType() === 'organization'
+                        ? 'Representative Trade Licence Number'
+                        : 'Representative Emirates ID'
+                    }}
                   </label>
                   <input
                     id="rep-identity"
                     type="text"
                     formControlName="representative_identity_no"
-                    placeholder="784-1990-1234567-1"
+                    [placeholder]="
+                      representativeType() === 'organization'
+                        ? 'e.g. ABC12345'
+                        : '784-1990-1234567-1'
+                    "
                     (input)="onRepresentativeIdentityInput($event)"
                     [attr.aria-invalid]="isFieldInvalid('representative_identity_no')"
                     aria-describedby="rep-identity-error"
@@ -481,7 +506,11 @@ import {
                       id="rep-identity-error"
                       class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
                     >
-                      Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.
+                      {{
+                        representativeType() === 'organization'
+                          ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
+                          : 'Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.'
+                      }}
                     </span>
                   }
                 </div>
@@ -493,7 +522,13 @@ import {
                   [disabled]="isExtractingIdentity()"
                   (click)="openIdentityCamera(representativeIdentityDocument, 'representative')"
                 >
-                  {{ isExtractingIdentity() ? 'Reading ID…' : 'Scan Representative ID' }}
+                  {{
+                    isExtractingIdentity()
+                      ? 'Reading document…'
+                      : representativeType() === 'organization'
+                        ? 'Scan Representative Trade Licence'
+                        : 'Scan Representative ID'
+                  }}
                 </button>
                 <button
                   type="button"
@@ -501,11 +536,12 @@ import {
                   [disabled]="isExtractingIdentity()"
                   (click)="representativeIdentityDocument.click()"
                 >
-                  Upload Representative ID
+                  {{ representativeType() === 'organization' ? 'Upload Representative Trade Licence' : 'Upload Representative ID' }}
                 </button>
               </div>
               <p class="text-[11px] text-slate-600 mt-4">
-                If any representative detail is entered, the representative Emirates ID is required.
+                If any representative detail is entered, the representative
+                {{ representativeType() === 'organization' ? 'Trade Licence' : 'Emirates ID' }} is required.
               </p>
             </div>
           }
@@ -995,7 +1031,9 @@ import {
         [title]="
           'Scan ' +
           (identityScanTarget() === 'representative'
-            ? 'Representative Emirates ID'
+            ? representativeType() === 'organization'
+              ? 'Representative Trade Licence'
+              : 'Representative Emirates ID'
             : customerType() === 'organization'
               ? 'Trade Licence'
               : 'Emirates ID')
@@ -1065,6 +1103,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
   identityVerificationToken = signal<string | null>(null);
   cameraOpen = signal(false);
   representativeEnabled = signal(false);
+  representativeType = signal<CustomerType>('individual');
   identityScanTarget = signal<'customer' | 'representative'>('customer');
   @ViewChild('cameraPreview') cameraPreview?: ElementRef<HTMLVideoElement>;
   private cameraStream?: MediaStream;
@@ -1147,6 +1186,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
     country_code: ['AE'],
     notes: [''],
     representative_name: [''],
+    representative_type: ['individual' as CustomerType],
     representative_relationship: [''],
     representative_phone: ['', [uaePhoneValidator()]],
     representative_email: ['', [Validators.email]],
@@ -1194,7 +1234,12 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
     const input = event.target as HTMLInputElement;
     this.customerForm
       .get('representative_identity_no')
-      ?.setValue(formatEmiratesId(input.value), { emitEvent: false });
+      ?.setValue(
+        this.representativeType() === 'organization'
+          ? formatTradeLicense(input.value)
+          : formatEmiratesId(input.value),
+        { emitEvent: false },
+      );
   }
 
   get additionalPhoneNumbers(): FormArray {
@@ -1288,7 +1333,9 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
           new File(
             [blob],
             this.identityScanTarget() === 'representative'
-              ? 'representative-emirates-id-camera.jpg'
+              ? this.representativeType() === 'organization'
+                ? 'representative-trade-license-camera.jpg'
+                : 'representative-emirates-id-camera.jpg'
               : 'identity-document-camera.jpg',
             { type: 'image/jpeg' },
           ),
@@ -1305,7 +1352,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
     if (!role) return;
     this.isExtractingIdentity.set(true);
     this.serverError.set(null);
-    const customerType = target === 'representative' ? 'individual' : this.customerType();
+    const customerType = target === 'representative' ? this.representativeType() : this.customerType();
     this.api
       .extractIdentity(document, role, customerType)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -1318,7 +1365,9 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
             this.customerForm.patchValue({
               representative_name: fields.display_name || '',
               representative_identity_no: fields.identity_no
-                ? formatEmiratesId(fields.identity_no)
+                ? this.representativeType() === 'organization'
+                  ? formatTradeLicense(fields.identity_no)
+                  : formatEmiratesId(fields.identity_no)
                 : '',
             });
             this.representativeEnabled.set(true);
@@ -1343,7 +1392,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
           }
           this.identityExtractionNotice.set(
             target === 'representative'
-              ? 'Representative Emirates ID details were extracted as draft form values only.'
+              ? `${this.representativeType() === 'organization' ? 'Representative trade licence' : 'Representative Emirates ID'} details were extracted as draft form values only.`
               : `${this.customerType() === 'organization' ? 'Trade licence' : 'Identity'} details were extracted as draft form values only.`,
           );
           this.isExtractingIdentity.set(false);
@@ -1395,6 +1444,24 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
           identity?.updateValueAndValidity({ emitEvent: false });
         }
       });
+    this.customerForm
+      .get('representative_type')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        const type = (value || 'individual') as CustomerType;
+        this.representativeType.set(type);
+        const identity = this.customerForm.get('representative_identity_no');
+        identity?.setValidators([type === 'organization' ? tradeLicenseValidator() : emiratesIdValidator()]);
+        identity?.setValue(
+          type === 'organization'
+            ? formatTradeLicense(identity.value)
+            : formatEmiratesId(identity.value),
+          { emitEvent: false },
+        );
+        identity?.updateValueAndValidity({ emitEvent: false });
+        const relationship = this.customerForm.get('representative_relationship');
+        relationship?.setValue(type === 'organization' ? 'Property Management Firm' : '', { emitEvent: false });
+      });
     this.customerForm.get('identity_no')?.updateValueAndValidity({ emitEvent: false });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -1439,6 +1506,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
             this.customerRole.set('vendor');
           }
           this.representativeEnabled.set(Boolean(cust.representative));
+          this.representativeType.set(cust.representative?.type || 'individual');
 
           this.customerForm.patchValue({
             customer_type: cust.customer_type,
@@ -1460,7 +1528,11 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
             country_code: cust.country_code || 'AE',
             notes: cust.notes || '',
             representative_name: cust.representative?.name || '',
-            representative_relationship: cust.representative?.relationship || '',
+            representative_type: cust.representative?.type || 'individual',
+            representative_relationship:
+              cust.representative?.type === 'organization'
+                ? 'Property Management Firm'
+                : cust.representative?.relationship || '',
             representative_phone: cust.representative?.phone || '',
             representative_email: cust.representative?.email || '',
             representative_identity_no: cust.representative?.identity_no || '',
@@ -1503,6 +1575,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
     if (!enabled) {
       this.customerForm.patchValue({
         representative_name: '',
+        representative_type: 'individual',
         representative_relationship: '',
         representative_phone: '',
         representative_email: '',
@@ -1558,7 +1631,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
       !String(val.representative_identity_no || '').trim()
     ) {
       this.serverError.set(
-        'Representative Emirates ID is required when representative details are entered.',
+        `${val.representative_type === 'organization' ? 'Representative trade licence' : 'Representative Emirates ID'} is required when representative details are entered.`,
       );
       this.customerForm.get('representative_identity_no')?.markAsTouched();
       return;
@@ -1602,6 +1675,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
             representative: representativeDetails
               ? {
                   name: val.representative_name?.trim() || '',
+                  type: val.representative_type || 'individual',
                   relationship: val.representative_relationship || null,
                   phone: val.representative_phone || null,
                   email: val.representative_email?.trim() || null,

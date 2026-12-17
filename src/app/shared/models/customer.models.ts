@@ -10,6 +10,7 @@ export interface CustomerPhoneNumber {
 
 export interface CustomerRepresentative {
   name: string;
+  type?: CustomerType;
   relationship?: string | null;
   phone?: string | null;
   email?: string | null;

@@ -862,7 +862,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     }}</span>
                   </div>
                   <div>
-                    <span class="text-slate-600 font-medium block">Emirates ID</span>
+                    <span class="text-slate-600 font-medium block">
+                      {{ customer()!.representative!.type === 'organization' ? 'Trade Licence' : 'Emirates ID' }}
+                    </span>
                     <span class="font-semibold text-slate-900 font-mono">{{
                       customer()!.representative!.identity_no
                     }}</span>

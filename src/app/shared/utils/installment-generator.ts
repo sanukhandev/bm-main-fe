@@ -1,4 +1,5 @@
 import { uaeDateInput } from './uae-formatters';
+import { PaymentMode } from '../models/agreement.models';
 
 export interface GeneratedInstallmentInput {
   totalAmount: number;
@@ -6,7 +7,7 @@ export interface GeneratedInstallmentInput {
   endDate: string;
   paymentCount: number;
   paymentFrequency: 'monthly' | 'quarterly' | 'semi_annually' | 'annually' | string;
-  paymentMode: string;
+  paymentMode: PaymentMode;
 }
 
 export interface GeneratedInstallment {
@@ -16,7 +17,7 @@ export interface GeneratedInstallment {
   paid_amount: number;
   balance: number;
   status: 'pending' | 'partially_paid' | 'paid' | 'defaulted';
-  payment_mode: string;
+  payment_mode: PaymentMode;
 }
 
 export function formatPaymentFrequency(frequency?: string | null): string {

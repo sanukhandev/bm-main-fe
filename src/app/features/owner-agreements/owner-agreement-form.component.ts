@@ -196,6 +196,12 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                       Property owner selection is required.
                     </span>
                   }
+                  @if (ownerLookupError()) {
+                    <div role="alert" class="mt-1 flex items-center gap-2 text-[11px] text-rose-700">
+                      <span>{{ ownerLookupError() }}</span>
+                      <button type="button" (click)="retryOwnerLookup()" class="font-bold underline">Retry</button>
+                    </div>
+                  }
                 </div>
               </div>
             </div>
@@ -824,6 +830,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   private destroyRef = inject(DestroyRef);
 
   private readonly ownerSearch$ = new Subject<string>();
+  private ownerSearchTerm = '';
   private hydratedOwner = signal<Customer | null>(null);
   private hydratedProperties = signal<Property[]>([]);
   private savedSuccessfully = false;
@@ -833,6 +840,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   ownerPrefilled = signal(false);
 
   owners = signal<Customer[]>([]);
+  ownerLookupError = signal<string | null>(null);
   allOwnerProperties = signal<Property[]>([]);
   loadingProperties = signal(false);
   selectedPropertyIds = signal<number[]>([]);
@@ -1231,11 +1239,15 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
 
     this.ownerSearch$
       .pipe(
-        switchMap((term) =>
-          this.customersApi.getCustomers({ per_page: 50, role: 'owner', search: term }).pipe(
-            catchError(() => of({ data: [] as Customer[] })),
-          ),
-        ),
+        switchMap((term) => {
+          this.ownerLookupError.set(null);
+          return this.customersApi.getCustomers({ per_page: 50, role: 'owner', search: term }).pipe(
+            catchError((err) => {
+              this.ownerLookupError.set(err?.message || 'Unable to search owners. Please retry.');
+              return of({ data: [] as Customer[] });
+            }),
+          );
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((res) => {
@@ -1263,7 +1275,15 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   }
 
   onOwnerSearch(term: string): void {
+    this.ownerSearchTerm = term;
+    this.ownerLookupError.set(null);
     this.ownerSearch$.next(term);
+  }
+
+  retryOwnerLookup(): void {
+    this.ownerLookupError.set(null);
+    if (this.ownerSearchTerm) this.ownerSearch$.next(this.ownerSearchTerm);
+    else this.loadOwners();
   }
 
   loadOwners(): void {
@@ -1274,10 +1294,12 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (res) => {
+            this.ownerLookupError.set(null);
             this.hydratedOwner.set(res.data);
             this.owners.set([res.data]);
             this.applyPrefilledOwner([res.data]);
           },
+          error: (err) => this.ownerLookupError.set(err?.message || 'Unable to load the selected owner.'),
         });
       return;
     }
@@ -1287,6 +1309,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          this.ownerLookupError.set(null);
           this.owners.set(res.data);
           this.applyPrefilledOwner(res.data);
         },
@@ -1296,9 +1319,11 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (res) => {
+                this.ownerLookupError.set(null);
                 this.owners.set(res.data);
                 this.applyPrefilledOwner(res.data);
               },
+              error: (err) => this.ownerLookupError.set(err?.message || 'Unable to load owners.'),
             });
         },
       });

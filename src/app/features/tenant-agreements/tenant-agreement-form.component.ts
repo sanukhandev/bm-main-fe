@@ -200,6 +200,12 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                       Tenant customer selection is required.
                     </span>
                   }
+                  @if (tenantLookupError()) {
+                    <div role="alert" class="mt-1 flex items-center gap-2 text-[11px] text-rose-700">
+                      <span>{{ tenantLookupError() }}</span>
+                      <button type="button" (click)="retryTenantLookup()" class="font-bold underline">Retry</button>
+                    </div>
+                  }
                 </div>
               </div>
             </div>
@@ -337,6 +343,12 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                 <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
                   Source owner agreement is required.
                 </span>
+              }
+              @if (ownerAgreementLookupError()) {
+                <div role="alert" class="mt-1 flex items-center gap-2 text-[11px] text-rose-700">
+                  <span>{{ ownerAgreementLookupError() }}</span>
+                  <button type="button" (click)="retryOwnerAgreementLookup()" class="font-bold underline">Retry</button>
+                </div>
               }
             </div>
 
@@ -983,6 +995,8 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
 
   private readonly tenantSearch$ = new Subject<string>();
   private readonly ownerAgreementSearch$ = new Subject<string>();
+  private tenantSearchTerm = '';
+  private ownerAgreementSearchTerm = '';
   private hydratedTenant = signal<Customer | null>(null);
   private hydratedSourceOwnerAgreement = signal<OwnerAgreement | null>(null);
   private hydratedAssignedProperties = signal<Property[]>([]);
@@ -1004,6 +1018,8 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   error = signal<string | null>(null);
   serverError = signal<string | null>(null);
   manualPaymentLines = signal<ManualTenantAgreementPaymentLine[]>([]);
+  tenantLookupError = signal<string | null>(null);
+  ownerAgreementLookupError = signal<string | null>(null);
   private nextManualPaymentLineId = 1;
   private availabilityRequest = 0;
   scheduleDetails = signal<
@@ -1422,22 +1438,30 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
 
     this.tenantSearch$
       .pipe(
-        switchMap((term) =>
-          this.customersApi.getCustomers({ per_page: 50, role: 'tenant', search: term }).pipe(
-            catchError(() => of({ data: [] as Customer[] })),
-          ),
-        ),
+        switchMap((term) => {
+          this.tenantLookupError.set(null);
+          return this.customersApi.getCustomers({ per_page: 50, role: 'tenant', search: term }).pipe(
+            catchError((err) => {
+              this.tenantLookupError.set(err?.message || 'Unable to search tenants. Please retry.');
+              return of({ data: [] as Customer[] });
+            }),
+          );
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((res) => this.tenants.set(res.data));
 
     this.ownerAgreementSearch$
       .pipe(
-        switchMap((term) =>
-          this.ownerAgreementsApi.getAgreements({ per_page: 50, search: term }).pipe(
-            catchError(() => of({ data: [] as OwnerAgreement[] })),
-          ),
-        ),
+        switchMap((term) => {
+          this.ownerAgreementLookupError.set(null);
+          return this.ownerAgreementsApi.getAgreements({ per_page: 50, search: term }).pipe(
+            catchError((err) => {
+              this.ownerAgreementLookupError.set(err?.message || 'Unable to search owner agreements. Please retry.');
+              return of({ data: [] as OwnerAgreement[] });
+            }),
+          );
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((res) => this.ownerAgreements.set(res.data));
@@ -1471,11 +1495,27 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   }
 
   onTenantSearch(term: string): void {
+    this.tenantSearchTerm = term;
+    this.tenantLookupError.set(null);
     this.tenantSearch$.next(term);
   }
 
   onOwnerAgreementSearch(term: string): void {
+    this.ownerAgreementSearchTerm = term;
+    this.ownerAgreementLookupError.set(null);
     this.ownerAgreementSearch$.next(term);
+  }
+
+  retryTenantLookup(): void {
+    this.tenantLookupError.set(null);
+    if (this.tenantSearchTerm) this.tenantSearch$.next(this.tenantSearchTerm);
+    else this.loadTenants();
+  }
+
+  retryOwnerAgreementLookup(): void {
+    this.ownerAgreementLookupError.set(null);
+    if (this.ownerAgreementSearchTerm) this.ownerAgreementSearch$.next(this.ownerAgreementSearchTerm);
+    else this.loadOwnerAgreements();
   }
 
   private loadPrefilledOwnerAgreementProperties(): void {
@@ -1531,10 +1571,12 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (res) => {
+            this.tenantLookupError.set(null);
             this.hydratedTenant.set(res.data);
             this.tenants.set([res.data]);
             this.applyPrefilledTenant([res.data]);
           },
+          error: (err) => this.tenantLookupError.set(err?.message || 'Unable to load the selected tenant.'),
         });
       return;
     }
@@ -1544,6 +1586,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          this.tenantLookupError.set(null);
           this.tenants.set(res.data);
           this.applyPrefilledTenant(res.data);
         },
@@ -1553,9 +1596,11 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: (res) => {
+                this.tenantLookupError.set(null);
                 this.tenants.set(res.data);
                 this.applyPrefilledTenant(res.data);
               },
+              error: (err) => this.tenantLookupError.set(err?.message || 'Unable to load tenants.'),
             });
         },
       });
@@ -1579,7 +1624,11 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       .getAgreements({ per_page: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => this.ownerAgreements.set(res.data),
+        next: (res) => {
+          this.ownerAgreementLookupError.set(null);
+          this.ownerAgreements.set(res.data);
+        },
+        error: (err) => this.ownerAgreementLookupError.set(err?.message || 'Unable to load owner agreements.'),
       });
   }
 

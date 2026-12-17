@@ -478,11 +478,20 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('FILE NO');
     expect(text).toContain('F-99');
 
-    // Room details and property-level utilities payer for multiple rooms
+    // Room details and legacy property-level utilities payer for multiple rooms
     expect(text).not.toContain('E-101, G-101');
     expect(text).not.toContain('E-102, G-102');
-    expect(text).toContain('Paid by: Tenant');
-    expect(text).toContain('Paid by: Owner');
+    const payerCells = fixture.nativeElement.querySelectorAll(
+      '.tenant-services-table tbody tr:not(.amenity-notes-row) td:last-child',
+    ) as NodeListOf<HTMLElement>;
+    const payers = Array.from(payerCells, (cell) => cell.textContent?.trim());
+    expect(payers).toEqual(['Tenant', 'Owner']);
+
+    fixture.componentRef.setInput('agreement', { ...component.agreement, utilities_paid_by: 'tenant' });
+    fixture.detectChanges();
+    expect(
+      Array.from(payerCells, (cell) => cell.textContent?.trim()),
+    ).toEqual(['Tenant', 'Tenant']);
     expect(text).toContain('PROPERTY ROOMS AND DETAILS');
   });
 });

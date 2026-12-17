@@ -91,6 +91,18 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
               <bm-zaakiy-empty-state (onSelectPrompt)="ask($event)" />
             } @else {
               <div class="max-w-3xl mx-auto space-y-8 pb-4">
+                @if (hasOlderMessages()) {
+                  <div class="flex justify-center">
+                    <button
+                      type="button"
+                      [disabled]="loadingOlderMessages()"
+                      (click)="loadOlderMessages()"
+                      class="px-3 py-1.5 rounded-full border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      {{ loadingOlderMessages() ? 'Loading older messages…' : 'Load older messages' }}
+                    </button>
+                  </div>
+                }
                 @for (message of messages(); track message.id ?? message.localId ?? $index) {
                   <bm-zaakiy-message
                     [message]="message"
@@ -231,6 +243,8 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   });
   error = signal<string | null>(null);
   messages = signal<ZaakiyMessageModel[]>([]);
+  hasOlderMessages = signal(false);
+  loadingOlderMessages = signal(false);
 
   readonly activeBranch = this.branchContext.activeBranch;
   readonly canProposeActions = computed(
@@ -304,6 +318,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
   async selectThread(uuid: string): Promise<void> {
     if (this.loading()) return;
     this.error.set(null);
+    this.hasOlderMessages.set(false);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       this.historyOpen.set(false);
     }
@@ -324,10 +339,45 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
           feedback: msg.feedback ?? null,
         })),
       );
+      this.hasOlderMessages.set(detail.has_older);
       this.isNearBottom.set(true);
       this.scheduleScrollToBottom(true);
     } catch (err) {
       this.error.set((err as Error).message || 'Unable to load conversation.');
+    }
+  }
+
+  async loadOlderMessages(): Promise<void> {
+    const threadId = this.activeThreadId();
+    const firstMessageId = this.messages().find((message) => message.id !== undefined)?.id;
+    const container = this.scrollContainer?.nativeElement;
+    if (!threadId || !firstMessageId || !container || this.loadingOlderMessages()) return;
+
+    const previousHeight = container.scrollHeight;
+    this.loadingOlderMessages.set(true);
+    this.error.set(null);
+    try {
+      const detail = await this.zaakiy.getThread(threadId, firstMessageId);
+      if (this.activeThreadId() !== threadId) return;
+      const olderMessages = detail.messages.map((msg) => ({
+        id: msg.id,
+        localId: this.nextLocalId(),
+        role: msg.role,
+        text: msg.text,
+        voiceText: msg.voice_text ?? null,
+        blocks: msg.blocks,
+        actions: msg.actions,
+        feedback: msg.feedback ?? null,
+      }));
+      this.messages.update((current) => [...olderMessages, ...current]);
+      this.hasOlderMessages.set(detail.has_older);
+      requestAnimationFrame(() => {
+        container.scrollTop += container.scrollHeight - previousHeight;
+      });
+    } catch (err) {
+      this.error.set((err as Error).message || 'Unable to load older messages.');
+    } finally {
+      this.loadingOlderMessages.set(false);
     }
   }
 
@@ -767,6 +817,7 @@ export class ZaakiyComponent implements OnInit, OnDestroy {
     this.stopStreaming();
     this.activeThreadId.set(null);
     this.messages.set([]);
+    this.hasOlderMessages.set(false);
     this.proposalStates.set({});
     this.error.set(null);
     this.lastPrompt.set(null);

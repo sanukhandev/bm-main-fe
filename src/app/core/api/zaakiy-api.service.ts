@@ -126,6 +126,7 @@ export interface ZaakiyThreadDetail {
   title: string;
   last_message_at: string | null;
   messages: ZaakiyPersistedMessage[];
+  has_older: boolean;
 }
 
 export interface ZaakiyStructuredBlock {
@@ -427,8 +428,9 @@ export class ZaakiyApiService {
     return Array.isArray(json.data) ? json.data : [];
   }
 
-  async getThread(uuid: string): Promise<ZaakiyThreadDetail> {
-    const response = await fetch(apiUrl(`/api/v1/ai/zaakiy/threads/${encodeURIComponent(uuid)}`), {
+  async getThread(uuid: string, beforeMessageId?: number): Promise<ZaakiyThreadDetail> {
+    const before = beforeMessageId ? `?before=${beforeMessageId}` : '';
+    const response = await fetch(apiUrl(`/api/v1/ai/zaakiy/threads/${encodeURIComponent(uuid)}${before}`), {
       method: 'GET',
       credentials: 'include',
       headers: this.buildHeaders(),
@@ -451,6 +453,7 @@ export class ZaakiyApiService {
           feedback?: ZaakiyFeedback | null;
           created_at?: string | null;
         }>;
+        has_older?: boolean;
       };
     };
 
@@ -470,6 +473,7 @@ export class ZaakiyApiService {
         feedback: msg.feedback ?? null,
         created_at: msg.created_at ?? null,
       })),
+      has_older: json.data.has_older === true,
     };
   }
 

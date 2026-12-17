@@ -129,6 +129,7 @@ export interface InstallmentItem {
   amount: number;
   category: 'rent' | 'security' | 'commission' | 'office_charges';
   particulars: string;
+  payment_mode?: PaymentMode;
   status?: string;
 }
 
@@ -159,4 +160,5 @@ export interface AgreementScheduleInput {
   amount?: number;
   category: 'rent' | 'security' | 'commission' | 'office_charges';
   particulars: string;
+  payment_mode?: PaymentMode;
 }

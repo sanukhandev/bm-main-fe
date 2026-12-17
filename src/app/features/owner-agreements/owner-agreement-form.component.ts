@@ -44,6 +44,7 @@ interface ManualOwnerAgreementPaymentLine {
   particulars: string;
   due_date: string;
   amount: number;
+  payment_mode: PaymentMode;
 }
 
 type OwnerAgreementScheduleLine = InstallmentItem & { manualLineId?: number };
@@ -598,7 +599,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                       }
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 text-xs">
                       <div>
                         <label
                           [for]="'oa-inst-date-' + item.installment_number"
@@ -721,6 +722,28 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                           required
                         />
                       </div>
+
+                      <div>
+                        <label
+                          [for]="'oa-inst-mode-' + item.installment_number"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Payment Mode
+                        </label>
+                        <select
+                          [id]="'oa-inst-mode-' + item.installment_number"
+                          [value]="item.payment_mode || agreementForm.value.payment_mode || 'bank_transfer'"
+                          [attr.aria-label]="'Payment mode for installment ' + item.installment_number"
+                          (change)="item.manualLineId
+                            ? updateManualPaymentLine(item.manualLineId, { payment_mode: $any($event.target).value })
+                            : updateSchedulePaymentMode(item.installment_number, $event)"
+                          class="bm-input bg-white text-xs"
+                        >
+                          <option value="cash">Cash</option>
+                          <option value="cheque">Cheque</option>
+                          <option value="bank_transfer">Bank Transfer</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
                 }
@@ -823,6 +846,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         particulars?: string;
         due_date?: string;
         amount?: number;
+        payment_mode?: PaymentMode;
       }
     >
   >({});
@@ -935,6 +959,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         installment_number: line.installment_no,
         due_date: override?.due_date || line.due_date,
         amount: override?.amount ?? line.amount,
+        payment_mode: override?.payment_mode || line.payment_mode,
         category: 'rent' as const,
         particulars: override?.particulars !== undefined ? override.particulars : defaultParticulars,
         status: 'pending',
@@ -946,6 +971,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         installment_number: installmentNumber,
         due_date: line.due_date || startDateStr,
         amount: line.amount,
+        payment_mode: line.payment_mode,
         category: line.category,
         particulars: line.particulars,
         status: 'pending' as const,
@@ -1031,6 +1057,12 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
     this.agreementForm.markAsDirty();
   }
 
+  updateSchedulePaymentMode(number: number, event: Event): void {
+    const payment_mode = (event.target as HTMLSelectElement).value as PaymentMode;
+    this.scheduleDetails.update((details) => ({ ...details, [number]: { ...details[number], payment_mode } }));
+    this.agreementForm.markAsDirty();
+  }
+
   distributeRemainder(): void {
     const target = Number(this.agreementForm.value.total_amount) || 0;
     const rentItems = this.installmentPreview().filter((item) => item.category === 'rent');
@@ -1100,6 +1132,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
             : `${category === 'security' ? 'Security Deposit' : category === 'commission' ? 'Commission' : 'Office Charges'} Line`,
         due_date: this.agreementForm.value.start_date || uaeDateInput(),
         amount: 0.01,
+        payment_mode: (this.agreementForm.value.payment_mode || 'bank_transfer') as PaymentMode,
       },
     ]);
     if (category === 'rent') {
@@ -1364,6 +1397,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
                 particulars: line.particulars || '',
                 due_date: line.due_date,
                 amount: Number(line.amount),
+                payment_mode: line.payment_mode || agr.payment_mode || 'bank_transfer',
               })),
           );
 
@@ -1403,6 +1437,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
                   particulars: line.particulars,
                   due_date: line.due_date,
                   amount: Number(line.amount),
+                  payment_mode: line.payment_mode || agr.payment_mode || 'bank_transfer',
                 },
               ]),
             ),
@@ -1501,6 +1536,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         amount: Number(item.amount.toFixed(2)),
         category: item.category,
         particulars: item.particulars.trim(),
+        payment_mode: item.payment_mode || (val.payment_mode as PaymentMode),
       })),
       notes: val.notes || null,
     };

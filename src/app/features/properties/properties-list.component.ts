@@ -44,7 +44,6 @@ type PropertyListDetailFilters = {
   landmark: string;
   state_or_emirate: string;
   country_code: string;
-  utilities_paid_by: string;
   occupancy_status: string;
   area_min: string;
   area_max: string;
@@ -57,7 +56,6 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
   landmark: '',
   state_or_emirate: '',
   country_code: '',
-  utilities_paid_by: '',
   occupancy_status: '',
   area_min: '',
   area_max: '',
@@ -400,24 +398,6 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
           </div>
           <div>
             <label
-              for="filter-utilities"
-              class="block text-[11px] font-semibold text-slate-600 mb-1"
-            >
-              Utilities paid by
-            </label>
-            <select
-              id="filter-utilities"
-              [value]="detailFilters().utilities_paid_by"
-              (change)="onDetailFilterSelect('utilities_paid_by', $event)"
-              class="bm-input w-full text-xs"
-            >
-              <option value="">Any payer</option>
-              <option value="owner">Owner</option>
-              <option value="tenant">Tenant</option>
-            </select>
-          </div>
-          <div>
-            <label
               for="filter-occupancy"
               class="block text-[11px] font-semibold text-slate-600 mb-1"
             >
@@ -641,11 +621,6 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
                     <span>{{ prop.rooms_count ?? 0 }} units</span>
                   }
                 </div>
-                @if (prop.utilities_paid_by) {
-                  <div class="text-[11px] text-slate-600 mt-0.5 capitalize">
-                    Utilities paid by: {{ prop.utilities_paid_by }}
-                  </div>
-                }
               </div>
             </div>
 

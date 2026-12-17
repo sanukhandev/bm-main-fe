@@ -611,11 +611,12 @@ export class BmAgreementPrintSheetComponent {
       const propertyLabel = unitNumber && !propertyName.endsWith(` - ${unitNumber}`)
         ? `${propertyName} - ${unitNumber}`
         : propertyName;
+      const utilitiesPaidBy = this.agreement.utilities_paid_by || value.utilities_paid_by;
       return rooms.map((room) => ({
         room_number: room.room_number,
         property_label: propertyLabel,
         details: room.details || '—',
-        paid_by: value.utilities_paid_by ? this.formatStatus(value.utilities_paid_by) : '—',
+        paid_by: utilitiesPaidBy ? this.formatStatus(utilitiesPaidBy) : '—',
       }));
     });
   }

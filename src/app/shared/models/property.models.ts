@@ -91,7 +91,6 @@ export interface CreatePropertyDto {
   state_or_emirate?: string | null;
   country_code?: string | null;
   area?: string | number | null;
-  utilities_paid_by?: 'owner' | 'tenant' | null;
   rooms: PropertyRoom[];
   notes?: string | null;
 }

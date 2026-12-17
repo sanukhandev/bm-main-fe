@@ -507,6 +507,14 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                 </div>
 
                 <div class="space-y-2 text-xs text-slate-600">
+                  @if (agreement()!.utilities_paid_by) {
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-600">Utilities Paid By:</span>
+                      <span class="font-semibold text-slate-900 capitalize">{{
+                        agreement()!.utilities_paid_by
+                      }}</span>
+                    </div>
+                  }
                   <div class="flex items-center justify-between">
                     <span class="text-slate-600">Installment Count:</span>
                     <span class="font-bold text-slate-900 tabular-nums"

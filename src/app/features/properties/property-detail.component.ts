@@ -409,12 +409,6 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     <span class="font-semibold text-slate-700">—</span>
                   }
                 </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-slate-600 font-medium">Utilities Payer</span>
-                  <span class="font-bold text-slate-900 capitalize">
-                    {{ property()!.utilities_paid_by || '—' }}
-                  </span>
-                </div>
                 @if (
                   profile()?.actions?.can_create_tenant_agreement &&
                   !hasApprovedOrCommencedOwnerAgreement()
@@ -513,15 +507,6 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   <div class="text-[11px] font-bold text-slate-600 uppercase">Gross Area Size</div>
                   <div class="font-bold text-slate-900 mt-0.5 text-xs tabular-nums">
                     {{ property()!.area ? property()!.area + ' sq ft' : '—' }}
-                  </div>
-                </div>
-
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">
-                    Utilities Paid By
-                  </div>
-                  <div class="font-bold text-slate-900 mt-0.5 text-xs capitalize">
-                    {{ property()!.utilities_paid_by || '—' }}
                   </div>
                 </div>
 

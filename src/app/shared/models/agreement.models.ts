@@ -24,6 +24,7 @@ export type AgreementAction =
   | 'renew';
 
 export type PaymentMode = 'cash' | 'cheque' | 'bank_transfer';
+export type UtilitiesPaidBy = 'owner' | 'tenant';
 
 export interface OwnerAgreement {
   id: number;
@@ -41,6 +42,7 @@ export interface OwnerAgreement {
   payment_count: number;
   payment_frequency: string;
   payment_mode: PaymentMode;
+  utilities_paid_by?: UtilitiesPaidBy | null;
   terms_text?: string | null;
   notes?: string | null;
   status: AgreementStatus;
@@ -92,6 +94,7 @@ export interface TenantAgreement {
   payment_count: number;
   payment_frequency: string;
   payment_mode: PaymentMode;
+  utilities_paid_by?: UtilitiesPaidBy | null;
   terms_text?: string | null;
   notes?: string | null;
   status: AgreementStatus;

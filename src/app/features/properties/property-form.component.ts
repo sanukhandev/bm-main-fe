@@ -574,23 +574,6 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   class="bm-input h-11 w-full text-sm font-medium tabular-nums"
                 />
               </div>
-              <div class="w-full max-w-[220px]">
-                <label
-                  for="property-utilities-payer"
-                  class="block text-xs font-semibold text-slate-700 mb-2"
-                >
-                  Utilities paid by
-                </label>
-                <select
-                  id="property-utilities-payer"
-                  formControlName="utilities_paid_by"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                >
-                  <option value="">Select payer</option>
-                  <option value="owner">Owner</option>
-                  <option value="tenant">Tenant</option>
-                </select>
-              </div>
               <button
                 type="button"
                 (click)="addRoom()"
@@ -852,7 +835,6 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     city: ['Dubai'],
     state_or_emirate: ['Dubai'],
     country_code: ['AE'],
-    utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
     room_count: [0],
     rooms: this.fb.array([]),
     notes: [''],
@@ -981,7 +963,6 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
             city: p.city || 'Dubai',
             state_or_emirate: p.state_or_emirate || 'Dubai',
             country_code: p.country_code || 'AE',
-            utilities_paid_by: p.utilities_paid_by || '',
             notes: p.notes || '',
           });
           this.setRooms(p.rooms || []);
@@ -1035,7 +1016,6 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       city: val.city || null,
       state_or_emirate: val.state_or_emirate || null,
       country_code: val.country_code || 'AE',
-      utilities_paid_by: (val.utilities_paid_by || null) as 'owner' | 'tenant' | null,
       rooms: ((val.rooms || []) as PropertyRoom[]).map(
         ({ room_number, unit_type, details, utilities }) => ({
           room_number,

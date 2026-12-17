@@ -261,6 +261,24 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   }
                 </div>
 
+                <div>
+                  <label
+                    for="tenantUtilitiesPaidBy"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Utilities Paid By
+                  </label>
+                  <select
+                    id="tenantUtilitiesPaidBy"
+                    formControlName="utilities_paid_by"
+                    class="bm-input"
+                  >
+                    <option value="">Select payer</option>
+                    <option value="owner">Owner</option>
+                    <option value="tenant">Tenant</option>
+                  </select>
+                </div>
+
                 <div class="sm:col-span-2 pt-1">
                   <div
                     class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs"
@@ -988,6 +1006,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       selected_property_ids: this.fb.nonNullable.control<number[]>([], Validators.required),
       start_date: ['', Validators.required],
       end_date: ['', Validators.required],
+      utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
       total_amount: [0, [Validators.required, Validators.min(0.01)]],
       payment_count: [1, [Validators.required, Validators.min(1), Validators.max(36)]],
       payment_frequency: ['four_per_year'],
@@ -1693,6 +1712,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
               selected_property_ids: agr.properties?.map((property) => property.property_id) || [],
               start_date: agr.start_date,
               end_date: agr.end_date,
+              utilities_paid_by: agr.utilities_paid_by || '',
               total_amount: Number(agr.total_amount),
               payment_count: rentLines.length || agr.payment_count || 1,
               payment_frequency: agr.payment_frequency || 'four_per_year',
@@ -1848,6 +1868,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       file_no: val.file_no?.trim() || null,
       start_date: val.start_date!,
       end_date: val.end_date!,
+      utilities_paid_by: val.utilities_paid_by || null,
       total_amount: Number(val.total_amount),
       payment_count: Number(val.payment_count),
       payment_frequency: val.payment_frequency || 'four_per_year',

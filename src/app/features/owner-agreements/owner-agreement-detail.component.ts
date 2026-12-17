@@ -530,6 +530,16 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                       >
                     </div>
                   }
+                  @if (ownerCustomer()?.representative?.email) {
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-600">Rep Email:</span>
+                      <a
+                        [href]="'mailto:' + ownerCustomer()?.representative?.email"
+                        class="font-semibold text-emerald-700 hover:underline"
+                        >{{ ownerCustomer()?.representative?.email }}</a
+                      >
+                    </div>
+                  }
                   @if (ownerCustomer()?.representative) {
                     <div class="pt-1.5 border-t border-slate-100 text-[11px]">
                       <span class="text-slate-600">Rep:</span>

@@ -144,6 +144,7 @@ const AGREEMENT_PRINT_STYLES = `
                 <th>Address / العنوان</th>
                 <th>License / ID No / رقم<br />الرخصة/الهوية</th>
                 <th>Contact / التواصل</th>
+                <th>Email Id</th>
               </tr>
             </thead>
             <tbody>
@@ -157,6 +158,7 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>{{ partyAddress(firstParty, !isOwnerAgreement) }}</td>
                 <td>{{ ownerRepresentativeIdentity() }}</td>
                 <td>{{ ownerRepresentativePhone() }}</td>
+                <td>{{ ownerRepresentativeEmail() }}</td>
               </tr>
             </tbody>
           </table>
@@ -745,6 +747,14 @@ export class BmAgreementPrintSheetComponent {
     return representativePhone
       ? `${representativePhone} (L)`
       : `${this.display(customer?.phone)} (O)`;
+  }
+
+  ownerRepresentativeEmail(): string {
+    const customer = this.partyCustomer(this.firstParty);
+    const representativeEmail = customer?.representative?.email;
+    return representativeEmail
+      ? `${representativeEmail} (L)`
+      : `${this.display(customer?.email)} (O)`;
   }
 
   partyIdentity(party: PrintableParty | null, useBusiness: boolean): string {

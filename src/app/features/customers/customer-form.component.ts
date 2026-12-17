@@ -434,6 +434,32 @@ import {
                 </div>
                 <div>
                   <label
+                    for="rep-email"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    Representative Email
+                  </label>
+                  <input
+                    id="rep-email"
+                    type="email"
+                    formControlName="representative_email"
+                    placeholder="name@example.com"
+                    [attr.aria-invalid]="isFieldInvalid('representative_email')"
+                    aria-describedby="rep-email-error"
+                    [class.border-rose-400]="isFieldInvalid('representative_email')"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  />
+                  @if (isFieldInvalid('representative_email')) {
+                    <span
+                      id="rep-email-error"
+                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                    >
+                      Enter a valid email address.
+                    </span>
+                  }
+                </div>
+                <div>
+                  <label
                     for="rep-identity"
                     class="block text-[13px] font-semibold text-slate-800 mb-2"
                   >
@@ -1123,6 +1149,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
     representative_name: [''],
     representative_relationship: [''],
     representative_phone: ['', [uaePhoneValidator()]],
+    representative_email: ['', [Validators.email]],
     representative_identity_no: ['', [emiratesIdValidator()]],
   });
 
@@ -1435,6 +1462,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
             representative_name: cust.representative?.name || '',
             representative_relationship: cust.representative?.relationship || '',
             representative_phone: cust.representative?.phone || '',
+            representative_email: cust.representative?.email || '',
             representative_identity_no: cust.representative?.identity_no || '',
           });
           this.additionalPhoneNumbers.clear();
@@ -1477,6 +1505,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
         representative_name: '',
         representative_relationship: '',
         representative_phone: '',
+        representative_email: '',
         representative_identity_no: '',
       });
     }
@@ -1519,6 +1548,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
       val.representative_name,
       val.representative_relationship,
       val.representative_phone,
+      val.representative_email,
       val.representative_identity_no,
     ].some((value) => String(value || '').trim() !== '');
 
@@ -1574,6 +1604,7 @@ export class CustomerFormComponent implements OnInit, OnDestroy, HasUnsavedChang
                   name: val.representative_name?.trim() || '',
                   relationship: val.representative_relationship || null,
                   phone: val.representative_phone || null,
+                  email: val.representative_email?.trim() || null,
                   identity_no: val.representative_identity_no || '',
                 }
               : null,

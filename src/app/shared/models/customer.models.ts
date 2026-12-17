@@ -12,6 +12,7 @@ export interface CustomerRepresentative {
   name: string;
   relationship?: string | null;
   phone?: string | null;
+  email?: string | null;
   identity_no: string;
 }
 

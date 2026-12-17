@@ -878,6 +878,17 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       </a>
                     </div>
                   }
+                  @if (customer()!.representative!.email) {
+                    <div>
+                      <span class="text-slate-600 font-medium block">Email</span>
+                      <a
+                        class="font-semibold text-blue-700 hover:underline"
+                        [href]="'mailto:' + customer()!.representative!.email"
+                      >
+                        {{ customer()!.representative!.email }}
+                      </a>
+                    </div>
+                  }
                 </div>
               </div>
             }

@@ -4,11 +4,46 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { ApiErrorResponse } from '../api/api.models';
 
+function highlightValidationFields(errors: Record<string, unknown>): void {
+  if (typeof document === 'undefined') return;
+
+  const normalize = (value: string) => value.replace(/\[\d+\]/g, '').replace(/\.\d+(?=\.|$)/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  const fields = new Set(Object.keys(errors).map(normalize));
+
+  document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+    'input, select, textarea',
+  ).forEach((element) => {
+    const names = [element.name, element.getAttribute('formControlName') || '', element.id]
+      .filter(Boolean)
+      .map(normalize);
+    if (names.some((name) => fields.has(name) || [...fields].some((field) => field.endsWith(name)))) {
+      element.classList.add('bm-server-invalid');
+      element.setAttribute('aria-invalid', 'true');
+    }
+  });
+}
+
+if (typeof document !== 'undefined') {
+  const clearHighlight = (event: Event) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.matches('.bm-server-invalid')) {
+      target.classList.remove('bm-server-invalid');
+      target.removeAttribute('aria-invalid');
+    }
+  };
+  document.addEventListener('input', clearHighlight, true);
+  document.addEventListener('change', clearHighlight, true);
+}
+
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      if (error.status === 422 && error.error?.errors && typeof error.error.errors === 'object') {
+        highlightValidationFields(error.error.errors);
+      }
+
       let normalizedError: ApiErrorResponse = {
         message: 'An unexpected error occurred.',
         code: 'INTERNAL_SERVER_ERROR',

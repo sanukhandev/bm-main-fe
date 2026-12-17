@@ -181,6 +181,14 @@ body {
     color: var(--bm-muted);
     cursor: not-allowed;
   }
+
+  .bm-input.bm-server-invalid,
+  input.bm-server-invalid,
+  select.bm-server-invalid,
+  textarea.bm-server-invalid {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 1px #dc2626 !important;
+  }
 }
 
 .bm-input-search {

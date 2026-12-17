@@ -657,6 +657,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                             </option>
                             <option value="security">Security</option>
                             <option value="commission">Commission</option>
+                            <option value="office_charges">Office Charges</option>
                           </select>
                         } @else {
                           <input
@@ -1093,7 +1094,10 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       {
         id: this.nextManualPaymentLineId++,
         category,
-        particulars: category === 'rent' ? `Rent Payment ${nextNum}` : `${category === 'security' ? 'Security Deposit' : 'Commission'} Line`,
+        particulars:
+          category === 'rent'
+            ? `Rent Payment ${nextNum}`
+            : `${category === 'security' ? 'Security Deposit' : category === 'commission' ? 'Commission' : 'Office Charges'} Line`,
         due_date: this.agreementForm.value.start_date || uaeDateInput(),
         amount: 0.01,
       },

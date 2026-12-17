@@ -127,7 +127,7 @@ export interface InstallmentItem {
   installment_number: number;
   due_date: string;
   amount: number;
-  category: 'rent' | 'security' | 'commission';
+  category: 'rent' | 'security' | 'commission' | 'office_charges';
   particulars: string;
   status?: string;
 }
@@ -142,7 +142,7 @@ export interface AgreementInstallment {
   paid_amount: string | number;
   balance: string | number;
   payment_mode: PaymentMode;
-  category: 'rent' | 'security' | 'commission';
+  category: 'rent' | 'security' | 'commission' | 'office_charges';
   particulars: string;
   transaction_reference?: string;
   direction: 'inward' | 'outward';
@@ -157,6 +157,6 @@ export interface AgreementScheduleInput {
   installment_no: number;
   due_date?: string;
   amount?: number;
-  category: 'rent' | 'security' | 'commission';
+  category: 'rent' | 'security' | 'commission' | 'office_charges';
   particulars: string;
 }

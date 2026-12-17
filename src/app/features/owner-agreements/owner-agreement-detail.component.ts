@@ -1318,6 +1318,7 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
               <select id="ownerPlCategory" [(ngModel)]="paymentLine.category" name="plCategory" required class="bm-input">
                 <option value="" disabled>Select category</option>
                 <option value="commission">Commission</option>
+                <option value="office_charges">Office Charges</option>
                 <option value="security_deposit">Security Deposit</option>
                 <option value="maintenance_charges">Maintenance Charges</option>
                 <option value="others">Others</option>
@@ -2391,7 +2392,10 @@ export class OwnerAgreementDetailComponent implements OnInit {
   }
 
   installmentCategoryLabel(item: AgreementInstallment): string {
-    const category = (item.category || 'rent').replace(/^./, (letter) => letter.toUpperCase());
+    const category = (item.category || 'rent')
+      .split('_')
+      .map((word) => word.replace(/^./, (letter) => letter.toUpperCase()))
+      .join(' ');
     return item.is_extra ? `Additional · ${category}` : category;
   }
 

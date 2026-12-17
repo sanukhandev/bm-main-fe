@@ -888,7 +888,7 @@ interface LeasedPropertyView {
                     <span
                       class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 text-slate-700 text-[11px] font-semibold capitalize"
                     >
-                      {{ item.is_extra ? 'Additional' : item.category || 'Rent' }}
+                      {{ installmentCategoryLabel(item) }}
                     </span>
                     <bm-status-badge [status]="item.status"></bm-status-badge>
                   </div>
@@ -1281,6 +1281,7 @@ interface LeasedPropertyView {
               <select id="tenantPlCategory" [(ngModel)]="paymentLine.category" name="plCategory" required class="bm-input">
                 <option value="" disabled>Select category</option>
                 <option value="commission">Commission</option>
+                <option value="office_charges">Office Charges</option>
                 <option value="security_deposit">Security Deposit</option>
                 <option value="maintenance_charges">Maintenance Charges</option>
                 <option value="others">Others</option>
@@ -2384,6 +2385,14 @@ export class TenantAgreementDetailComponent implements OnInit {
 
   formatDate(dateStr?: string | null): string {
     return formatUaeDate(dateStr);
+  }
+
+  installmentCategoryLabel(item: AgreementInstallment): string {
+    if (item.is_extra) return 'Additional';
+    return (item.category || 'rent')
+      .split('_')
+      .map((word) => word.replace(/^./, (letter) => letter.toUpperCase()))
+      .join(' ');
   }
 
   installmentAccent(status?: string | null): BmRecordCardAccent {

@@ -27,6 +27,8 @@ import {
   CreatePropertyDto,
   PropertyRoom,
   PropertyType,
+  PROPERTY_UNIT_TYPE_OPTIONS,
+  PropertyUnitType,
   UNIT_NUMBER_TYPE_OPTIONS,
   UnitNumberType,
   PropertyUsage,
@@ -643,7 +645,25 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                       </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                      <div>
+                        <label
+                          [for]="'unit-type-' + i"
+                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                        >
+                          Unit Type
+                        </label>
+                        <select
+                          [id]="'unit-type-' + i"
+                          formControlName="unit_type"
+                          [attr.aria-label]="'Unit ' + (i + 1) + ' type'"
+                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                        >
+                          @for (option of unitTypeOptions; track option.value) {
+                            <option [value]="option.value">{{ option.label }}</option>
+                          }
+                        </select>
+                      </div>
                       <div>
                         <label
                           [for]="'unit-number-' + i"
@@ -838,6 +858,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     notes: [''],
   });
   readonly unitNumberTypeOptions = UNIT_NUMBER_TYPE_OPTIONS;
+  readonly unitTypeOptions = PROPERTY_UNIT_TYPE_OPTIONS;
 
   hasUnsavedChanges(): boolean {
     return this.propertyForm.dirty && !this.savedSuccessfully;
@@ -1015,11 +1036,14 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       state_or_emirate: val.state_or_emirate || null,
       country_code: val.country_code || 'AE',
       utilities_paid_by: (val.utilities_paid_by || null) as 'owner' | 'tenant' | null,
-      rooms: ((val.rooms || []) as PropertyRoom[]).map(({ room_number, details, utilities }) => ({
-        room_number,
-        details: details || null,
-        utilities: utilities || null,
-      })),
+      rooms: ((val.rooms || []) as PropertyRoom[]).map(
+        ({ room_number, unit_type, details, utilities }) => ({
+          room_number,
+          unit_type: unit_type || 'others',
+          details: details || null,
+          utilities: utilities || null,
+        }),
+      ),
       notes: val.notes || null,
     };
 
@@ -1076,6 +1100,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     this.roomRows().push(
       this.fb.group({
         room_number: [room.room_number || String(this.roomRows().length + 1), Validators.required],
+        unit_type: [room.unit_type || ('others' as PropertyUnitType)],
         details: [room.details || ''],
         utilities: [room.utilities || ''],
       }),
@@ -1099,15 +1124,16 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     if (count < currentLen) {
       const removedControls = this.roomRows().controls.slice(count);
       const hasData = removedControls.some((ctrl) => {
+        const unitType = String(ctrl.get('unit_type')?.value || 'others');
         const details = String(ctrl.get('details')?.value || '').trim();
         const utilities = String(ctrl.get('utilities')?.value || '').trim();
-        return details !== '' || utilities !== '';
+        return unitType !== 'others' || details !== '' || utilities !== '';
       });
 
       if (hasData) {
         const confirmed = await this.confirmService.confirm({
           title: 'Remove units with details?',
-          message: `Reducing the unit count from ${currentLen} to ${count} will discard unit details or saved utility data.`,
+          message: `Reducing the unit count from ${currentLen} to ${count} will discard unit details, types, or saved utility data.`,
           confirmLabel: 'Remove Units',
           isDanger: true,
         });

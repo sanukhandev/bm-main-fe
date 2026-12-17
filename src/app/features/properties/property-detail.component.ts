@@ -21,7 +21,12 @@ import {
 } from '../../shared/components/bm-record-card/bm-record-card.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
-import { Property, PropertyProfile, unitNumberTypeLabel } from '../../shared/models/property.models';
+import {
+  Property,
+  PropertyProfile,
+  propertyUnitTypeLabel,
+  unitNumberTypeLabel,
+} from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
@@ -650,7 +655,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       <span
                         class="text-[11px] font-extrabold uppercase text-slate-600 tracking-wider block"
                       >
-                        Unit {{ unit.room_number }}
+                        {{ propertyUnitTypeLabel(unit.unit_type) }} {{ unit.room_number }}
                       </span>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
                         Premise ID / Account No
@@ -1017,6 +1022,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
   `,
 })
 export class PropertyDetailComponent implements OnInit {
+  readonly propertyUnitTypeLabel = propertyUnitTypeLabel;
   readonly formatDate = formatUaeDate;
   readonly unitNumberTypeLabel = unitNumberTypeLabel;
 

@@ -14,6 +14,16 @@ export const unitNumberTypeLabel = (type?: UnitNumberType | null): string =>
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'residential_commercial' | 'others';
+export type PropertyUnitType = 'flat' | 'shop' | 'garage' | 'space' | 'others';
+export const PROPERTY_UNIT_TYPE_OPTIONS: { value: PropertyUnitType; label: string }[] = [
+  { value: 'flat', label: 'Flat' },
+  { value: 'shop', label: 'Shop' },
+  { value: 'garage', label: 'Garage' },
+  { value: 'space', label: 'Space' },
+  { value: 'others', label: 'Others' },
+];
+export const propertyUnitTypeLabel = (type?: PropertyUnitType | null): string =>
+  PROPERTY_UNIT_TYPE_OPTIONS.find((option) => option.value === type)?.label || 'Others';
 export type PropertyOccupancyStatus = 'vacant' | 'partially_occupied' | 'occupied';
 export interface ActivePropertyTenantAgreement {
   id: number;
@@ -26,6 +36,7 @@ export interface ActivePropertyTenantAgreement {
 export interface PropertyRoom {
   id?: number;
   room_number: string;
+  unit_type?: PropertyUnitType;
   details?: string | null;
   utilities?: string | null;
 }

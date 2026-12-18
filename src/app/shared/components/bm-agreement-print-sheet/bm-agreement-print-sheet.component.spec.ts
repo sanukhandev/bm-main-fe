@@ -494,4 +494,34 @@ describe('BmAgreementPrintSheetComponent', () => {
     ).toEqual(['Tenant', 'Tenant']);
     expect(text).toContain('PROPERTY ROOMS AND DETAILS');
   });
+
+  it('renders formatted purpose and furniture_provided when provided on the agreement', () => {
+    const component = fixture.componentInstance as any;
+    component.agreement = {
+      ...agreement,
+      purpose: 'family_accommodation',
+      furniture_provided: 'Sofa set, 2 AC units, dining table',
+    };
+    component.branch = branch;
+    component.isOwnerAgreement = false;
+    component.firstPartyName = 'BAITHUL MADEENA REAL ESTATE';
+    component.firstPartyRole = 'Lessor / المؤجر';
+    component.secondPartyName = customer.display_name;
+    component.secondPartyRole = 'Tenant / المستأجر';
+    component.properties = [property];
+    component.firstParty = { name: component.firstPartyName, role: component.firstPartyRole };
+    component.secondParty = {
+      name: customer.display_name,
+      role: component.secondPartyRole,
+      customer,
+    };
+
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Purpose / الغرض');
+    expect(text).toContain('Family Accommodation');
+    expect(text).toContain('Furniture Provided / الأثاث المقدم');
+    expect(text).toContain('Sofa set, 2 AC units, dining table');
+  });
 });

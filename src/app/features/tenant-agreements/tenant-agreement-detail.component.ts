@@ -39,6 +39,8 @@ import {
   TenantAgreement,
   TenantAgreementPropertyItem,
   AgreementInstallment,
+  formatAgreementPurpose,
+  resolveAgreementPaymentDirection,
 } from '../../shared/models/agreement.models';
 import type { PaymentReceipt } from '../../shared/models/payment.models';
 import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
@@ -551,6 +553,14 @@ interface LeasedPropertyView {
                 </div>
 
                 <div class="space-y-2 text-xs text-slate-600">
+                  @if (agreement()!.purpose) {
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-600">Purpose:</span>
+                      <span class="font-semibold text-slate-900 text-right">{{
+                        formatPurpose(agreement()!.purpose)
+                      }}</span>
+                    </div>
+                  }
                   @if (agreement()!.utilities_paid_by) {
                     <div class="flex items-center justify-between">
                       <span class="text-slate-600">Utilities Paid By:</span>
@@ -1092,8 +1102,23 @@ interface LeasedPropertyView {
 
         <!-- NOTES & DISPUTES LOWER SECTION -->
         @defer (on viewport) {
-          @if (agreement()!.notes || (agreement()!.disputes || []).length > 0) {
+          @if (
+            agreement()!.furniture_provided ||
+            agreement()!.notes ||
+            (agreement()!.disputes || []).length > 0
+          ) {
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              @if (agreement()!.furniture_provided) {
+                <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
+                  <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
+                    Furniture Provided
+                  </h2>
+                  <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                    {{ agreement()!.furniture_provided }}
+                  </p>
+                </div>
+              }
+
               @if (agreement()!.notes) {
                 <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
                   <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
@@ -1282,17 +1307,34 @@ interface LeasedPropertyView {
             <form id="tenantExtraPaymentForm" (ngSubmit)="saveExtraPayment()" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
                 <label for="tenantPlDirection" class="block font-semibold text-slate-700 mb-1">Direction</label>
-                <select id="tenantPlDirection" [(ngModel)]="paymentLine.direction" name="plDirection" class="bm-input">
+                <select
+                  id="tenantPlDirection"
+                  [(ngModel)]="paymentLine.direction"
+                  name="plDirection"
+                  [disabled]="true"
+                  class="bm-input bg-slate-50 text-slate-600 cursor-not-allowed"
+                >
                   <option value="inward">Inward</option>
                   <option value="outward">Outward</option>
                 </select>
+                <p class="mt-1 text-[10px] text-slate-500">
+                  Sewage charges post outward, office charges post inward, others follow agreement type.
+                </p>
               </div>
               <div>
                 <label for="tenantPlCategory" class="block font-semibold text-slate-700 mb-1">Category</label>
-                <select id="tenantPlCategory" [(ngModel)]="paymentLine.category" name="plCategory" required class="bm-input">
+                <select
+                  id="tenantPlCategory"
+                  [(ngModel)]="paymentLine.category"
+                  (ngModelChange)="onPaymentLineCategoryChange($event)"
+                  name="plCategory"
+                  required
+                  class="bm-input"
+                >
                   <option value="" disabled>Select category</option>
                   <option value="commission">Commission</option>
                   <option value="office_charges">Office Charges</option>
+                  <option value="sewage_charges">Sewage Charges</option>
                   <option value="security_deposit">Security Deposit</option>
                   <option value="maintenance_charges">Maintenance Charges</option>
                   <option value="others">Others</option>
@@ -1727,6 +1769,10 @@ export class TenantAgreementDetailComponent implements OnInit {
 
   formatFrequency(frequency?: string | null): string {
     return formatPaymentFrequency(frequency);
+  }
+
+  formatPurpose(value?: string | null): string {
+    return formatAgreementPurpose(value);
   }
 
   paymentLineOpen = signal(false);
@@ -2339,7 +2385,7 @@ export class TenantAgreementDetailComponent implements OnInit {
   addExtraPayment(): void {
     this.modalError.set(null);
     this.paymentLine = {
-      direction: 'inward',
+      direction: resolveAgreementPaymentDirection('tenant', ''),
       category: '',
       particulars: '',
       amount: 0,
@@ -2353,6 +2399,10 @@ export class TenantAgreementDetailComponent implements OnInit {
       terms: '',
     };
     this.paymentLineOpen.set(true);
+  }
+
+  onPaymentLineCategoryChange(category: string): void {
+    this.paymentLine.direction = resolveAgreementPaymentDirection('tenant', category);
   }
 
   closePaymentLineModal(): void {
@@ -2416,11 +2466,11 @@ export class TenantAgreementDetailComponent implements OnInit {
   }
 
   installmentCategoryLabel(item: AgreementInstallment): string {
-    if (item.is_extra) return 'Additional';
-    return (item.category || 'rent')
+    const category = (item.category || 'rent')
       .split('_')
       .map((word) => word.replace(/^./, (letter) => letter.toUpperCase()))
       .join(' ');
+    return item.is_extra ? `Additional · ${category}` : category;
   }
 
   installmentAccent(status?: string | null): BmRecordCardAccent {

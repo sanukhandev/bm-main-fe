@@ -202,4 +202,74 @@ describe('TenantAgreementDetailComponent', () => {
     expect(text).toContain('Room B1');
     expect(text).toContain('2 Properties Leased');
   });
+
+  it('renders purpose and furniture_provided and syncs payment line direction by category', async () => {
+    const agreementWithDetails: TenantAgreement = {
+      ...MOCK_TENANT_AGREEMENT,
+      purpose: 'office',
+      furniture_provided: '3 desks, 6 chairs, conference table',
+    };
+    const apiMock = {
+      getAgreement: vi.fn().mockReturnValue(of({ data: agreementWithDetails })),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [TenantAgreementDetailComponent],
+      providers: [
+        { provide: TenantAgreementsApiService, useValue: apiMock },
+        {
+          provide: BranchContextService,
+          useValue: { activeBranch: () => null, branchChanged$: of(null) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ id: '88' })),
+            snapshot: {
+              paramMap: convertToParamMap({ id: '88' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(TenantAgreementDetailComponent);
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Purpose:');
+    expect(text).toContain('Office');
+    expect(text).toContain('Furniture Provided');
+    expect(text).toContain('3 desks, 6 chairs, conference table');
+
+    const component = fixture.componentInstance;
+    component.addExtraPayment();
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
+
+    expect(component.paymentLine.direction).toBe('inward');
+
+    component.onPaymentLineCategoryChange('sewage_charges');
+    expect(component.paymentLine.direction).toBe('outward');
+
+    component.onPaymentLineCategoryChange('office_charges');
+    expect(component.paymentLine.direction).toBe('inward');
+
+    component.onPaymentLineCategoryChange('security_deposit');
+    expect(component.paymentLine.direction).toBe('inward');
+
+    const directionSelect = fixture.nativeElement.querySelector('#tenantPlDirection') as HTMLSelectElement | null;
+    expect(directionSelect?.disabled).toBe(true);
+    const sewageOption = fixture.nativeElement.querySelector('#tenantPlCategory option[value="sewage_charges"]');
+    expect(sewageOption?.textContent?.trim()).toBe('Sewage Charges');
+  });
 });

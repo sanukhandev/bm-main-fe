@@ -1,6 +1,6 @@
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { DestroyRef, Injector, runInInjectionContext } from '@angular/core';
-import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -128,5 +128,75 @@ describe('OwnerAgreementDetailComponent', () => {
     expect(fixture.nativeElement.querySelector('bm-error-state')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('OA-2026-0042');
     expect(fixture.nativeElement.textContent).toContain('Payment exceeds balance');
+  });
+
+  it('renders purpose and furniture_provided and syncs payment line direction by category', async () => {
+    const agreementWithDetails: OwnerAgreement = {
+      ...MOCK_OWNER_AGREEMENT,
+      purpose: 'family_accommodation',
+      furniture_provided: '2 beds, 1 sofa, dining table',
+    };
+    const apiMock = {
+      getAgreement: vi.fn().mockReturnValue(of({ data: agreementWithDetails })),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [OwnerAgreementDetailComponent],
+      providers: [
+        { provide: OwnerAgreementsApiService, useValue: apiMock },
+        {
+          provide: BranchContextService,
+          useValue: { activeBranch: () => null, branchChanged$: of(null) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ id: '42' })),
+            snapshot: {
+              paramMap: convertToParamMap({ id: '42' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(OwnerAgreementDetailComponent);
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Purpose:');
+    expect(text).toContain('Family Accommodation');
+    expect(text).toContain('Furniture Provided');
+    expect(text).toContain('2 beds, 1 sofa, dining table');
+
+    const component = fixture.componentInstance;
+    component.addExtraPayment();
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
+
+    expect(component.paymentLine.direction).toBe('outward');
+
+    component.onPaymentLineCategoryChange('sewage_charges');
+    expect(component.paymentLine.direction).toBe('outward');
+
+    component.onPaymentLineCategoryChange('office_charges');
+    expect(component.paymentLine.direction).toBe('inward');
+
+    component.onPaymentLineCategoryChange('security_deposit');
+    expect(component.paymentLine.direction).toBe('outward');
+
+    const directionSelect = fixture.nativeElement.querySelector('#ownerPlDirection') as HTMLSelectElement | null;
+    expect(directionSelect?.disabled).toBe(true);
+    const sewageOption = fixture.nativeElement.querySelector('#ownerPlCategory option[value="sewage_charges"]');
+    expect(sewageOption?.textContent?.trim()).toBe('Sewage Charges');
   });
 });

@@ -2,7 +2,11 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Input, inject } from '@angular/core';
 import { Branch } from '../../../core/branch-context/branch.models';
 import { Customer } from '../../models/customer.models';
-import { OwnerAgreement, TenantAgreement } from '../../models/agreement.models';
+import {
+  OwnerAgreement,
+  TenantAgreement,
+  formatAgreementPurpose,
+} from '../../models/agreement.models';
 import { Property, unitNumberTypeLabel } from '../../models/property.models';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
@@ -344,6 +348,28 @@ const AGREEMENT_PRINT_STYLES = `
         </table>
       </section>
 
+      @if (agreement.purpose || agreement.furniture_provided) {
+        <section class="print-section">
+          <h2>OCCUPANCY &amp; FURNISHING / الغرض والأثاث</h2>
+          <table class="print-table">
+            <tbody>
+              @if (agreement.purpose) {
+                <tr>
+                  <th style="width: 24%">Purpose / الغرض</th>
+                  <td>{{ formatPurpose(agreement.purpose) }}</td>
+                </tr>
+              }
+              @if (agreement.furniture_provided) {
+                <tr>
+                  <th style="width: 24%">Furniture Provided / الأثاث المقدم</th>
+                  <td>{{ agreement.furniture_provided }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
       <section class="print-section">
         <h2>PAYMENT TERMS / شروط الدفع</h2>
         <table class="print-table payment-table">
@@ -498,6 +524,10 @@ export class BmAgreementPrintSheetComponent {
   ];
 
   formatDate = formatUaeDate;
+
+  formatPurpose(value?: string | null): string {
+    return formatAgreementPurpose(value);
+  }
 
   openPrintWindow(): void {
     if (typeof window === 'undefined') return;

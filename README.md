@@ -4,7 +4,7 @@ Angular 21 single-page application for the Baithul Madeena ERP. The app uses sta
 
 ## First-time setup
 
-Use Node.js 22 (the CI version), then install the locked dependencies:
+Use Node.js 22.12+ or 24 (the CI version is 22), then install the locked dependencies:
 
 ```bash
 npm ci

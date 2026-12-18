@@ -23,6 +23,7 @@ import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import { BmErrorStateComponent } from '../../shared/components/bm-error-state/bm-error-state.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
+import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmToastService } from '../../shared/components/bm-toast/bm-toast.service';
 import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
 import { OwnerAgreementsApiService } from '../../core/api/owner-agreements-api.service';
@@ -77,6 +78,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
     BmLoadingStateComponent,
     BmErrorStateComponent,
     BmMoneyComponent,
+    BmStatusBadgeComponent,
     BmComboboxComponent,
   ],
   template: `
@@ -321,6 +323,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     id="ownerFurnitureProvided"
                     formControlName="furniture_provided"
                     rows="3"
+                    maxlength="5000"
                     placeholder="List furniture, appliances, or fixtures included with the property..."
                     class="bm-input resize-y"
                   ></textarea>
@@ -619,6 +622,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                           <span class="text-xs font-bold text-slate-800 shrink-0">
                             Inst. {{ item.installment_number }}
                           </span>
+                          <bm-status-badge [status]="lineDirection(item.category)"></bm-status-badge>
                           <span class="text-[11px] text-slate-600 font-mono truncate">
                             {{ scheduleReference(item) }}
                           </span>
@@ -1078,6 +1082,10 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
         this.agreementForm.get('end_date')?.touched ||
         this.agreementForm.get('start_date')?.touched)
     );
+  }
+
+  lineDirection(category: InstallmentItem['category']): 'inward' | 'outward' {
+    return resolveAgreementPaymentDirection('owner', category);
   }
 
   scheduleReference(item: InstallmentItem): string {

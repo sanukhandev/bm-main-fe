@@ -329,6 +329,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     id="tenantFurnitureProvided"
                     formControlName="furniture_provided"
                     rows="3"
+                    maxlength="5000"
                     placeholder="List furniture, appliances, or fixtures included with the property..."
                     class="bm-input resize-y"
                   ></textarea>
@@ -784,6 +785,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                           <span class="text-xs font-bold text-slate-800 shrink-0">
                             Inst. {{ item.installment_number }}
                           </span>
+                          <bm-status-badge [status]="lineDirection(item.category)"></bm-status-badge>
                           <span class="text-[11px] text-slate-600 font-mono truncate">
                             {{ scheduleReference(item) }}
                           </span>
@@ -1286,6 +1288,10 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
         this.agreementForm.get('end_date')?.touched ||
         this.agreementForm.get('start_date')?.touched)
     );
+  }
+
+  lineDirection(category: InstallmentItem['category']): 'inward' | 'outward' {
+    return resolveAgreementPaymentDirection('tenant', category);
   }
 
   scheduleReference(item: InstallmentItem): string {

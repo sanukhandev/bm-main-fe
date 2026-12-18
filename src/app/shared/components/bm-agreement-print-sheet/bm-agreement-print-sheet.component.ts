@@ -362,7 +362,7 @@ const AGREEMENT_PRINT_STYLES = `
               @if (agreement.furniture_provided) {
                 <tr>
                   <th style="width: 24%">Furniture Provided / الأثاث المقدم</th>
-                  <td>{{ agreement.furniture_provided }}</td>
+                  <td style="white-space: pre-line;">{{ agreement.furniture_provided }}</td>
                 </tr>
               }
             </tbody>

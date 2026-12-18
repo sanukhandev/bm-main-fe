@@ -135,6 +135,22 @@ describe('OwnerAgreementDetailComponent', () => {
       ...MOCK_OWNER_AGREEMENT,
       purpose: 'family_accommodation',
       furniture_provided: '2 beds, 1 sofa, dining table',
+      installments: [
+        ...(MOCK_OWNER_AGREEMENT.installments || []),
+        {
+          id: 102,
+          installment_no: 2,
+          due_date: '2026-01-10',
+          amount: '350.00',
+          paid_amount: '0.00',
+          balance: '350.00',
+          payment_mode: 'cash',
+          category: 'office_charges',
+          particulars: 'Owner office fee',
+          direction: 'inward',
+          status: 'pending',
+        },
+      ],
     };
     const apiMock = {
       getAgreement: vi.fn().mockReturnValue(of({ data: agreementWithDetails })),
@@ -174,6 +190,12 @@ describe('OwnerAgreementDetailComponent', () => {
     expect(text).toContain('Family Accommodation');
     expect(text).toContain('Furniture Provided');
     expect(text).toContain('2 beds, 1 sofa, dining table');
+
+    const cardBadges = Array.from(
+      fixture.nativeElement.querySelectorAll('bm-record-card bm-status-badge'),
+    ).map((el: any) => el.textContent?.trim().toLowerCase());
+    expect(cardBadges).toContain('outward');
+    expect(cardBadges).toContain('inward');
 
     const component = fixture.componentInstance;
     component.addExtraPayment();

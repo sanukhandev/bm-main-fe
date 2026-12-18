@@ -208,6 +208,22 @@ describe('TenantAgreementDetailComponent', () => {
       ...MOCK_TENANT_AGREEMENT,
       purpose: 'office',
       furniture_provided: '3 desks, 6 chairs, conference table',
+      installments: [
+        ...(MOCK_TENANT_AGREEMENT.installments || []),
+        {
+          id: 302,
+          installment_no: 2,
+          due_date: '2026-01-10',
+          amount: '450.00',
+          paid_amount: '0.00',
+          balance: '450.00',
+          payment_mode: 'cash',
+          category: 'sewage_charges',
+          particulars: 'Tenant sewage charge',
+          direction: 'outward',
+          status: 'pending',
+        },
+      ],
     };
     const apiMock = {
       getAgreement: vi.fn().mockReturnValue(of({ data: agreementWithDetails })),
@@ -247,6 +263,12 @@ describe('TenantAgreementDetailComponent', () => {
     expect(text).toContain('Office');
     expect(text).toContain('Furniture Provided');
     expect(text).toContain('3 desks, 6 chairs, conference table');
+
+    const cardBadges = Array.from(
+      fixture.nativeElement.querySelectorAll('bm-record-card bm-status-badge'),
+    ).map((el: any) => el.textContent?.trim().toLowerCase());
+    expect(cardBadges).toContain('inward');
+    expect(cardBadges).toContain('outward');
 
     const component = fixture.componentInstance;
     component.addExtraPayment();

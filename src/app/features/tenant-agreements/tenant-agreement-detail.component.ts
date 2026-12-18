@@ -717,6 +717,7 @@ interface LeasedPropertyView {
                     >
                       {{ installmentCategoryLabel(item) }}
                     </span>
+                    <bm-status-badge [status]="item.direction"></bm-status-badge>
                     <bm-status-badge [status]="item.status"></bm-status-badge>
                   </div>
                   <div class="text-sm font-bold text-slate-900">

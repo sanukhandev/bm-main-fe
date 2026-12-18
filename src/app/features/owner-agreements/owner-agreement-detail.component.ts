@@ -720,6 +720,7 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                     >
                       {{ installmentCategoryLabel(item) }}
                     </span>
+                    <bm-status-badge [status]="item.direction"></bm-status-badge>
                     @if (item.is_extra) {
                       <span
                         class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200/70 text-blue-700 text-[11px] font-semibold"

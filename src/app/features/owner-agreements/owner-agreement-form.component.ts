@@ -30,7 +30,14 @@ import { CustomersApiService } from '../../core/api/customers-api.service';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { Customer } from '../../shared/models/customer.models';
 import { Property, unitNumberTypeLabel } from '../../shared/models/property.models';
-import { InstallmentItem, PaymentMode } from '../../shared/models/agreement.models';
+import {
+  AGREEMENT_PURPOSE_GROUPS,
+  AgreementInstallmentCategory,
+  AgreementPurpose,
+  InstallmentItem,
+  PaymentMode,
+  resolveAgreementPaymentDirection,
+} from '../../shared/models/agreement.models';
 import { uaeDateInput } from '../../shared/utils/uae-formatters';
 import { formatPaymentFrequency, generateInstallmentSchedule } from '../../shared/utils/installment-generator';
 import {
@@ -278,6 +285,45 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     <option value="owner">Owner</option>
                     <option value="tenant">Tenant</option>
                   </select>
+                </div>
+
+                <div>
+                  <label
+                    for="ownerPurpose"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Purpose
+                  </label>
+                  <select
+                    id="ownerPurpose"
+                    formControlName="purpose"
+                    class="bm-input"
+                  >
+                    <option value="">Choose Purpose</option>
+                    @for (group of purposeGroups; track group.label) {
+                      <optgroup [label]="group.label">
+                        @for (opt of group.options; track opt.value) {
+                          <option [value]="opt.value">{{ opt.label }}</option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label
+                    for="ownerFurnitureProvided"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Furniture Provided
+                  </label>
+                  <textarea
+                    id="ownerFurnitureProvided"
+                    formControlName="furniture_provided"
+                    rows="3"
+                    placeholder="List furniture, appliances, or fixtures included with the property..."
+                    class="bm-input resize-y"
+                  ></textarea>
                 </div>
 
                 <div class="sm:col-span-2 pt-1">
@@ -666,6 +712,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                               <option value="security">Security</option>
                               <option value="commission">Commission</option>
                               <option value="office_charges">Office Charges</option>
+                              <option value="sewage_charges">Sewage Charges</option>
                             </select>
                           } @else {
                             <input
@@ -824,6 +871,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 })
 export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   readonly unitNumberTypeLabel = unitNumberTypeLabel;
+  readonly purposeGroups = AGREEMENT_PURPOSE_GROUPS;
   private fb = inject(FormBuilder);
   private api = inject(OwnerAgreementsApiService);
   private customersApi = inject(CustomersApiService);
@@ -879,6 +927,8 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: ['', Validators.required],
       end_date: ['', Validators.required],
       utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
+      purpose: ['' as AgreementPurpose | ''],
+      furniture_provided: [''],
       total_amount: [0, [Validators.required, Validators.min(0.01)]],
       payment_count: [1, [Validators.required, Validators.min(1), Validators.max(36)]],
       payment_frequency: ['four_per_year'],
@@ -1031,7 +1081,8 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   }
 
   scheduleReference(item: InstallmentItem): string {
-    return `${this.selectedOwnerCode()}/${this.agreementForm.value.agreement_no || 'AGREEMENT_PENDING'}/OUTWARD/${item.category.toUpperCase()}/${item.particulars || '[particulars required]'}`;
+    const direction = resolveAgreementPaymentDirection('owner', item.category).toUpperCase();
+    return `${this.selectedOwnerCode()}/${this.agreementForm.value.agreement_no || 'AGREEMENT_PENDING'}/${direction}/${item.category.toUpperCase()}/${item.particulars || '[particulars required]'}`;
   }
 
   updateScheduleParticulars(number: number, event: Event): void {
@@ -1129,19 +1180,46 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
     this.scheduleCustomizedNotice.set(false);
   }
 
+  private defaultParticularsForCategory(
+    category: AgreementInstallmentCategory,
+    nextNum: number,
+  ): string {
+    switch (category) {
+      case 'rent':
+        return `Rent Payment ${nextNum}`;
+      case 'security':
+        return 'Security Deposit Line';
+      case 'commission':
+        return 'Commission Line';
+      case 'office_charges':
+        return 'Office Charges Line';
+      case 'sewage_charges':
+        return 'Sewage charges';
+    }
+  }
+
+  private isDefaultManualParticulars(particulars: string): boolean {
+    const trimmed = particulars.trim();
+    return (
+      !trimmed ||
+      /^Rent Payment \d+$/.test(trimmed) ||
+      trimmed === 'Security Deposit Line' ||
+      trimmed === 'Commission Line' ||
+      trimmed === 'Office Charges Line' ||
+      trimmed === 'Sewage charges'
+    );
+  }
+
   addPaymentLine(): void {
     const count = Number(this.agreementForm.value.payment_count) || 0;
-    const category: InstallmentItem['category'] = count >= 36 ? 'security' : 'rent';
+    const category: AgreementInstallmentCategory = count >= 36 ? 'security' : 'rent';
     const nextNum = this.installmentPreview().length + 1;
     this.manualPaymentLines.update((lines) => [
       ...lines,
       {
         id: this.nextManualPaymentLineId++,
         category,
-        particulars:
-          category === 'rent'
-            ? `Rent Payment ${nextNum}`
-            : `${category === 'security' ? 'Security Deposit' : category === 'commission' ? 'Commission' : 'Office Charges'} Line`,
+        particulars: this.defaultParticularsForCategory(category, nextNum),
         due_date: this.agreementForm.value.start_date || uaeDateInput(),
         amount: 0.01,
         payment_mode: (this.agreementForm.value.payment_mode || 'bank_transfer') as PaymentMode,
@@ -1156,7 +1234,7 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   }
 
   updateManualPaymentCategory(id: number, event: Event): void {
-    const category = (event.target as HTMLSelectElement).value as InstallmentItem['category'];
+    const category = (event.target as HTMLSelectElement).value as AgreementInstallmentCategory;
     const current = this.manualPaymentLines().find((line) => line.id === id);
     if (!current || current.category === category) return;
 
@@ -1165,7 +1243,14 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       paymentCount + Number(category === 'rent') - Number(current.category === 'rent');
     if (nextCount > 36) return;
 
-    this.updateManualPaymentLine(id, { category });
+    const changes: Partial<ManualOwnerAgreementPaymentLine> = { category };
+    if (this.isDefaultManualParticulars(current.particulars)) {
+      const lineIndex = this.installmentPreview().findIndex((item) => item.manualLineId === id);
+      const nextNum = lineIndex >= 0 ? lineIndex + 1 : this.installmentPreview().length;
+      changes.particulars = this.defaultParticularsForCategory(category, nextNum);
+    }
+
+    this.updateManualPaymentLine(id, changes);
     this.agreementForm.patchValue({ payment_count: nextCount }, { emitEvent: false });
     this.scheduleInputSignature = this.scheduleSignature();
     this.formVersion.update((version) => version + 1);
@@ -1449,6 +1534,8 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
               start_date: agr.start_date,
               end_date: agr.end_date,
               utilities_paid_by: agr.utilities_paid_by || '',
+              purpose: agr.purpose || '',
+              furniture_provided: agr.furniture_provided || '',
               total_amount: Number(agr.total_amount),
               payment_count: rentLines.length || agr.payment_count || 1,
               payment_frequency: agr.payment_frequency || 'four_per_year',
@@ -1555,6 +1642,8 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: val.start_date!,
       end_date: val.end_date!,
       utilities_paid_by: val.utilities_paid_by || null,
+      purpose: (val.purpose || null) as AgreementPurpose | null,
+      furniture_provided: val.furniture_provided?.trim() || null,
       total_amount: Number(val.total_amount),
       payment_count: Number(val.payment_count),
       payment_frequency: val.payment_frequency || 'four_per_year',

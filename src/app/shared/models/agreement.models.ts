@@ -26,6 +26,94 @@ export type AgreementAction =
 export type PaymentMode = 'cash' | 'cheque' | 'bank_transfer';
 export type UtilitiesPaidBy = 'owner' | 'tenant';
 
+export type AgreementPurpose =
+  | 'family_accommodation'
+  | 'staff_accommodation'
+  | 'ladies_accommodation'
+  | 'bachelor_accommodation'
+  | 'labour_accommodation'
+  | 'residential_other'
+  | 'office'
+  | 'shop'
+  | 'store'
+  | 'warehouse'
+  | 'garage'
+  | 'restaurant'
+  | 'cafeteria'
+  | 'kitchen'
+  | 'supermarket'
+  | 'grocery'
+  | 'commercial_other';
+
+export interface AgreementPurposeGroup {
+  label: string;
+  options: ReadonlyArray<{ value: AgreementPurpose; label: string }>;
+}
+
+export const AGREEMENT_PURPOSE_GROUPS: readonly AgreementPurposeGroup[] = [
+  {
+    label: 'Residential',
+    options: [
+      { value: 'family_accommodation', label: 'Family Accommodation' },
+      { value: 'staff_accommodation', label: 'Staff Accommodation' },
+      { value: 'ladies_accommodation', label: 'Ladies Accommodation' },
+      { value: 'bachelor_accommodation', label: 'Bachelor Accommodation' },
+      { value: 'labour_accommodation', label: 'Labour Accommodation' },
+      { value: 'residential_other', label: 'Other' },
+    ],
+  },
+  {
+    label: 'Commercial',
+    options: [
+      { value: 'office', label: 'Office' },
+      { value: 'shop', label: 'Shop' },
+      { value: 'store', label: 'Store' },
+      { value: 'warehouse', label: 'Warehouse' },
+      { value: 'garage', label: 'Garage' },
+      { value: 'restaurant', label: 'Restaurant' },
+      { value: 'cafeteria', label: 'Cafeteria' },
+      { value: 'kitchen', label: 'Kitchen' },
+      { value: 'supermarket', label: 'Supermarket' },
+      { value: 'grocery', label: 'Grocery' },
+      { value: 'commercial_other', label: 'Other' },
+    ],
+  },
+];
+
+export function formatAgreementPurpose(value?: string | null): string {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return '';
+  }
+  for (const group of AGREEMENT_PURPOSE_GROUPS) {
+    const match = group.options.find((opt) => opt.value === trimmed);
+    if (match) {
+      return match.label === 'Other' ? `${group.label} · ${match.label}` : match.label;
+    }
+  }
+  return trimmed;
+}
+
+export type AgreementInstallmentCategory =
+  | 'rent'
+  | 'security'
+  | 'commission'
+  | 'office_charges'
+  | 'sewage_charges';
+
+export function resolveAgreementPaymentDirection(
+  agreementType: 'owner' | 'tenant',
+  category?: string | null
+): 'inward' | 'outward' {
+  if (category === 'sewage_charges') {
+    return 'outward';
+  }
+  if (category === 'office_charges') {
+    return 'inward';
+  }
+  return agreementType === 'owner' ? 'outward' : 'inward';
+}
+
 export interface OwnerAgreement {
   id: number;
   branch_id: number;
@@ -43,6 +131,8 @@ export interface OwnerAgreement {
   payment_frequency: string;
   payment_mode: PaymentMode;
   utilities_paid_by?: UtilitiesPaidBy | null;
+  purpose?: AgreementPurpose | null;
+  furniture_provided?: string | null;
   terms_text?: string | null;
   notes?: string | null;
   status: AgreementStatus;
@@ -95,6 +185,8 @@ export interface TenantAgreement {
   payment_frequency: string;
   payment_mode: PaymentMode;
   utilities_paid_by?: UtilitiesPaidBy | null;
+  purpose?: AgreementPurpose | null;
+  furniture_provided?: string | null;
   terms_text?: string | null;
   notes?: string | null;
   status: AgreementStatus;
@@ -127,7 +219,7 @@ export interface InstallmentItem {
   installment_number: number;
   due_date: string;
   amount: number;
-  category: 'rent' | 'security' | 'commission' | 'office_charges';
+  category: AgreementInstallmentCategory;
   particulars: string;
   payment_mode?: PaymentMode;
   status?: string;
@@ -143,7 +235,7 @@ export interface AgreementInstallment {
   paid_amount: string | number;
   balance: string | number;
   payment_mode: PaymentMode;
-  category: 'rent' | 'security' | 'commission' | 'office_charges';
+  category: AgreementInstallmentCategory;
   particulars: string;
   transaction_reference?: string;
   direction: 'inward' | 'outward';
@@ -158,7 +250,7 @@ export interface AgreementScheduleInput {
   installment_no: number;
   due_date?: string;
   amount?: number;
-  category: 'rent' | 'security' | 'commission' | 'office_charges';
+  category: AgreementInstallmentCategory;
   particulars: string;
   payment_mode?: PaymentMode;
 }

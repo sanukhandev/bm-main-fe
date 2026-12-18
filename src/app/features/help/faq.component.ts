@@ -59,10 +59,6 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
       } @else if (selectedGuide(); as guide) {
         <article class="bm-card p-5 sm:p-7 space-y-7">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-bold text-slate-900">{{ guide.title }}</h1>
-              <p class="mt-1 text-sm text-slate-600">{{ guide.summary }}</p>
-            </div>
             <a [routerLink]="guide.route" class="bm-btn bm-btn-secondary text-xs">Open this area</a>
           </div>
 
@@ -118,28 +114,40 @@ import { ZaakiyWorkflowComponent } from '../zaakiy/components/zaakiy-workflow.co
           }
 
           @if (guide.workflow; as workflow) {
-            <bm-zaakiy-workflow [title]="workflow.title" [mermaid]="workflow.mermaid" [altText]="workflow.alt_text" />
+            @defer (on viewport) {
+              <bm-zaakiy-workflow [title]="workflow.title" [mermaid]="workflow.mermaid" [altText]="workflow.alt_text" />
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           }
 
           @if (guide.permissions?.length) {
-            <section class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-              <h2 class="text-sm font-bold text-slate-900">Access and permissions</h2>
-              <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
-                @for (permission of guide.permissions; track $index) { <li>{{ permission }}</li> }
-              </ul>
-            </section>
+            @defer (on viewport) {
+              <section class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <h2 class="text-sm font-bold text-slate-900">Access and permissions</h2>
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
+                  @for (permission of guide.permissions; track $index) { <li>{{ permission }}</li> }
+                </ul>
+              </section>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           }
 
           @if (guide.troubleshooting?.length) {
-            <section class="space-y-3">
-              <h2 class="text-base font-bold text-slate-900">Common problems</h2>
-              @for (item of guide.troubleshooting; track item.problem) {
-                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
-                  <h3 class="font-semibold text-amber-950">{{ item.problem }}</h3>
-                  <p class="mt-1 leading-6 text-amber-900">{{ item.solution }}</p>
-                </div>
-              }
-            </section>
+            @defer (on viewport) {
+              <section class="space-y-3">
+                <h2 class="text-base font-bold text-slate-900">Common problems</h2>
+                @for (item of guide.troubleshooting; track item.problem) {
+                  <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                    <h3 class="font-semibold text-amber-950">{{ item.problem }}</h3>
+                    <p class="mt-1 leading-6 text-amber-900">{{ item.solution }}</p>
+                  </div>
+                }
+              </section>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           }
 
           <div class="border-t border-slate-100 pt-4 text-sm text-slate-600">

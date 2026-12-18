@@ -341,346 +341,352 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
           </div>
         </div>
 
-        <div class="bm-card overflow-hidden">
-          <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
-            <span class="font-bold text-slate-900">Payments</span>
-            <span class="text-xs text-slate-600 font-normal">
-              Receipts and vouchers are generated when posted
-            </span>
-          </div>
-          <div class="p-5 space-y-3">
-            @for (payment of payments(); track payment.id) {
-              <bm-record-card [compact]="true" [accent]="paymentStatusAccent(payment.status)">
-                <div card-header class="space-y-1.5">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-semibold capitalize"
-                    >
-                      {{ formatCategory(payment.category) }}
-                    </span>
-                    <bm-status-badge [status]="payment.direction"></bm-status-badge>
-                    <bm-status-badge [status]="payment.status"></bm-status-badge>
+        @defer (on viewport; on idle) {
+          <div class="bm-card overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
+              <span class="font-bold text-slate-900">Payments</span>
+              <span class="text-xs text-slate-600 font-normal">
+                Receipts and vouchers are generated when posted
+              </span>
+            </div>
+            <div class="p-5 space-y-3">
+              @for (payment of payments(); track payment.id) {
+                <bm-record-card [compact]="true" [accent]="paymentStatusAccent(payment.status)">
+                  <div card-header class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-semibold capitalize"
+                      >
+                        {{ formatCategory(payment.category) }}
+                      </span>
+                      <bm-status-badge [status]="payment.direction"></bm-status-badge>
+                      <bm-status-badge [status]="payment.status"></bm-status-badge>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900">
+                      {{ payment.transaction_reference || payment.particulars }}
+                    </div>
                   </div>
-                  <div class="text-sm font-bold text-slate-900">
-                    {{ payment.transaction_reference || payment.particulars }}
-                  </div>
-                </div>
 
-                <div card-actions class="flex flex-wrap items-center gap-2">
-                  <div class="text-base font-extrabold text-slate-900 tabular-nums mr-1">
-                    <bm-money [amount]="payment.amount" size="0.85em" />
-                  </div>
-                  @if (payment.receipt) {
-                    <a
-                      [routerLink]="receiptRoute(payment.receipt.direction)"
-                      [queryParams]="{ search: payment.receipt.document_no }"
-                      class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition"
-                      [attr.aria-label]="'Open receipt ' + payment.receipt.document_no"
+                  <div card-actions class="flex flex-wrap items-center gap-2">
+                    <div class="text-base font-extrabold text-slate-900 tabular-nums mr-1">
+                      <bm-money [amount]="payment.amount" size="0.85em" />
+                    </div>
+                    @if (payment.receipt) {
+                      <a
+                        [routerLink]="receiptRoute(payment.receipt.direction)"
+                        [queryParams]="{ search: payment.receipt.document_no }"
+                        class="min-h-9 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 inline-flex items-center gap-1.5 text-xs font-semibold transition"
+                        [attr.aria-label]="'Open receipt ' + payment.receipt.document_no"
+                      >
+                        <span>View Receipt</span>
+                        <span class="font-mono text-[11px]">{{ payment.receipt.document_no }}</span>
+                      </a>
+                    }
+                    <button
+                      type="button"
+                      class="min-h-9 px-3 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center"
+                      [class.bg-emerald-700]="payment.status !== 'paid'"
+                      [class.text-white]="payment.status !== 'paid'"
+                      [class.hover:bg-emerald-800]="payment.status !== 'paid'"
+                      [class.bg-slate-100]="payment.status === 'paid'"
+                      [class.text-slate-600]="payment.status === 'paid'"
+                      [disabled]="payment.status === 'paid' || saving()"
+                      (click)="setPaymentStatus(payment, 'paid')"
                     >
-                      <span>View Receipt</span>
-                      <span class="font-mono text-[11px]">{{ payment.receipt.document_no }}</span>
-                    </a>
-                  }
-                  <button
-                    type="button"
-                    class="min-h-9 px-3 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center"
-                    [class.bg-emerald-700]="payment.status !== 'paid'"
-                    [class.text-white]="payment.status !== 'paid'"
-                    [class.hover:bg-emerald-800]="payment.status !== 'paid'"
-                    [class.bg-slate-100]="payment.status === 'paid'"
-                    [class.text-slate-600]="payment.status === 'paid'"
-                    [disabled]="payment.status === 'paid' || saving()"
-                    (click)="setPaymentStatus(payment, 'paid')"
-                  >
-                    {{ payment.status === 'paid' ? 'Paid ✓' : 'Mark Paid' }}
-                  </button>
-                </div>
+                      {{ payment.status === 'paid' ? 'Paid ✓' : 'Mark Paid' }}
+                    </button>
+                  </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Due Date
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Due Date
+                      </div>
+                      <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                        {{ payment.due_date ? formatDate(payment.due_date) : '—' }}
+                      </div>
                     </div>
-                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
-                      {{ payment.due_date ? formatDate(payment.due_date) : '—' }}
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Payment Mode &amp; Reference
+                      </div>
+                      <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <bm-status-badge [status]="payment.payment_mode"></bm-status-badge>
+                        @if (payment.cheque_no || payment.bank_reference) {
+                          <span class="font-mono text-[11px] text-slate-700 truncate">
+                            {{ payment.cheque_no || payment.bank_reference }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Remarks / Terms
+                      </div>
+                      <div class="mt-0.5 text-slate-700">
+                        {{ payment.terms || '—' }}
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Payment Mode &amp; Reference
-                    </div>
-                    <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <bm-status-badge [status]="payment.payment_mode"></bm-status-badge>
-                      @if (payment.cheque_no || payment.bank_reference) {
-                        <span class="font-mono text-[11px] text-slate-700 truncate">
-                          {{ payment.cheque_no || payment.bank_reference }}
-                        </span>
-                      }
-                    </div>
-                  </div>
-                  <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Remarks / Terms
-                    </div>
-                    <div class="mt-0.5 text-slate-700">
-                      {{ payment.terms || '—' }}
-                    </div>
-                  </div>
+                </bm-record-card>
+              } @empty {
+                <div
+                  class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+                >
+                  No payments added.
                 </div>
-              </bm-record-card>
-            } @empty {
-              <div
-                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
-              >
-                No payments added.
-              </div>
-            }
+              }
+            </div>
           </div>
-        </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       }
 
       <!-- Add Payment Modal -->
-      <bm-modal
-        [isOpen]="paymentOpen()"
-        title="Add Work Order Payment"
-        subtitle="Record an inward or outward payment entry for this work order."
-        size="lg"
-        [busy]="saving()"
-        [error]="actionError()"
-        (closed)="closePaymentModal()"
-      >
-        <form
-          id="work-order-payment-form"
-          [formGroup]="paymentForm"
-          (ngSubmit)="savePayment()"
-          class="space-y-4"
+      @defer (when paymentOpen()) {
+        <bm-modal
+          [isOpen]="paymentOpen()"
+          title="Add Work Order Payment"
+          subtitle="Record an inward or outward payment entry for this work order."
+          size="lg"
+          [busy]="saving()"
+          [error]="actionError()"
+          (closed)="closePaymentModal()"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label for="pay-direction" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Direction <span class="text-rose-600">*</span>
-              </label>
-              <select
-                id="pay-direction"
-                class="bm-input w-full text-sm"
-                formControlName="direction"
-              >
-                <option value="outward">Outward</option>
-                <option value="inward">Inward</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="pay-category" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Category <span class="text-rose-600">*</span>
-              </label>
-              <select id="pay-category" class="bm-input w-full text-sm" formControlName="category">
-                <option value="maintenance_charges">Maintenance Charges</option>
-                <option value="parts_inventory">Parts / Inventory</option>
-                <option value="vendor_service">Vendor Service</option>
-                <option value="others">Others</option>
-              </select>
-            </div>
-
-            <div class="md:col-span-2">
-              <label
-                for="pay-particulars"
-                class="block text-xs font-semibold text-slate-800 mb-1.5"
-              >
-                Particulars <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="pay-particulars"
-                class="bm-input w-full text-sm"
-                formControlName="particulars"
-                placeholder="e.g. AC compressor replacement"
-              />
-              <div class="mt-1 text-[11px] text-slate-600 font-mono">
-                Transaction reference: {{ generatedPaymentReference() }}
-              </div>
-            </div>
-
-            <div>
-              <label for="pay-amount" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Amount (AED) <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="pay-amount"
-                class="bm-input w-full text-sm tabular-nums"
-                type="number"
-                min="0.01"
-                step="0.01"
-                formControlName="amount"
-                placeholder="0.00"
-              />
-            </div>
-
-            <div>
-              <label for="pay-due-date" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Due Date
-              </label>
-              <input
-                id="pay-due-date"
-                class="bm-input w-full text-sm"
-                type="date"
-                formControlName="due_date"
-              />
-            </div>
-
-            <div class="md:col-span-2">
-              <label for="pay-mode" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Payment Mode <span class="text-rose-600">*</span>
-              </label>
-              <select
-                id="pay-mode"
-                class="bm-input w-full text-sm"
-                formControlName="payment_mode"
-                (change)="onPaymentModeChange()"
-              >
-                <option value="cash">Cash</option>
-                <option value="cheque">Cheque</option>
-                <option value="bank_transfer">Bank Transfer</option>
-              </select>
-            </div>
-
-            @if (paymentForm.controls.payment_mode.value === 'cheque') {
+          <form
+            id="work-order-payment-form"
+            [formGroup]="paymentForm"
+            (ngSubmit)="savePayment()"
+            class="space-y-4"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label
-                  for="pay-cheque-no"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
-                >
-                  Cheque Number <span class="text-rose-600">*</span>
+                <label for="pay-direction" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Direction <span class="text-rose-600">*</span>
                 </label>
-                <input
-                  id="pay-cheque-no"
+                <select
+                  id="pay-direction"
                   class="bm-input w-full text-sm"
-                  formControlName="cheque_no"
-                  placeholder="Cheque Number"
-                />
+                  formControlName="direction"
+                >
+                  <option value="outward">Outward</option>
+                  <option value="inward">Inward</option>
+                </select>
               </div>
+
               <div>
-                <label
-                  for="pay-cheque-date"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
-                >
-                  Cheque Date <span class="text-rose-600">*</span>
+                <label for="pay-category" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Category <span class="text-rose-600">*</span>
                 </label>
-                <input
-                  id="pay-cheque-date"
-                  class="bm-input w-full text-sm"
-                  type="date"
-                  formControlName="cheque_date"
-                />
+                <select id="pay-category" class="bm-input w-full text-sm" formControlName="category">
+                  <option value="maintenance_charges">Maintenance Charges</option>
+                  <option value="parts_inventory">Parts / Inventory</option>
+                  <option value="vendor_service">Vendor Service</option>
+                  <option value="others">Others</option>
+                </select>
               </div>
+
               <div class="md:col-span-2">
                 <label
-                  for="pay-cheque-bank"
+                  for="pay-particulars"
                   class="block text-xs font-semibold text-slate-800 mb-1.5"
                 >
-                  Bank Name
+                  Particulars <span class="text-rose-600">*</span>
                 </label>
                 <input
-                  id="pay-cheque-bank"
+                  id="pay-particulars"
                   class="bm-input w-full text-sm"
-                  formControlName="bank_name"
-                  placeholder="Bank Name"
+                  formControlName="particulars"
+                  placeholder="e.g. AC compressor replacement"
                 />
+                <div class="mt-1 text-[11px] text-slate-600 font-mono">
+                  Transaction reference: {{ generatedPaymentReference() }}
+                </div>
               </div>
-            }
 
-            @if (paymentForm.controls.payment_mode.value === 'bank_transfer') {
               <div>
-                <label for="pay-bank-ref" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                  Bank Reference <span class="text-rose-600">*</span>
+                <label for="pay-amount" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Amount (AED) <span class="text-rose-600">*</span>
                 </label>
                 <input
-                  id="pay-bank-ref"
-                  class="bm-input w-full text-sm"
-                  formControlName="bank_reference"
-                  placeholder="Bank Reference"
+                  id="pay-amount"
+                  class="bm-input w-full text-sm tabular-nums"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="amount"
+                  placeholder="0.00"
                 />
               </div>
+
               <div>
-                <label
-                  for="pay-transfer-date"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
-                >
-                  Transfer Date <span class="text-rose-600">*</span>
+                <label for="pay-due-date" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Due Date
                 </label>
                 <input
-                  id="pay-transfer-date"
+                  id="pay-due-date"
                   class="bm-input w-full text-sm"
                   type="date"
-                  formControlName="transfer_date"
+                  formControlName="due_date"
                 />
               </div>
+
               <div class="md:col-span-2">
-                <label
-                  for="pay-transfer-bank"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
-                >
-                  Bank Name
+                <label for="pay-mode" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Payment Mode <span class="text-rose-600">*</span>
                 </label>
-                <input
-                  id="pay-transfer-bank"
+                <select
+                  id="pay-mode"
                   class="bm-input w-full text-sm"
-                  formControlName="bank_name"
-                  placeholder="Bank Name"
-                />
+                  formControlName="payment_mode"
+                  (change)="onPaymentModeChange()"
+                >
+                  <option value="cash">Cash</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
               </div>
-            }
 
-            <div class="md:col-span-2">
-              <label for="pay-remarks" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Remarks
-              </label>
-              <textarea
-                id="pay-remarks"
-                class="bm-input w-full text-sm !h-auto p-3"
-                formControlName="remarks"
-                rows="2"
-                placeholder="Additional remarks (optional)"
-              ></textarea>
-            </div>
+              @if (paymentForm.controls.payment_mode.value === 'cheque') {
+                <div>
+                  <label
+                    for="pay-cheque-no"
+                    class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    Cheque Number <span class="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="pay-cheque-no"
+                    class="bm-input w-full text-sm"
+                    formControlName="cheque_no"
+                    placeholder="Cheque Number"
+                  />
+                </div>
+                <div>
+                  <label
+                    for="pay-cheque-date"
+                    class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    Cheque Date <span class="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="pay-cheque-date"
+                    class="bm-input w-full text-sm"
+                    type="date"
+                    formControlName="cheque_date"
+                  />
+                </div>
+                <div class="md:col-span-2">
+                  <label
+                    for="pay-cheque-bank"
+                    class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    Bank Name
+                  </label>
+                  <input
+                    id="pay-cheque-bank"
+                    class="bm-input w-full text-sm"
+                    formControlName="bank_name"
+                    placeholder="Bank Name"
+                  />
+                </div>
+              }
 
-            <div class="md:col-span-2">
-              <label for="pay-terms" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Terms
-              </label>
-              <textarea
-                id="pay-terms"
-                class="bm-input w-full text-sm !h-auto p-3"
-                formControlName="terms"
-                rows="3"
-                placeholder="Payment terms (optional)"
-              ></textarea>
+              @if (paymentForm.controls.payment_mode.value === 'bank_transfer') {
+                <div>
+                  <label for="pay-bank-ref" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                    Bank Reference <span class="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="pay-bank-ref"
+                    class="bm-input w-full text-sm"
+                    formControlName="bank_reference"
+                    placeholder="Bank Reference"
+                  />
+                </div>
+                <div>
+                  <label
+                    for="pay-transfer-date"
+                    class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    Transfer Date <span class="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="pay-transfer-date"
+                    class="bm-input w-full text-sm"
+                    type="date"
+                    formControlName="transfer_date"
+                  />
+                </div>
+                <div class="md:col-span-2">
+                  <label
+                    for="pay-transfer-bank"
+                    class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  >
+                    Bank Name
+                  </label>
+                  <input
+                    id="pay-transfer-bank"
+                    class="bm-input w-full text-sm"
+                    formControlName="bank_name"
+                    placeholder="Bank Name"
+                  />
+                </div>
+              }
+
+              <div class="md:col-span-2">
+                <label for="pay-remarks" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Remarks
+                </label>
+                <textarea
+                  id="pay-remarks"
+                  class="bm-input w-full text-sm !h-auto p-3"
+                  formControlName="remarks"
+                  rows="2"
+                  placeholder="Additional remarks (optional)"
+                ></textarea>
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pay-terms" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Terms
+                </label>
+                <textarea
+                  id="pay-terms"
+                  class="bm-input w-full text-sm !h-auto p-3"
+                  formControlName="terms"
+                  rows="3"
+                  placeholder="Payment terms (optional)"
+                ></textarea>
+              </div>
             </div>
+          </form>
+
+          <div modal-footer class="flex items-center gap-3">
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closePaymentModal()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="work-order-payment-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="paymentForm.invalid || saving()"
+            >
+              @if (saving()) {
+                <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
+              } @else {
+                Save Payment
+              }
+            </button>
           </div>
-        </form>
-
-        <div modal-footer class="flex items-center gap-3">
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closePaymentModal()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="work-order-payment-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="paymentForm.invalid || saving()"
-          >
-            @if (saving()) {
-              <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
-            } @else {
-              Save Payment
-            }
-          </button>
-        </div>
-      </bm-modal>
+        </bm-modal>
+      }
     </div>
   `,
 })

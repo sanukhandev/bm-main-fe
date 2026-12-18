@@ -311,10 +311,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <div
               class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
             >
-              <bm-pagination
-                [meta]="paginationMeta()"
-                (pageChange)="currentPage.set($event)"
-              ></bm-pagination>
+              @defer (on viewport) {
+                <bm-pagination
+                  [meta]="paginationMeta()"
+                  (pageChange)="currentPage.set($event)"
+                ></bm-pagination>
+              } @placeholder {
+                <div aria-hidden="true"></div>
+              }
             </div>
           }
         }
@@ -421,10 +425,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <div
               class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
             >
-              <bm-pagination
-                [meta]="paginationMeta()"
-                (pageChange)="currentPage.set($event)"
-              ></bm-pagination>
+              @defer (on viewport) {
+                <bm-pagination
+                  [meta]="paginationMeta()"
+                  (pageChange)="currentPage.set($event)"
+                ></bm-pagination>
+              } @placeholder {
+                <div aria-hidden="true"></div>
+              }
             </div>
           }
         }
@@ -556,103 +564,109 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             <div
               class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs"
             >
-              <bm-pagination
-                [meta]="paginationMeta()"
-                (pageChange)="currentPage.set($event)"
-              ></bm-pagination>
+              @defer (on viewport) {
+                <bm-pagination
+                  [meta]="paginationMeta()"
+                  (pageChange)="currentPage.set($event)"
+                ></bm-pagination>
+              } @placeholder {
+                <div aria-hidden="true"></div>
+              }
             </div>
           }
         }
       }
 
       <!-- Create Inventory Item Modal -->
-      <bm-modal
-        [isOpen]="showInventoryModal()"
-        title="Create Inventory Item"
-        subtitle="Add a new stock item to branch maintenance inventory."
-        [busy]="saving()"
-        [error]="modalError()"
-        (closed)="closeInventoryModal()"
-      >
-        <form
-          id="inventory-item-form"
-          [formGroup]="inventoryForm"
-          (ngSubmit)="saveInventory()"
-          class="space-y-4"
+      @defer (when showInventoryModal()) {
+        <bm-modal
+          [isOpen]="showInventoryModal()"
+          title="Create Inventory Item"
+          subtitle="Add a new stock item to branch maintenance inventory."
+          [busy]="saving()"
+          [error]="modalError()"
+          (closed)="closeInventoryModal()"
         >
-          <div>
-            <label for="inv-sku" class="block text-xs font-semibold text-slate-800 mb-1.5">
-              SKU <span class="text-rose-600">*</span>
-            </label>
-            <input
-              id="inv-sku"
-              class="bm-input w-full text-sm"
-              placeholder="e.g. AC-FIL-01"
-              formControlName="sku"
-            />
-          </div>
-          <div>
-            <label for="inv-name" class="block text-xs font-semibold text-slate-800 mb-1.5">
-              Item Name <span class="text-rose-600">*</span>
-            </label>
-            <input
-              id="inv-name"
-              class="bm-input w-full text-sm"
-              placeholder="e.g. AC Filter 18x24"
-              formControlName="name"
-            />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form
+            id="inventory-item-form"
+            [formGroup]="inventoryForm"
+            (ngSubmit)="saveInventory()"
+            class="space-y-4"
+          >
             <div>
-              <label for="inv-uom" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Unit of Measure <span class="text-rose-600">*</span>
+              <label for="inv-sku" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                SKU <span class="text-rose-600">*</span>
               </label>
               <input
-                id="inv-uom"
+                id="inv-sku"
                 class="bm-input w-full text-sm"
-                placeholder="piece, box, meter"
-                formControlName="unit_of_measure"
+                placeholder="e.g. AC-FIL-01"
+                formControlName="sku"
               />
             </div>
             <div>
-              <label for="inv-qty" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Opening Quantity <span class="text-rose-600">*</span>
+              <label for="inv-name" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                Item Name <span class="text-rose-600">*</span>
               </label>
               <input
-                id="inv-qty"
-                class="bm-input w-full text-sm tabular-nums"
-                type="number"
-                min="0"
-                placeholder="0"
-                formControlName="opening_quantity"
+                id="inv-name"
+                class="bm-input w-full text-sm"
+                placeholder="e.g. AC Filter 18x24"
+                formControlName="name"
               />
             </div>
-          </div>
-        </form>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inv-uom" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Unit of Measure <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="inv-uom"
+                  class="bm-input w-full text-sm"
+                  placeholder="piece, box, meter"
+                  formControlName="unit_of_measure"
+                />
+              </div>
+              <div>
+                <label for="inv-qty" class="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Opening Quantity <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="inv-qty"
+                  class="bm-input w-full text-sm tabular-nums"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  formControlName="opening_quantity"
+                />
+              </div>
+            </div>
+          </form>
 
-        <div modal-footer class="flex items-center gap-3">
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closeInventoryModal()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="inventory-item-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="inventoryForm.invalid || saving()"
-          >
-            @if (saving()) {
-              <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
-            } @else {
-              Save Item
-            }
-          </button>
-        </div>
-      </bm-modal>
+          <div modal-footer class="flex items-center gap-3">
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closeInventoryModal()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="inventory-item-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="inventoryForm.invalid || saving()"
+            >
+              @if (saving()) {
+                <bm-spinner size="sm" color="white" label="Saving..."></bm-spinner>
+              } @else {
+                Save Item
+              }
+            </button>
+          </div>
+        </bm-modal>
+      }
     </div>
   `,
 })

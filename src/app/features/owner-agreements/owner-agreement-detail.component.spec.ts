@@ -1,6 +1,6 @@
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { DestroyRef, Injector, runInInjectionContext } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -89,6 +89,7 @@ describe('OwnerAgreementDetailComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [OwnerAgreementDetailComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         { provide: OwnerAgreementsApiService, useValue: apiMock },
         {
@@ -117,6 +118,8 @@ describe('OwnerAgreementDetailComponent', () => {
     fixture.detectChanges();
 
     component.submitPayment();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.error()).toBeNull();

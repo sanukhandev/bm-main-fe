@@ -153,17 +153,22 @@ import { DashboardBentoGridComponent } from './components/dashboard-bento-grid.c
         />
 
         <!-- 2. ASYMMETRIC BENTO GRID -->
-        <bm-dashboard-bento-grid
-          [canViewAccounts]="canViewAccounts()"
-          [accountsSnapshot]="accountsSnapshot()"
-          [accountsError]="accountsError()"
-          [metrics]="metrics()"
-          [occupancyRate]="occupancyRate()"
-          (retryAccounts)="loadAccounts()"
-        />
+        @defer (on viewport; prefetch on idle) {
+          <bm-dashboard-bento-grid
+            [canViewAccounts]="canViewAccounts()"
+            [accountsSnapshot]="accountsSnapshot()"
+            [accountsError]="accountsError()"
+            [metrics]="metrics()"
+            [occupancyRate]="occupancyRate()"
+            (retryAccounts)="loadAccounts()"
+          />
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
 
         <!-- 3. LOWER INFORMATION GRID (65% / 35% Split) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch pt-1">
+        @defer (on viewport) {
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch pt-1">
           <!-- LEFT COLUMN (Col 8): Recent Financial Transactions -->
           <div
             class="lg:col-span-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-slate-100/40 border border-slate-200/80 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_36px_rgba(15,23,42,0.10)] transition-all duration-300 space-y-4"
@@ -441,7 +446,10 @@ import { DashboardBentoGridComponent } from './components/dashboard-bento-grid.c
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       }
     </div>
   `,

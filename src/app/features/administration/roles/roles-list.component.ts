@@ -110,242 +110,250 @@ interface PermissionGroup {
         }
 
         <!-- PERMISSION CATALOG GROUPED BY MODULE -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Permission Catalog</h2>
-              <p class="text-xs text-slate-600 mt-0.5">
-                {{ permissions().length }} permissions grouped by module prefix
-              </p>
+        @defer (on viewport) {
+          <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Permission Catalog</h2>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  {{ permissions().length }} permissions grouped by module prefix
+                </p>
+              </div>
+              <bm-search-input
+                [value]="catalogSearch()"
+                placeholder="Filter permissions by key or name..."
+                ariaLabel="Filter permission catalog"
+                (searchChange)="catalogSearch.set($event)"
+              ></bm-search-input>
             </div>
-            <bm-search-input
-              [value]="catalogSearch()"
-              placeholder="Filter permissions by key or name..."
-              ariaLabel="Filter permission catalog"
-              (searchChange)="catalogSearch.set($event)"
-            ></bm-search-input>
-          </div>
 
-          @if (filteredPermissionGroups().length === 0) {
-            <bm-empty-state
-              title="No permissions found"
-              description="No permissions match your search query."
-            ></bm-empty-state>
-          } @else {
-            <div class="space-y-6">
-              @for (group of filteredPermissionGroups(); track group.module) {
-                <div class="space-y-2.5">
-                  <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-2">
-                    <span>{{ group.module }}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px]">
-                      {{ group.items.length }}
-                    </span>
-                  </h3>
-                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    @for (permission of group.items; track permission.id) {
-                      <div
-                        class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3"
-                      >
-                        <div class="min-w-0">
-                          <div class="font-mono text-xs font-semibold text-slate-800 truncate">
-                            {{ permission.key }}
-                          </div>
-                          <div class="text-xs text-slate-600 truncate">{{ permission.name }}</div>
-                        </div>
-                        <button
-                          class="bm-btn bm-btn-secondary text-xs shrink-0"
-                          type="button"
-                          (click)="openPermission(permission)"
+            @if (filteredPermissionGroups().length === 0) {
+              <bm-empty-state
+                title="No permissions found"
+                description="No permissions match your search query."
+              ></bm-empty-state>
+            } @else {
+              <div class="space-y-6">
+                @for (group of filteredPermissionGroups(); track group.module) {
+                  <div class="space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-2">
+                      <span>{{ group.module }}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px]">
+                        {{ group.items.length }}
+                      </span>
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      @for (permission of group.items; track permission.id) {
+                        <div
+                          class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3"
                         >
-                          Edit
-                        </button>
-                      </div>
-                    }
+                          <div class="min-w-0">
+                            <div class="font-mono text-xs font-semibold text-slate-800 truncate">
+                              {{ permission.key }}
+                            </div>
+                            <div class="text-xs text-slate-600 truncate">{{ permission.name }}</div>
+                          </div>
+                          <button
+                            class="bm-btn bm-btn-secondary text-xs shrink-0"
+                            type="button"
+                            (click)="openPermission(permission)"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      }
+                    </div>
                   </div>
-                </div>
-              }
-            </div>
-          }
-        </section>
+                }
+              </div>
+            }
+          </section>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       }
 
       <!-- ROLE CREATE / EDIT MODAL -->
-      <bm-modal
-        [isOpen]="roleFormOpen()"
-        [title]="editingRole() ? 'Edit Role' : 'Create Role'"
-        subtitle="Configure role metadata and assign module permissions."
-        size="lg"
-        [busy]="saving()"
-        [error]="modalError()"
-        (closed)="closeForms()"
-      >
-        <form id="role-form" class="space-y-4" (ngSubmit)="saveRole()">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      @defer (when roleFormOpen()) {
+        <bm-modal
+          [isOpen]="roleFormOpen()"
+          [title]="editingRole() ? 'Edit Role' : 'Create Role'"
+          subtitle="Configure role metadata and assign module permissions."
+          size="lg"
+          [busy]="saving()"
+          [error]="modalError()"
+          (closed)="closeForms()"
+        >
+          <form id="role-form" class="space-y-4" (ngSubmit)="saveRole()">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="role-key" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Role Key <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="role-key"
+                  class="bm-input"
+                  name="key"
+                  [(ngModel)]="roleForm.key"
+                  placeholder="e.g. branch_manager"
+                  [disabled]="!!editingRole()"
+                  required
+                />
+              </div>
+              <div>
+                <label for="role-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Display Name <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="role-name"
+                  class="bm-input"
+                  name="name"
+                  [(ngModel)]="roleForm.name"
+                  placeholder="e.g. Branch Manager"
+                  required
+                />
+              </div>
+            </div>
+
             <div>
-              <label for="role-key" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Role Key <span class="text-rose-600">*</span>
+              <label for="role-desc" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Description
+              </label>
+              <textarea
+                id="role-desc"
+                class="bm-input !h-auto p-3"
+                rows="2"
+                name="description"
+                [(ngModel)]="roleForm.description"
+                placeholder="Describe this role's operational scope..."
+              ></textarea>
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Permissions ({{ selectedPermissionKeys().size }} selected)
+                </span>
+                <input
+                  type="search"
+                  [ngModel]="modalPermissionSearch()"
+                  (ngModelChange)="modalPermissionSearch.set($event)"
+                  name="modalPermissionSearch"
+                  aria-label="Filter permissions in role dialog"
+                  placeholder="Filter permissions..."
+                  class="bm-input !h-9 sm:w-56 text-xs"
+                />
+              </div>
+
+              <div class="max-h-64 overflow-y-auto space-y-4 pr-1">
+                @for (group of modalPermissionGroups(); track group.module) {
+                  <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                      {{ group.module }}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      @for (permission of group.items; track permission.id) {
+                        <label class="flex gap-2 items-center text-xs text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                            [checked]="selectedPermissionKeys().has(permission.key)"
+                            (change)="togglePermission(permission.key)"
+                          />
+                          <span class="truncate" [title]="permission.key">
+                            {{ permission.name }}
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </form>
+
+          <ng-container modal-footer>
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closeForms()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="role-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Saving…' : 'Save Role' }}
+            </button>
+          </ng-container>
+        </bm-modal>
+      }
+
+      <!-- PERMISSION CREATE / EDIT MODAL -->
+      @defer (when permissionFormOpen()) {
+        <bm-modal
+          [isOpen]="permissionFormOpen()"
+          [title]="editingPermission() ? 'Edit Permission' : 'Create Permission'"
+          subtitle="Define a module.action permission key and human-readable label."
+          size="sm"
+          [busy]="saving()"
+          [error]="modalError()"
+          (closed)="closeForms()"
+        >
+          <form id="permission-form" class="space-y-4" (ngSubmit)="savePermission()">
+            <div>
+              <label for="perm-key" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Permission Key <span class="text-rose-600">*</span>
               </label>
               <input
-                id="role-key"
-                class="bm-input"
+                id="perm-key"
+                class="bm-input font-mono"
                 name="key"
-                [(ngModel)]="roleForm.key"
-                placeholder="e.g. branch_manager"
-                [disabled]="!!editingRole()"
+                [(ngModel)]="permissionForm.key"
+                placeholder="module.action"
+                [disabled]="!!editingPermission()"
                 required
               />
             </div>
             <div>
-              <label for="role-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              <label for="perm-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Display Name <span class="text-rose-600">*</span>
               </label>
               <input
-                id="role-name"
+                id="perm-name"
                 class="bm-input"
                 name="name"
-                [(ngModel)]="roleForm.name"
-                placeholder="e.g. Branch Manager"
+                [(ngModel)]="permissionForm.name"
+                placeholder="Display name"
                 required
               />
             </div>
-          </div>
+          </form>
 
-          <div>
-            <label for="role-desc" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Description
-            </label>
-            <textarea
-              id="role-desc"
-              class="bm-input !h-auto p-3"
-              rows="2"
-              name="description"
-              [(ngModel)]="roleForm.description"
-              placeholder="Describe this role's operational scope..."
-            ></textarea>
-          </div>
-
-          <div class="space-y-3 pt-2 border-t border-slate-100">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Permissions ({{ selectedPermissionKeys().size }} selected)
-              </span>
-              <input
-                type="search"
-                [ngModel]="modalPermissionSearch()"
-                (ngModelChange)="modalPermissionSearch.set($event)"
-                name="modalPermissionSearch"
-                aria-label="Filter permissions in role dialog"
-                placeholder="Filter permissions..."
-                class="bm-input !h-9 sm:w-56 text-xs"
-              />
-            </div>
-
-            <div class="max-h-64 overflow-y-auto space-y-4 pr-1">
-              @for (group of modalPermissionGroups(); track group.module) {
-                <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2">
-                  <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                    {{ group.module }}
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    @for (permission of group.items; track permission.id) {
-                      <label class="flex gap-2 items-center text-xs text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                          [checked]="selectedPermissionKeys().has(permission.key)"
-                          (change)="togglePermission(permission.key)"
-                        />
-                        <span class="truncate" [title]="permission.key">
-                          {{ permission.name }}
-                        </span>
-                      </label>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </form>
-
-        <ng-container modal-footer>
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closeForms()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="role-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'Saving…' : 'Save Role' }}
-          </button>
-        </ng-container>
-      </bm-modal>
-
-      <!-- PERMISSION CREATE / EDIT MODAL -->
-      <bm-modal
-        [isOpen]="permissionFormOpen()"
-        [title]="editingPermission() ? 'Edit Permission' : 'Create Permission'"
-        subtitle="Define a module.action permission key and human-readable label."
-        size="sm"
-        [busy]="saving()"
-        [error]="modalError()"
-        (closed)="closeForms()"
-      >
-        <form id="permission-form" class="space-y-4" (ngSubmit)="savePermission()">
-          <div>
-            <label for="perm-key" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Permission Key <span class="text-rose-600">*</span>
-            </label>
-            <input
-              id="perm-key"
-              class="bm-input font-mono"
-              name="key"
-              [(ngModel)]="permissionForm.key"
-              placeholder="module.action"
-              [disabled]="!!editingPermission()"
-              required
-            />
-          </div>
-          <div>
-            <label for="perm-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Display Name <span class="text-rose-600">*</span>
-            </label>
-            <input
-              id="perm-name"
-              class="bm-input"
-              name="name"
-              [(ngModel)]="permissionForm.name"
-              placeholder="Display name"
-              required
-            />
-          </div>
-        </form>
-
-        <ng-container modal-footer>
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closeForms()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="permission-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'Saving…' : 'Save Permission' }}
-          </button>
-        </ng-container>
-      </bm-modal>
+          <ng-container modal-footer>
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closeForms()"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="permission-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Saving…' : 'Save Permission' }}
+            </button>
+          </ng-container>
+        </bm-modal>
+      }
     </div>
   `,
 })

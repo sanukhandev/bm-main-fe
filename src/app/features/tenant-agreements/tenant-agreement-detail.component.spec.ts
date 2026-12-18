@@ -1,6 +1,6 @@
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { DestroyRef, Injector, runInInjectionContext } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { BranchContextService } from '../../core/branch-context/branch-context.service';
@@ -119,6 +119,7 @@ describe('TenantAgreementDetailComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [TenantAgreementDetailComponent],
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         { provide: TenantAgreementsApiService, useValue: apiMock },
         {
@@ -147,6 +148,8 @@ describe('TenantAgreementDetailComponent', () => {
     fixture.detectChanges();
 
     component.submitPayment();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.error()).toBeNull();
@@ -185,6 +188,10 @@ describe('TenantAgreementDetailComponent', () => {
     }).compileComponents();
 
     const fixture = TestBed.createComponent(TenantAgreementDetailComponent);
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

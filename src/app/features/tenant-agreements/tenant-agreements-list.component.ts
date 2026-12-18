@@ -390,29 +390,35 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
         }
       </div>
 
-      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
-        <bm-pagination
-          [meta]="paginationMeta()"
-          (pageChange)="onPageChange($event)"
-        ></bm-pagination>
-      </div>
+      @defer (on viewport) {
+        <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+          <bm-pagination
+            [meta]="paginationMeta()"
+            (pageChange)="onPageChange($event)"
+          ></bm-pagination>
+        </div>
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
     }
 
-    <bm-confirm-dialog
-      [isOpen]="terminateDialogOpen()"
-      title="Terminate Tenant Agreement"
-      [message]="
-        'Are you sure you want to terminate tenant agreement ' +
-        selectedAgreement()?.agreement_no +
-        '?'
-      "
-      confirmLabel="Terminate Agreement"
-      [isDanger]="true"
-      [isSubmitting]="isTerminating()"
-      [errorMessage]="terminateError()"
-      (confirm)="executeTerminate()"
-      (cancel)="closeTerminateDialog()"
-    ></bm-confirm-dialog>
+    @defer (when terminateDialogOpen()) {
+      <bm-confirm-dialog
+        [isOpen]="terminateDialogOpen()"
+        title="Terminate Tenant Agreement"
+        [message]="
+          'Are you sure you want to terminate tenant agreement ' +
+          selectedAgreement()?.agreement_no +
+          '?'
+        "
+        confirmLabel="Terminate Agreement"
+        [isDanger]="true"
+        [isSubmitting]="isTerminating()"
+        [errorMessage]="terminateError()"
+        (confirm)="executeTerminate()"
+        (cancel)="closeTerminateDialog()"
+      ></bm-confirm-dialog>
+    }
   `,
 })
 export class TenantAgreementsListComponent implements OnInit {

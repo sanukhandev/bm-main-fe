@@ -230,7 +230,8 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
         </div>
 
         <!-- BENTO MODULES GRID -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        @defer (on viewport; on idle) {
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- BENTO MODULE 1: Daily Cash Movement -->
           <section
             class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
@@ -436,7 +437,10 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
               </div>
             </div>
           </section>
-        </div>
+          </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       }
     </div>
   `,

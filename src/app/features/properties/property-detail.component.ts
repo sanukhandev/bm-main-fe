@@ -607,59 +607,63 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <!-- CARD 1.3: UNITS & PREMISE DETAILS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
-                <div
-                  class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <div
+                    class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
                   >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
-                    />
-                  </svg>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"
+                      />
+                    </svg>
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Units & Premise Details</h3>
                 </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Units & Premise Details</h3>
-              </div>
 
-              <div class="space-y-2 text-xs">
-                @for (unit of property()?.rooms || []; track unit.id || $index) {
-                  <div
-                    class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2"
-                  >
-                    <div>
-                      <span
-                        class="text-[11px] font-extrabold uppercase text-slate-600 tracking-wider block"
-                      >
-                        {{ propertyUnitTypeLabel(unit.unit_type) }} {{ unit.room_number }}
-                      </span>
-                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
-                        Premise ID / Account No
+                <div class="space-y-2 text-xs">
+                  @for (unit of property()?.rooms || []; track unit.id || $index) {
+                    <div
+                      class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2"
+                    >
+                      <div>
+                        <span
+                          class="text-[11px] font-extrabold uppercase text-slate-600 tracking-wider block"
+                        >
+                          {{ propertyUnitTypeLabel(unit.unit_type) }} {{ unit.room_number }}
+                        </span>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mt-1">
+                          Premise ID / Account No
+                        </div>
+                        <div class="text-slate-900 font-medium text-xs mt-0.5">
+                          {{ unit.details || '—' }}
+                        </div>
                       </div>
-                      <div class="text-slate-900 font-medium text-xs mt-0.5">
-                        {{ unit.details || '—' }}
-                      </div>
+                      <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1"></span>
                     </div>
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1"></span>
-                  </div>
-                } @empty {
-                  <div
-                    class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 text-xs text-center"
-                  >
-                    No units recorded.
-                  </div>
-                }
+                  } @empty {
+                    <div
+                      class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 text-xs text-center"
+                    >
+                      No units recorded.
+                    </div>
+                  }
+                </div>
               </div>
-            </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
 
           <!-- ==================== COLUMN 2 (4 COLS): OWNER & MANAGEMENT AGREEMENTS ==================== -->
@@ -732,198 +736,210 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <!-- CARD 2.2: OWNER MANAGEMENT AGREEMENTS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                  <div
-                    class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-                  >
-                    01
-                  </div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Owner Agreements</h3>
-                </div>
-                <span
-                  class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"
-                >
-                  {{ profile()?.owner_agreements?.length || 0 }}
-                </span>
-              </div>
-
-              @if (!profile()?.owner_agreements?.length) {
-                <div
-                  class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
-                >
-                  No owner management contracts linked.
-                </div>
-              } @else {
-                <div class="space-y-3">
-                  @for (agreement of profile()?.owner_agreements || []; track agreement.id) {
-                    <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
-                      <div class="flex items-center justify-between gap-1 flex-wrap">
-                        <a
-                          [routerLink]="['/app/owner-agreements', agreement.id]"
-                          class="font-extrabold text-emerald-700 hover:text-emerald-800 hover:underline text-xs"
-                        >
-                          {{ agreement.agreement_no }}
-                        </a>
-                        <bm-status-badge [status]="agreement.status"></bm-status-badge>
-                      </div>
-
-                      <div class="text-xs text-slate-600 font-mono">
-                        {{ formatDate(agreement.start_date) }} to
-                        {{ formatDate(agreement.end_date) }}
-                      </div>
-
-                      <div class="text-xs text-slate-700 font-medium">
-                        Owner:
-                        <strong class="text-slate-900">{{
-                          agreement.customer?.display_name || '—'
-                        }}</strong>
-                      </div>
-
-                      @if (!profile()?.financial_restricted) {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            paymentLines;
-                            context: { lines: agreement.payment_lines }
-                          "
-                        ></ng-container>
-                      }
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                    >
+                      01
                     </div>
-                  }
+                    <h3 class="text-sm font-extrabold text-slate-900">Owner Agreements</h3>
+                  </div>
+                  <span
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"
+                  >
+                    {{ profile()?.owner_agreements?.length || 0 }}
+                  </span>
                 </div>
-              }
-            </div>
+
+                @if (!profile()?.owner_agreements?.length) {
+                  <div
+                    class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
+                  >
+                    No owner management contracts linked.
+                  </div>
+                } @else {
+                  <div class="space-y-3">
+                    @for (agreement of profile()?.owner_agreements || []; track agreement.id) {
+                      <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
+                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                          <a
+                            [routerLink]="['/app/owner-agreements', agreement.id]"
+                            class="font-extrabold text-emerald-700 hover:text-emerald-800 hover:underline text-xs"
+                          >
+                            {{ agreement.agreement_no }}
+                          </a>
+                          <bm-status-badge [status]="agreement.status"></bm-status-badge>
+                        </div>
+
+                        <div class="text-xs text-slate-600 font-mono">
+                          {{ formatDate(agreement.start_date) }} to
+                          {{ formatDate(agreement.end_date) }}
+                        </div>
+
+                        <div class="text-xs text-slate-700 font-medium">
+                          Owner:
+                          <strong class="text-slate-900">{{
+                            agreement.customer?.display_name || '—'
+                          }}</strong>
+                        </div>
+
+                        @if (!profile()?.financial_restricted) {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              paymentLines;
+                              context: { lines: agreement.payment_lines }
+                            "
+                          ></ng-container>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
 
           <!-- ==================== COLUMN 3 (4 COLS): TENANT LEASES & MAINTENANCE ORDERS ==================== -->
           <div class="lg:col-span-4 space-y-3 sm:space-y-4">
             <!-- CARD 3.1: TENANT LEASE AGREEMENTS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                  <div
-                    class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0"
-                  >
-                    02
-                  </div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Tenant Leases</h3>
-                </div>
-                <span
-                  class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200"
-                >
-                  {{ profile()?.tenant_agreements?.length || 0 }}
-                </span>
-              </div>
-
-              @if (!profile()?.tenant_agreements?.length) {
-                <div
-                  class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
-                >
-                  No active tenant occupancy contracts linked.
-                </div>
-              } @else {
-                <div class="space-y-3">
-                  @for (agreement of profile()?.tenant_agreements || []; track agreement.id) {
-                    <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
-                      <div class="flex items-center justify-between gap-1 flex-wrap">
-                        <a
-                          [routerLink]="['/app/tenant-agreements', agreement.id]"
-                          class="font-extrabold text-blue-700 hover:text-blue-800 hover:underline text-xs"
-                        >
-                          {{ agreement.agreement_no }}
-                        </a>
-                        <bm-status-badge [status]="agreement.status"></bm-status-badge>
-                      </div>
-
-                      <div class="text-xs text-slate-600 font-mono">
-                        {{ formatDate(agreement.start_date) }} to
-                        {{ formatDate(agreement.end_date) }}
-                      </div>
-
-                      <div class="text-xs text-slate-700 font-medium">
-                        Tenant:
-                        <strong class="text-slate-900">{{
-                          agreement.customer?.display_name || '—'
-                        }}</strong>
-                      </div>
-
-                      @if (!profile()?.financial_restricted) {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            paymentLines;
-                            context: { lines: agreement.payment_lines }
-                          "
-                        ></ng-container>
-                      }
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0"
+                    >
+                      02
                     </div>
-                  }
+                    <h3 class="text-sm font-extrabold text-slate-900">Tenant Leases</h3>
+                  </div>
+                  <span
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200"
+                  >
+                    {{ profile()?.tenant_agreements?.length || 0 }}
+                  </span>
                 </div>
-              }
-            </div>
+
+                @if (!profile()?.tenant_agreements?.length) {
+                  <div
+                    class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
+                  >
+                    No active tenant occupancy contracts linked.
+                  </div>
+                } @else {
+                  <div class="space-y-3">
+                    @for (agreement of profile()?.tenant_agreements || []; track agreement.id) {
+                      <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
+                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                          <a
+                            [routerLink]="['/app/tenant-agreements', agreement.id]"
+                            class="font-extrabold text-blue-700 hover:text-blue-800 hover:underline text-xs"
+                          >
+                            {{ agreement.agreement_no }}
+                          </a>
+                          <bm-status-badge [status]="agreement.status"></bm-status-badge>
+                        </div>
+
+                        <div class="text-xs text-slate-600 font-mono">
+                          {{ formatDate(agreement.start_date) }} to
+                          {{ formatDate(agreement.end_date) }}
+                        </div>
+
+                        <div class="text-xs text-slate-700 font-medium">
+                          Tenant:
+                          <strong class="text-slate-900">{{
+                            agreement.customer?.display_name || '—'
+                          }}</strong>
+                        </div>
+
+                        @if (!profile()?.financial_restricted) {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              paymentLines;
+                              context: { lines: agreement.payment_lines }
+                            "
+                          ></ng-container>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
 
             <!-- CARD 3.2: MAINTENANCE & WORK ORDERS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                  <div
-                    class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
-                  >
-                    03
-                  </div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Maintenance Orders</h3>
-                </div>
-                <span
-                  class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
-                >
-                  {{ profile()?.work_orders?.length || 0 }}
-                </span>
-              </div>
-
-              @if (!profile()?.work_orders?.length) {
-                <div
-                  class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
-                >
-                  No maintenance work orders logged.
-                </div>
-              } @else {
-                <div class="space-y-3">
-                  @for (workOrder of profile()?.work_orders || []; track workOrder.id) {
-                    <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
-                      <div class="flex items-center justify-between gap-1 flex-wrap">
-                        <a
-                          [routerLink]="['/app/maintenance/work-orders', workOrder.id]"
-                          class="font-extrabold text-amber-800 hover:text-amber-900 hover:underline text-xs"
-                        >
-                          {{ workOrder.work_order_no }}
-                        </a>
-                        <div class="flex items-center gap-1">
-                          <bm-status-badge [status]="workOrder.priority"></bm-status-badge>
-                          <bm-status-badge [status]="workOrder.status"></bm-status-badge>
-                        </div>
-                      </div>
-
-                      <div class="text-xs font-bold text-slate-900">
-                        {{ workOrder.title }}
-                      </div>
-
-                      <div class="text-xs text-slate-600">
-                        Vendor:
-                        <strong class="text-slate-800">{{
-                          workOrder.vendor?.display_name || 'No vendor'
-                        }}</strong>
-                      </div>
-
-                      @if (!profile()?.financial_restricted && workOrder.payments.length) {
-                        <ng-container
-                          *ngTemplateOutlet="paymentLines; context: { lines: workOrder.payments }"
-                        ></ng-container>
-                      }
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
+                    >
+                      03
                     </div>
-                  }
+                    <h3 class="text-sm font-extrabold text-slate-900">Maintenance Orders</h3>
+                  </div>
+                  <span
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
+                  >
+                    {{ profile()?.work_orders?.length || 0 }}
+                  </span>
                 </div>
-              }
-            </div>
+
+                @if (!profile()?.work_orders?.length) {
+                  <div
+                    class="p-6 text-center text-slate-600 text-xs font-medium bg-slate-50/50 rounded-xl border border-slate-100"
+                  >
+                    No maintenance work orders logged.
+                  </div>
+                } @else {
+                  <div class="space-y-3">
+                    @for (workOrder of profile()?.work_orders || []; track workOrder.id) {
+                      <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2">
+                        <div class="flex items-center justify-between gap-1 flex-wrap">
+                          <a
+                            [routerLink]="['/app/maintenance/work-orders', workOrder.id]"
+                            class="font-extrabold text-amber-800 hover:text-amber-900 hover:underline text-xs"
+                          >
+                            {{ workOrder.work_order_no }}
+                          </a>
+                          <div class="flex items-center gap-1">
+                            <bm-status-badge [status]="workOrder.priority"></bm-status-badge>
+                            <bm-status-badge [status]="workOrder.status"></bm-status-badge>
+                          </div>
+                        </div>
+
+                        <div class="text-xs font-bold text-slate-900">
+                          {{ workOrder.title }}
+                        </div>
+
+                        <div class="text-xs text-slate-600">
+                          Vendor:
+                          <strong class="text-slate-800">{{
+                            workOrder.vendor?.display_name || 'No vendor'
+                          }}</strong>
+                        </div>
+
+                        @if (!profile()?.financial_restricted && workOrder.payments.length) {
+                          <ng-container
+                            *ngTemplateOutlet="paymentLines; context: { lines: workOrder.payments }"
+                          ></ng-container>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
         </div>
 

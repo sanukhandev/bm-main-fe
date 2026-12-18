@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -85,7 +85,7 @@ const accounts = {
 };
 
 describe('DashboardComponent', () => {
-  function createComponent(
+  async function createComponent(
     options: {
       dashboardApi?: any;
       accountsApi?: any;
@@ -116,6 +116,7 @@ describe('DashboardComponent', () => {
         { provide: BranchContextService, useValue: branchContext },
       ],
     });
+    await TestBed.compileComponents();
 
     const fixture = TestBed.createComponent(DashboardComponent);
 
@@ -129,8 +130,8 @@ describe('DashboardComponent', () => {
     };
   }
 
-  it('loads operational metrics and accounts snapshot on init', () => {
-    const { fixture, component } = createComponent();
+  it('loads operational metrics and accounts snapshot on init', async () => {
+    const { fixture, component } = await createComponent();
     fixture.detectChanges();
 
     expect(component.isLoading()).toBe(false);
@@ -140,8 +141,8 @@ describe('DashboardComponent', () => {
     expect(component.accountsSnapshot()?.petty_cash_balance).toBe('2500.00');
   });
 
-  it('handles net cash movement calculations', () => {
-    const { fixture, component } = createComponent();
+  it('handles net cash movement calculations', async () => {
+    const { fixture, component } = await createComponent();
     fixture.detectChanges();
     expect(component.isNetMovementNegative()).toBe(false);
     expect(component.isNetMovementPositive()).toBe(true);
@@ -149,20 +150,20 @@ describe('DashboardComponent', () => {
     expect(component.formatMoney('12500')).toBe('12,500.00');
   });
 
-  it('shows loading state when API request is pending', () => {
+  it('shows loading state when API request is pending', async () => {
     const dashboardApi = { getMetrics: vi.fn(() => NEVER) };
-    const { fixture, component } = createComponent({ dashboardApi });
+    const { fixture, component } = await createComponent({ dashboardApi });
     fixture.detectChanges();
 
     expect(component.isLoading()).toBe(true);
     expect(component.metrics()).toBeNull();
   });
 
-  it('captures API error message when metrics request fails', () => {
+  it('captures API error message when metrics request fails', async () => {
     const dashboardApi = {
       getMetrics: vi.fn(() => throwError(() => new Error('Dashboard unavailable'))),
     };
-    const { fixture, component } = createComponent({ dashboardApi });
+    const { fixture, component } = await createComponent({ dashboardApi });
     fixture.detectChanges();
 
     expect(component.isLoading()).toBe(false);
@@ -170,7 +171,7 @@ describe('DashboardComponent', () => {
     expect(component.metrics()).toBeNull();
   });
 
-  it('handles empty branch data without throwing an error', () => {
+  it('handles empty branch data without throwing an error', async () => {
     const emptyMetrics = {
       total_owners: 0,
       total_tenants: 0,
@@ -179,24 +180,28 @@ describe('DashboardComponent', () => {
       total_tenant_agreements: 0,
     };
     const dashboardApi = { getMetrics: vi.fn(() => of(emptyMetrics)) };
-    const { fixture, component } = createComponent({ dashboardApi, activeBranch: null });
+    const { fixture, component } = await createComponent({ dashboardApi, activeBranch: null });
     fixture.detectChanges();
 
     expect(component.error()).toBeNull();
     expect(component.metrics()?.total_owners).toBe(0);
   });
 
-  it('handles restricted financial values safely', () => {
+  it('handles restricted financial values safely', async () => {
     const dashboardApi = { getMetrics: vi.fn(() => of({ ...metrics, financial_attention: null })) };
-    const { fixture, component } = createComponent({ dashboardApi });
+    const { fixture, component } = await createComponent({ dashboardApi });
     fixture.detectChanges();
 
     expect(component.error()).toBeNull();
     expect(component.metrics()?.financial_attention).toBeNull();
   });
 
-  it('renders real occupancyRate, real work orders, and zero hardcoded dummy strings (92%, 78%, 8.2%)', () => {
-    const { fixture } = createComponent();
+  it('renders real occupancyRate, real work orders, and zero hardcoded dummy strings (92%, 78%, 8.2%)', async () => {
+    const { fixture } = await createComponent();
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     fixture.detectChanges();
 
     const text: string = fixture.nativeElement.textContent;
@@ -223,8 +228,12 @@ describe('DashboardComponent', () => {
     expect(text).toContain('Ask Zaakiy for real-time collection, occupancy, and expiring lease insights for Dubai');
   });
 
-  it('does not call accountsApi.getDashboard and hides 0.00 financial metrics when user lacks accounts.view', () => {
-    const { fixture, accountsApi } = createComponent({ canViewAccounts: false });
+  it('does not call accountsApi.getDashboard and hides 0.00 financial metrics when user lacks accounts.view', async () => {
+    const { fixture, accountsApi } = await createComponent({ canViewAccounts: false });
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
     fixture.detectChanges();
 
     expect(accountsApi.getDashboard).not.toHaveBeenCalled();
@@ -243,11 +252,13 @@ describe('DashboardComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('0.00');
   });
 
-  it('displays inline rose error alert instead of 0.00 when accounts API fails', () => {
+  it('displays inline rose error alert instead of 0.00 when accounts API fails', async () => {
     const accountsApi = {
       getDashboard: vi.fn(() => throwError(() => new Error('Accounts service offline'))),
     };
-    const { fixture } = createComponent({ accountsApi, canViewAccounts: true });
+    const { fixture } = await createComponent({ accountsApi, canViewAccounts: true });
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const errorAlert = fixture.nativeElement.querySelector('[data-testid="accounts-error-alert"]');

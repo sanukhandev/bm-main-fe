@@ -347,175 +347,181 @@ import { formatUaeDate, formatUaeDateTime } from '../../../shared/utils/uae-form
         </div>
 
         <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-          <bm-pagination
-            [meta]="paginationMeta()"
-            (pageChange)="currentPage.set($event)"
-          ></bm-pagination>
+          @defer (on viewport) {
+            <bm-pagination
+              [meta]="paginationMeta()"
+              (pageChange)="currentPage.set($event)"
+            ></bm-pagination>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
         </div>
       }
 
       <!-- CREATE / EDIT USER MODAL -->
-      <bm-modal
-        [isOpen]="formOpen()"
-        [title]="editingUser() ? 'Edit User Credentials & Roles' : 'Create New User'"
-        subtitle="Assign access strictly to authorized active branches."
-        size="lg"
-        [busy]="saving()"
-        [error]="formError()"
-        (closed)="closeForm()"
-      >
-        <form id="user-form" class="space-y-4" (ngSubmit)="saveUser()">
-          <div class="space-y-3">
-            <div>
-              <label
-                for="usr-name"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Full Name <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="usr-name"
-                class="bm-input"
-                name="name"
-                [(ngModel)]="form.name"
-                placeholder="Full legal name"
-                required
-              />
-            </div>
-            <div>
-              <label
-                for="usr-email"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Email Address <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="usr-email"
-                class="bm-input"
-                type="email"
-                name="email"
-                [(ngModel)]="form.email"
-                placeholder="user@baithulmadeena.ae"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
+      @defer (when formOpen()) {
+        <bm-modal
+          [isOpen]="formOpen()"
+          [title]="editingUser() ? 'Edit User Credentials & Roles' : 'Create New User'"
+          subtitle="Assign access strictly to authorized active branches."
+          size="lg"
+          [busy]="saving()"
+          [error]="formError()"
+          (closed)="closeForm()"
+        >
+          <form id="user-form" class="space-y-4" (ngSubmit)="saveUser()">
+            <div class="space-y-3">
+              <div>
                 <label
-                  for="usr-password"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider"
+                  for="usr-name"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
                 >
-                  {{ editingUser() ? 'New Password (optional)' : 'Password' }}
-                  @if (!editingUser()) {
-                    <span class="text-rose-600">*</span>
-                  }
+                  Full Name <span class="text-rose-600">*</span>
                 </label>
-                <button
-                  type="button"
-                  (click)="showPassword.set(!showPassword())"
-                  class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
-                >
-                  {{ showPassword() ? 'Hide' : 'Show' }}
-                </button>
+                <input
+                  id="usr-name"
+                  class="bm-input"
+                  name="name"
+                  [(ngModel)]="form.name"
+                  placeholder="Full legal name"
+                  required
+                />
               </div>
-              <input
-                id="usr-password"
-                class="bm-input"
-                [type]="showPassword() ? 'text' : 'password'"
-                name="password"
-                [(ngModel)]="form.password"
-                [required]="!editingUser()"
-                minlength="8"
-              />
-              <p class="mt-1 text-[11px] text-slate-600">Minimum 8 characters.</p>
+              <div>
+                <label
+                  for="usr-email"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Email Address <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="usr-email"
+                  class="bm-input"
+                  type="email"
+                  name="email"
+                  [(ngModel)]="form.email"
+                  placeholder="user@baithulmadeena.ae"
+                  required
+                />
+              </div>
             </div>
-            <div>
-              <label
-                for="usr-password-confirm"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label
+                    for="usr-password"
+                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider"
+                  >
+                    {{ editingUser() ? 'New Password (optional)' : 'Password' }}
+                    @if (!editingUser()) {
+                      <span class="text-rose-600">*</span>
+                    }
+                  </label>
+                  <button
+                    type="button"
+                    (click)="showPassword.set(!showPassword())"
+                    class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                  >
+                    {{ showPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                <input
+                  id="usr-password"
+                  class="bm-input"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  name="password"
+                  [(ngModel)]="form.password"
+                  [required]="!editingUser()"
+                  minlength="8"
+                />
+                <p class="mt-1 text-[11px] text-slate-600">Minimum 8 characters.</p>
+              </div>
+              <div>
+                <label
+                  for="usr-password-confirm"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="usr-password-confirm"
+                  class="bm-input"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  name="password_confirmation"
+                  [(ngModel)]="form.password_confirmation"
+                  [required]="!!form.password"
+                />
+              </div>
+            </div>
+
+            <fieldset class="pt-2 border-t border-slate-100">
+              <legend class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Permitted Branch Contexts <span class="text-rose-600">*</span>
+              </legend>
+              <div
+                class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80"
               >
-                Confirm Password
-              </label>
-              <input
-                id="usr-password-confirm"
-                class="bm-input"
-                [type]="showPassword() ? 'text' : 'password'"
-                name="password_confirmation"
-                [(ngModel)]="form.password_confirmation"
-                [required]="!!form.password"
-              />
-            </div>
-          </div>
+                @for (branch of branchOptions(); track branch.id) {
+                  <label
+                    class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      [checked]="form.branch_ids.includes(branch.id)"
+                      (change)="toggleBranch(branch.id)"
+                    />
+                    <span>{{ branch.code }} — {{ branch.name }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
 
-          <fieldset class="pt-2 border-t border-slate-100">
-            <legend class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-              Permitted Branch Contexts <span class="text-rose-600">*</span>
-            </legend>
-            <div
-              class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80"
+            <fieldset class="pt-2 border-t border-slate-100">
+              <legend class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Assigned Security Roles <span class="text-rose-600">*</span>
+              </legend>
+              <div
+                class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80"
+              >
+                @for (role of roleOptions(); track role.name) {
+                  <label
+                    class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      [checked]="form.roles.includes(role.name)"
+                      (change)="toggleRole(role.name)"
+                    />
+                    <span>{{ role.label }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          </form>
+
+          <ng-container modal-footer>
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closeForm()"
             >
-              @for (branch of branchOptions(); track branch.id) {
-                <label
-                  class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                    [checked]="form.branch_ids.includes(branch.id)"
-                    (change)="toggleBranch(branch.id)"
-                  />
-                  <span>{{ branch.code }} — {{ branch.name }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-
-          <fieldset class="pt-2 border-t border-slate-100">
-            <legend class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-              Assigned Security Roles <span class="text-rose-600">*</span>
-            </legend>
-            <div
-              class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80"
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="user-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="saving()"
             >
-              @for (role of roleOptions(); track role.name) {
-                <label
-                  class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                    [checked]="form.roles.includes(role.name)"
-                    (change)="toggleRole(role.name)"
-                  />
-                  <span>{{ role.label }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-        </form>
-
-        <ng-container modal-footer>
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closeForm()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="user-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'Saving…' : 'Save User' }}
-          </button>
-        </ng-container>
-      </bm-modal>
+              {{ saving() ? 'Saving…' : 'Save User' }}
+            </button>
+          </ng-container>
+        </bm-modal>
+      }
     </div>
   `,
 })

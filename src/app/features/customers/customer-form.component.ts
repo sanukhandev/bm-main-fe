@@ -306,246 +306,6 @@ import {
             </div>
           </div>
 
-          @if (selectedRoles().includes('owner')) {
-            <div class="bm-card p-5">
-              <label
-                for="toggle-representative"
-                class="inline-flex items-center gap-3 text-sm font-semibold text-slate-800 cursor-pointer select-none"
-              >
-                <input
-                  id="toggle-representative"
-                  type="checkbox"
-                  [checked]="representativeEnabled()"
-                  (change)="toggleRepresentative($event)"
-                  class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
-                />
-                <span>Add owner representative</span>
-              </label>
-              <p class="text-xs text-slate-600 mt-1 ml-7">
-                Use this when an owner is represented by a son, family member, or authorised
-                representative.
-              </p>
-            </div>
-          }
-
-          @if (selectedRoles().includes('owner') && representativeEnabled()) {
-            <input
-              #representativeIdentityDocument
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              capture="environment"
-              class="hidden"
-              (change)="onRepresentativeDocumentSelected($event)"
-            />
-            <!-- OPTIONAL OWNER REPRESENTATIVE -->
-            <div class="bm-card p-6 lg:p-7">
-              <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-                <div
-                  class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                    Owner Representative
-                  </h3>
-                  <p class="text-xs text-slate-600 font-normal">
-                    Optional family member, authorised representative, or property management firm
-                  </p>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                <div>
-                  <label for="rep-type" class="block text-[13px] font-semibold text-slate-800 mb-2">
-                    Representative Type
-                  </label>
-                  <select
-                    id="rep-type"
-                    formControlName="representative_type"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  >
-                    <option value="individual">Individual</option>
-                    <option value="organization">Organization</option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    for="rep-name"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    {{ representativeType() === 'organization' ? 'Representative / Firm Name' : 'Representative Name' }}
-                  </label>
-                  <input
-                    id="rep-name"
-                    type="text"
-                    formControlName="representative_name"
-                    [placeholder]="representativeType() === 'organization' ? 'Company name' : 'Full name'"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  />
-                </div>
-                <div>
-                  <label
-                    for="rep-relationship"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Relationship
-                  </label>
-                  <select
-                    id="rep-relationship"
-                    formControlName="representative_relationship"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  >
-                    @if (representativeType() === 'organization') {
-                      <option value="Property Management Firm">Property Management Firm</option>
-                    } @else {
-                      <option value="">Select relationship</option>
-                      <option value="son">Son</option>
-                      <option value="daughter">Daughter</option>
-                      <option value="spouse">Spouse</option>
-                      <option value="family_member">Family member</option>
-                      <option value="authorised_representative">Authorised representative</option>
-                      <option value="other">Other</option>
-                    }
-                  </select>
-                </div>
-                <div>
-                  <label
-                    for="rep-phone"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Representative Phone
-                  </label>
-                  <input
-                    id="rep-phone"
-                    type="text"
-                    formControlName="representative_phone"
-                    placeholder="+971 50 000 0000"
-                    (input)="onRepresentativePhoneInput($event)"
-                    [attr.aria-invalid]="isFieldInvalid('representative_phone')"
-                    aria-describedby="rep-phone-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_phone')"
-                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                  />
-                  @if (isFieldInvalid('representative_phone')) {
-                    <span
-                      id="rep-phone-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                    >
-                      Please enter a valid UAE phone number (e.g. +971 50 123 4567).
-                    </span>
-                  }
-                </div>
-                <div>
-                  <label
-                    for="rep-email"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Representative Email
-                  </label>
-                  <input
-                    id="rep-email"
-                    type="email"
-                    formControlName="representative_email"
-                    placeholder="name@example.com"
-                    [attr.aria-invalid]="isFieldInvalid('representative_email')"
-                    aria-describedby="rep-email-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_email')"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  />
-                  @if (isFieldInvalid('representative_email')) {
-                    <span
-                      id="rep-email-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                    >
-                      Enter a valid email address.
-                    </span>
-                  }
-                </div>
-                <div>
-                  <label
-                    for="rep-identity"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    {{
-                      representativeType() === 'organization'
-                        ? 'Representative Trade Licence Number'
-                        : 'Representative Emirates ID'
-                    }}
-                  </label>
-                  <input
-                    id="rep-identity"
-                    type="text"
-                    formControlName="representative_identity_no"
-                    [placeholder]="
-                      representativeType() === 'organization'
-                        ? 'e.g. ABC12345'
-                        : '784-1990-1234567-1'
-                    "
-                    (input)="onRepresentativeIdentityInput($event)"
-                    [attr.aria-invalid]="isFieldInvalid('representative_identity_no')"
-                    aria-describedby="rep-identity-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_identity_no')"
-                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                  />
-                  @if (isFieldInvalid('representative_identity_no')) {
-                    <span
-                      id="rep-identity-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                    >
-                      {{
-                        representativeType() === 'organization'
-                          ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
-                          : 'Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.'
-                      }}
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 mt-5">
-                <button
-                  type="button"
-                  class="bm-btn bm-btn-secondary text-xs"
-                  [disabled]="isExtractingIdentity()"
-                  (click)="openIdentityCamera(representativeIdentityDocument, 'representative')"
-                >
-                  {{
-                    isExtractingIdentity()
-                      ? 'Reading document…'
-                      : representativeType() === 'organization'
-                        ? 'Scan Representative Trade Licence'
-                        : 'Scan Representative ID'
-                  }}
-                </button>
-                <button
-                  type="button"
-                  class="bm-btn bm-btn-secondary text-xs"
-                  [disabled]="isExtractingIdentity()"
-                  (click)="representativeIdentityDocument.click()"
-                >
-                  {{ representativeType() === 'organization' ? 'Upload Representative Trade Licence' : 'Upload Representative ID' }}
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-600 mt-4">
-                If any representative detail is entered, the representative
-                {{ representativeType() === 'organization' ? 'Trade Licence' : 'Emirates ID' }} is required.
-              </p>
-            </div>
-          }
-
           <!-- SECTION 2: Contact & Identification -->
           <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
@@ -801,6 +561,246 @@ import {
               </div>
             </div>
           </div>
+
+          @if (selectedRoles().includes('owner')) {
+            <div class="bm-card p-5">
+              <label
+                for="toggle-representative"
+                class="inline-flex items-center gap-3 text-sm font-semibold text-slate-800 cursor-pointer select-none"
+              >
+                <input
+                  id="toggle-representative"
+                  type="checkbox"
+                  [checked]="representativeEnabled()"
+                  (change)="toggleRepresentative($event)"
+                  class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
+                />
+                <span>Add owner representative</span>
+              </label>
+              <p class="text-xs text-slate-600 mt-1 ml-7">
+                Use this when an owner is represented by a son, family member, or authorised
+                representative.
+              </p>
+            </div>
+          }
+
+          @if (selectedRoles().includes('owner') && representativeEnabled()) {
+            <input
+              #representativeIdentityDocument
+              type="file"
+              accept="image/jpeg,image/png,application/pdf"
+              capture="environment"
+              class="hidden"
+              (change)="onRepresentativeDocumentSelected($event)"
+            />
+            <!-- OPTIONAL OWNER REPRESENTATIVE -->
+            <div class="bm-card p-6 lg:p-7">
+              <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+                <div
+                  class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                    Owner Representative
+                  </h3>
+                  <p class="text-xs text-slate-600 font-normal">
+                    Optional family member, authorised representative, or property management firm
+                  </p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+                <div>
+                  <label for="rep-type" class="block text-[13px] font-semibold text-slate-800 mb-2">
+                    Representative Type
+                  </label>
+                  <select
+                    id="rep-type"
+                    formControlName="representative_type"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  >
+                    <option value="individual">Individual</option>
+                    <option value="organization">Organization</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    for="rep-name"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    {{ representativeType() === 'organization' ? 'Representative / Firm Name' : 'Representative Name' }}
+                  </label>
+                  <input
+                    id="rep-name"
+                    type="text"
+                    formControlName="representative_name"
+                    [placeholder]="representativeType() === 'organization' ? 'Company name' : 'Full name'"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  />
+                </div>
+                <div>
+                  <label
+                    for="rep-relationship"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    Relationship
+                  </label>
+                  <select
+                    id="rep-relationship"
+                    formControlName="representative_relationship"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  >
+                    @if (representativeType() === 'organization') {
+                      <option value="Property Management Firm">Property Management Firm</option>
+                    } @else {
+                      <option value="">Select relationship</option>
+                      <option value="son">Son</option>
+                      <option value="daughter">Daughter</option>
+                      <option value="spouse">Spouse</option>
+                      <option value="family_member">Family member</option>
+                      <option value="authorised_representative">Authorised representative</option>
+                      <option value="other">Other</option>
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label
+                    for="rep-phone"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    Representative Phone
+                  </label>
+                  <input
+                    id="rep-phone"
+                    type="text"
+                    formControlName="representative_phone"
+                    placeholder="+971 50 000 0000"
+                    (input)="onRepresentativePhoneInput($event)"
+                    [attr.aria-invalid]="isFieldInvalid('representative_phone')"
+                    aria-describedby="rep-phone-error"
+                    [class.border-rose-400]="isFieldInvalid('representative_phone')"
+                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                  />
+                  @if (isFieldInvalid('representative_phone')) {
+                    <span
+                      id="rep-phone-error"
+                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                    >
+                      Please enter a valid UAE phone number (e.g. +971 50 123 4567).
+                    </span>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="rep-email"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    Representative Email
+                  </label>
+                  <input
+                    id="rep-email"
+                    type="email"
+                    formControlName="representative_email"
+                    placeholder="name@example.com"
+                    [attr.aria-invalid]="isFieldInvalid('representative_email')"
+                    aria-describedby="rep-email-error"
+                    [class.border-rose-400]="isFieldInvalid('representative_email')"
+                    class="bm-input h-11 w-full text-sm font-medium"
+                  />
+                  @if (isFieldInvalid('representative_email')) {
+                    <span
+                      id="rep-email-error"
+                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                    >
+                      Enter a valid email address.
+                    </span>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="rep-identity"
+                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  >
+                    {{
+                      representativeType() === 'organization'
+                        ? 'Representative Trade Licence Number'
+                        : 'Representative Emirates ID'
+                    }}
+                  </label>
+                  <input
+                    id="rep-identity"
+                    type="text"
+                    formControlName="representative_identity_no"
+                    [placeholder]="
+                      representativeType() === 'organization'
+                        ? 'e.g. ABC12345'
+                        : '784-1990-1234567-1'
+                    "
+                    (input)="onRepresentativeIdentityInput($event)"
+                    [attr.aria-invalid]="isFieldInvalid('representative_identity_no')"
+                    aria-describedby="rep-identity-error"
+                    [class.border-rose-400]="isFieldInvalid('representative_identity_no')"
+                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                  />
+                  @if (isFieldInvalid('representative_identity_no')) {
+                    <span
+                      id="rep-identity-error"
+                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                    >
+                      {{
+                        representativeType() === 'organization'
+                          ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
+                          : 'Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.'
+                      }}
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-5">
+                <button
+                  type="button"
+                  class="bm-btn bm-btn-secondary text-xs"
+                  [disabled]="isExtractingIdentity()"
+                  (click)="openIdentityCamera(representativeIdentityDocument, 'representative')"
+                >
+                  {{
+                    isExtractingIdentity()
+                      ? 'Reading document…'
+                      : representativeType() === 'organization'
+                        ? 'Scan Representative Trade Licence'
+                        : 'Scan Representative ID'
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="bm-btn bm-btn-secondary text-xs"
+                  [disabled]="isExtractingIdentity()"
+                  (click)="representativeIdentityDocument.click()"
+                >
+                  {{ representativeType() === 'organization' ? 'Upload Representative Trade Licence' : 'Upload Representative ID' }}
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-4">
+                If any representative detail is entered, the representative
+                {{ representativeType() === 'organization' ? 'Trade Licence' : 'Emirates ID' }} is required.
+              </p>
+            </div>
+          }
 
           <!-- SECTION 3: Address & Location -->
           <div class="bm-card p-6 lg:p-7">

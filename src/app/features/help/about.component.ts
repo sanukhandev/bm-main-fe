@@ -30,17 +30,8 @@ import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm
           aria-label="Related resources"
           class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold"
         >
-          <a routerLink="/app/zaakiy" class="text-emerald-700 hover:text-emerald-900 transition">
-            Open Zaakiy →
-          </a>
           <a routerLink="/app/about-zaakiy" class="text-slate-600 hover:text-slate-950 transition">
             About Zaakiy
-          </a>
-          <a routerLink="/app/faq" class="text-slate-600 hover:text-slate-950 transition">
-            FAQ &amp; Guide
-          </a>
-          <a routerLink="/app/privacy-terms" class="text-slate-600 hover:text-slate-950 transition">
-            Legal &amp; Terms
           </a>
         </nav>
 
@@ -65,51 +56,59 @@ import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm
         </section>
 
         <!-- Core Modules -->
-        <section class="pt-6 border-t border-slate-200/80 space-y-6">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">
-            Core Modules
-          </h2>
+        @defer (on viewport) {
+          <section class="pt-6 border-t border-slate-200/80 space-y-6">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Core Modules
+            </h2>
 
-          <dl class="divide-y divide-slate-100">
-            @for (module of modules; track module.title) {
-              <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-6">
-                <dt class="text-sm font-semibold text-slate-900">
-                  {{ module.title }}
-                </dt>
-                <dd class="sm:col-span-2 text-sm text-slate-600 leading-relaxed">
-                  {{ module.description }}
-                </dd>
-              </div>
-            }
-          </dl>
-        </section>
+            <dl class="divide-y divide-slate-100">
+              @for (module of modules; track module.title) {
+                <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-6">
+                  <dt class="text-sm font-semibold text-slate-900">
+                    {{ module.title }}
+                  </dt>
+                  <dd class="sm:col-span-2 text-sm text-slate-600 leading-relaxed">
+                    {{ module.description }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
 
         <!-- Engineering & Partners -->
-        <section class="pt-6 border-t border-slate-200/80 space-y-6">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">
-            Engineering &amp; Technology
-          </h2>
+        @defer (on viewport) {
+          <section class="pt-6 border-t border-slate-200/80 space-y-6">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Engineering &amp; Technology
+            </h2>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
-            @for (credit of credits; track credit.name) {
-              <div class="space-y-1.5">
-                <div class="text-xs font-medium text-slate-600">{{ credit.role }}</div>
-                <div class="text-sm font-semibold text-slate-900">{{ credit.name }}</div>
-                <p class="text-xs text-slate-600 leading-relaxed">{{ credit.summary }}</p>
-                <div class="pt-1">
-                  <a
-                    [href]="credit.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition"
-                  >
-                    {{ credit.linkLabel }} ↗
-                  </a>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+              @for (credit of credits; track credit.name) {
+                <div class="space-y-1.5">
+                  <div class="text-xs font-medium text-slate-600">{{ credit.role }}</div>
+                  <div class="text-sm font-semibold text-slate-900">{{ credit.name }}</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">{{ credit.summary }}</p>
+                  <div class="pt-1">
+                    <a
+                      [href]="credit.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition"
+                    >
+                      {{ credit.linkLabel }} ↗
+                    </a>
+                  </div>
                 </div>
-              </div>
-            }
-          </div>
-        </section>
+              }
+            </div>
+          </section>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       </div>
     </article>
   `,

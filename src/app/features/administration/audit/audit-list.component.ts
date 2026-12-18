@@ -61,6 +61,85 @@ import { formatUaeDateTime, uaeDateInput } from '../../../shared/utils/uae-forma
         }
       </bm-page-header>
 
+      <!-- FILTER TOOLBAR FORM -->
+      <form
+        (ngSubmit)="load(1)"
+        class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
+      >
+        <div>
+          <label
+            for="audit-date-from"
+            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            From Date
+          </label>
+          <input
+            id="audit-date-from"
+            name="date_from"
+            class="bm-input"
+            type="date"
+            [(ngModel)]="filters.date_from"
+          />
+        </div>
+        <div>
+          <label
+            for="audit-date-to"
+            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            To Date
+          </label>
+          <input
+            id="audit-date-to"
+            name="date_to"
+            class="bm-input"
+            type="date"
+            [(ngModel)]="filters.date_to"
+          />
+        </div>
+        <div>
+          <label
+            for="audit-search"
+            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Activity Search
+          </label>
+          <input
+            id="audit-search"
+            name="search"
+            class="bm-input"
+            [(ngModel)]="filters.search"
+            placeholder="Search activity or actor..."
+          />
+        </div>
+        <div>
+          <label
+            for="audit-action"
+            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Action Name
+          </label>
+          <input
+            id="audit-action"
+            name="action"
+            class="bm-input"
+            [(ngModel)]="filters.action"
+            placeholder="Action name..."
+          />
+        </div>
+        <div class="flex gap-2">
+          <button class="bm-btn bm-btn-primary text-xs flex-1 cursor-pointer" type="submit">
+            Apply
+          </button>
+          <button
+            class="bm-btn bm-btn-secondary text-xs cursor-pointer"
+            type="button"
+            (click)="reset()"
+          >
+            Reset
+          </button>
+        </div>
+      </form>
+
       <!-- TOP SUMMARY STRIP -->
       <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
         <div
@@ -145,85 +224,6 @@ import { formatUaeDateTime, uaeDateInput } from '../../../shared/utils/uae-forma
           </div>
         </div>
       </div>
-
-      <!-- FILTER TOOLBAR FORM -->
-      <form
-        (ngSubmit)="load(1)"
-        class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
-      >
-        <div>
-          <label
-            for="audit-date-from"
-            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-          >
-            From Date
-          </label>
-          <input
-            id="audit-date-from"
-            name="date_from"
-            class="bm-input"
-            type="date"
-            [(ngModel)]="filters.date_from"
-          />
-        </div>
-        <div>
-          <label
-            for="audit-date-to"
-            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-          >
-            To Date
-          </label>
-          <input
-            id="audit-date-to"
-            name="date_to"
-            class="bm-input"
-            type="date"
-            [(ngModel)]="filters.date_to"
-          />
-        </div>
-        <div>
-          <label
-            for="audit-search"
-            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-          >
-            Activity Search
-          </label>
-          <input
-            id="audit-search"
-            name="search"
-            class="bm-input"
-            [(ngModel)]="filters.search"
-            placeholder="Search activity or actor..."
-          />
-        </div>
-        <div>
-          <label
-            for="audit-action"
-            class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-          >
-            Action Name
-          </label>
-          <input
-            id="audit-action"
-            name="action"
-            class="bm-input"
-            [(ngModel)]="filters.action"
-            placeholder="Action name..."
-          />
-        </div>
-        <div class="flex gap-2">
-          <button class="bm-btn bm-btn-primary text-xs flex-1 cursor-pointer" type="submit">
-            Apply
-          </button>
-          <button
-            class="bm-btn bm-btn-secondary text-xs cursor-pointer"
-            type="button"
-            (click)="reset()"
-          >
-            Reset
-          </button>
-        </div>
-      </form>
 
       @if (loading()) {
         <bm-loading-state type="table"></bm-loading-state>
@@ -363,7 +363,11 @@ import { formatUaeDateTime, uaeDateInput } from '../../../shared/utils/uae-forma
 
         @if (paginationMeta()) {
           <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-            <bm-pagination [meta]="paginationMeta()!" (pageChange)="load($event)"></bm-pagination>
+            @defer (on viewport) {
+              <bm-pagination [meta]="paginationMeta()!" (pageChange)="load($event)"></bm-pagination>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
         }
       }

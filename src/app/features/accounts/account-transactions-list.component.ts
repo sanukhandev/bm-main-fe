@@ -331,32 +331,37 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
       </div>
     }
 
-    <bm-confirm-dialog
-      [isOpen]="confirmAction() !== null"
-      [title]="confirmTitle()"
-      [message]="confirmMessage()"
-      [confirmLabel]="confirmActionLabel()"
-      [isDanger]="confirmAction() === 'bounce' || confirmAction() === 'cancel'"
-      [isSubmitting]="actionBusy()"
-      (confirm)="submitChequeAction()"
-      (cancel)="closeConfirmation()"
-    ></bm-confirm-dialog>
+    @defer (when confirmAction() !== null) {
+      <bm-confirm-dialog
+        [isOpen]="confirmAction() !== null"
+        [title]="confirmTitle()"
+        [message]="confirmMessage()"
+        [confirmLabel]="confirmActionLabel()"
+        [isDanger]="confirmAction() === 'bounce' || confirmAction() === 'cancel'"
+        [isSubmitting]="actionBusy()"
+        (confirm)="submitChequeAction()"
+        (cancel)="closeConfirmation()"
+      ></bm-confirm-dialog>
+    }
 
-    <bm-receipt-cheque-modal
-      [isOpen]="selectedVoucherRow() !== null"
-      [transaction]="selectedVoucherRow()"
-      (close)="selectedVoucherRow.set(null)"
-    ></bm-receipt-cheque-modal>
+    @defer (when selectedVoucherRow() !== null) {
+      <bm-receipt-cheque-modal
+        [isOpen]="selectedVoucherRow() !== null"
+        [transaction]="selectedVoucherRow()"
+        (close)="selectedVoucherRow.set(null)"
+      ></bm-receipt-cheque-modal>
+    }
 
-    <bm-modal
-      [isOpen]="voidId() !== null"
-      title="Void Financial Document"
-      subtitle="The original document number and audit history will be permanently preserved."
-      size="sm"
-      [busy]="voiding()"
-      [error]="voidError()"
-      (closed)="closeVoid()"
-    >
+    @defer (when voidId() !== null) {
+      <bm-modal
+        [isOpen]="voidId() !== null"
+        title="Void Financial Document"
+        subtitle="The original document number and audit history will be permanently preserved."
+        size="sm"
+        [busy]="voiding()"
+        [error]="voidError()"
+        (closed)="closeVoid()"
+      >
       <form id="void-voucher-form" (ngSubmit)="submitVoid()" class="space-y-4 text-xs">
         <div>
           <label for="void-reason-input" class="block font-semibold text-slate-700 mb-1.5">
@@ -391,17 +396,19 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           {{ voiding() ? 'Voiding…' : 'Void Document' }}
         </button>
       </ng-container>
-    </bm-modal>
+      </bm-modal>
+    }
 
-    <bm-modal
-      [isOpen]="manualFormOpen()"
-      [title]="'Add New ' + (direction() === 'inward' ? 'Receipt' : 'Payment') + ' Voucher'"
-      subtitle="Post a manual transaction to this branch ledger."
-      size="lg"
-      [busy]="postingManual()"
-      [error]="manualError()"
-      (closed)="closeManualForm()"
-    >
+    @defer (when manualFormOpen()) {
+      <bm-modal
+        [isOpen]="manualFormOpen()"
+        [title]="'Add New ' + (direction() === 'inward' ? 'Receipt' : 'Payment') + ' Voucher'"
+        subtitle="Post a manual transaction to this branch ledger."
+        size="lg"
+        [busy]="postingManual()"
+        [error]="manualError()"
+        (closed)="closeManualForm()"
+      >
       <form id="manual-voucher-form" (ngSubmit)="submitManualTransaction()" class="space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -573,7 +580,8 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           {{ postingManual() ? 'Posting…' : 'Post Voucher' }}
         </button>
       </ng-container>
-    </bm-modal>
+      </bm-modal>
+    }
   `,
 })
 export class AccountTransactionsListComponent implements OnInit {

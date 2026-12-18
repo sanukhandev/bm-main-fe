@@ -502,10 +502,14 @@ const NON_VOIDABLE_STATUSES = new Set(['void', 'voided', 'paid', 'converted']);
         </div>
 
         <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
-          <bm-pagination
-            [meta]="paginationMeta()"
-            (pageChange)="currentPage.set($event)"
-          ></bm-pagination>
+          @defer (on viewport) {
+            <bm-pagination
+              [meta]="paginationMeta()"
+              (pageChange)="currentPage.set($event)"
+            ></bm-pagination>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
         </div>
       }
     </div>

@@ -367,11 +367,13 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
       }
     }
 
-    <bm-receipt-cheque-modal
-      [isOpen]="selectedVoucherRow() !== null"
-      [transaction]="selectedVoucherRow()"
-      (close)="selectedVoucherRow.set(null)"
-    ></bm-receipt-cheque-modal>
+    @defer (when selectedVoucherRow() !== null) {
+      <bm-receipt-cheque-modal
+        [isOpen]="selectedVoucherRow() !== null"
+        [transaction]="selectedVoucherRow()"
+        (close)="selectedVoucherRow.set(null)"
+      ></bm-receipt-cheque-modal>
+    }
   `,
 })
 export class PettyCashComponent implements OnInit {

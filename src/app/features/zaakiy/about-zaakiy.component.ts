@@ -63,48 +63,6 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
         </div>
       </section>
 
-      <!-- How It Works -->
-      <section class="pt-8 border-t border-slate-200/80 space-y-6">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-          How It Works
-        </h2>
-
-        <ol class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
-          @for (step of steps; track step.num) {
-            <li class="space-y-1">
-              <div class="text-xs font-semibold text-emerald-700">{{ step.num }}</div>
-              <div class="text-sm font-medium text-slate-950">{{ step.title }}</div>
-              <p class="text-sm text-slate-600 leading-relaxed">{{ step.desc }}</p>
-            </li>
-          }
-        </ol>
-      </section>
-
-      <!-- Capabilities & Safety Boundaries -->
-      <section class="pt-8 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-10">
-        <div class="space-y-4">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Capabilities
-          </h2>
-          <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
-            @for (item of capabilities; track item) {
-              <li>{{ item }}</li>
-            }
-          </ul>
-        </div>
-
-        <div class="space-y-4">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-            Hard Safety Boundaries
-          </h2>
-          <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
-            @for (rule of boundaries; track rule) {
-              <li>{{ rule }}</li>
-            }
-          </ul>
-        </div>
-      </section>
-
       <!-- Try Asking -->
       <section class="pt-8 border-t border-slate-200/80 space-y-4">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -124,6 +82,56 @@ import { ZaakiyOrbComponent } from './components/zaakiy-orb.component';
           }
         </div>
       </section>
+
+      <!-- How It Works -->
+      @defer (on viewport) {
+        <section class="pt-8 border-t border-slate-200/80 space-y-6">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            How It Works
+          </h2>
+
+          <ol class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
+            @for (step of steps; track step.num) {
+              <li class="space-y-1">
+                <div class="text-xs font-semibold text-emerald-700">{{ step.num }}</div>
+                <div class="text-sm font-medium text-slate-950">{{ step.title }}</div>
+                <p class="text-sm text-slate-600 leading-relaxed">{{ step.desc }}</p>
+              </li>
+            }
+          </ol>
+        </section>
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
+
+      <!-- Capabilities & Safety Boundaries -->
+      @defer (on viewport) {
+        <section class="pt-8 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-10">
+          <div class="space-y-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Capabilities
+            </h2>
+            <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
+              @for (item of capabilities; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
+
+          <div class="space-y-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Hard Safety Boundaries
+            </h2>
+            <ul class="list-disc pl-5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
+              @for (rule of boundaries; track rule) {
+                <li>{{ rule }}</li>
+              }
+            </ul>
+          </div>
+        </section>
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
     </article>
   `,
   styles: [],

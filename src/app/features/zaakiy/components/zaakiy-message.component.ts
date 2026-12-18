@@ -102,9 +102,9 @@ let activeVoiceStopper: (() => void) | null = null;
         }
 
         <!-- Structured Data Blocks -->
-        @if (message.role === 'model' && message.blocks.length > 0) {
+        @if (message.role === 'model' && contentBlocks.length > 0) {
           <div class="mt-3 space-y-3.5 w-full">
-            @for (block of message.blocks; track $index) {
+            @for (block of contentBlocks; track $index) {
               <!-- Summary Metrics -->
               @if (block.type === 'summary' && block.metrics?.length) {
                 <div class="py-3 border-y border-slate-100 space-y-2">
@@ -189,43 +189,63 @@ let activeVoiceStopper: (() => void) | null = null;
 
               <!-- Dedicated Analytics Cards -->
               @if (block.type === 'comparison' && block.comparisons?.length) {
-                <div class="space-y-2">
-                  @for (comparison of block.comparisons; track $index) {
-                    <bm-zaakiy-comparison-card [comparison]="comparison" />
-                  }
-                </div>
+                @defer (on viewport) {
+                  <div class="space-y-2">
+                    @for (comparison of block.comparisons; track $index) {
+                      <bm-zaakiy-comparison-card [comparison]="comparison" />
+                    }
+                  </div>
+                } @placeholder {
+                  <div aria-hidden="true"></div>
+                }
               }
 
               @if (block.type === 'trend' && block.trends?.length) {
-                <div class="space-y-2">
-                  @for (trend of block.trends; track $index) {
-                    <bm-zaakiy-trend-card [trend]="trend" />
-                  }
-                </div>
+                @defer (on viewport) {
+                  <div class="space-y-2">
+                    @for (trend of block.trends; track $index) {
+                      <bm-zaakiy-trend-card [trend]="trend" />
+                    }
+                  </div>
+                } @placeholder {
+                  <div aria-hidden="true"></div>
+                }
               }
 
               @if (block.type === 'explanation' && block.explanations?.length) {
-                <div class="space-y-2">
-                  @for (exp of block.explanations; track $index) {
-                    <bm-zaakiy-explanation-card [explanation]="exp" />
-                  }
-                </div>
+                @defer (on viewport) {
+                  <div class="space-y-2">
+                    @for (exp of block.explanations; track $index) {
+                      <bm-zaakiy-explanation-card [explanation]="exp" />
+                    }
+                  </div>
+                } @placeholder {
+                  <div aria-hidden="true"></div>
+                }
               }
 
               @if (block.type === 'anomalies' && block.anomalies?.length) {
-                <div class="space-y-2">
-                  @for (anomaly of block.anomalies; track $index) {
-                    <bm-zaakiy-anomaly-card [anomaly]="anomaly" />
-                  }
-                </div>
+                @defer (on viewport) {
+                  <div class="space-y-2">
+                    @for (anomaly of block.anomalies; track $index) {
+                      <bm-zaakiy-anomaly-card [anomaly]="anomaly" />
+                    }
+                  </div>
+                } @placeholder {
+                  <div aria-hidden="true"></div>
+                }
               }
 
               @if (block.type === 'workflow' && block.workflow) {
-                <bm-zaakiy-workflow
-                  [title]="block.workflow.title"
-                  [mermaid]="block.workflow.mermaid"
-                  [altText]="block.workflow.alt_text"
-                />
+                @defer (on viewport) {
+                  <bm-zaakiy-workflow
+                    [title]="block.workflow.title"
+                    [mermaid]="block.workflow.mermaid"
+                    [altText]="block.workflow.alt_text"
+                  />
+                } @placeholder {
+                  <div aria-hidden="true"></div>
+                }
               }
 
               <!-- Warnings -->
@@ -259,22 +279,6 @@ let activeVoiceStopper: (() => void) | null = null;
                   (onReject)="onRejectProposal.emit($event)"
                   (onNavigate)="onNavigate.emit($event)"
                 />
-              }
-
-              <!-- Follow-Up Suggestions -->
-              @if (block.type === 'suggestions' && block.suggestions?.length && isLast) {
-                <div class="pt-2 border-t border-slate-100 divide-y divide-slate-100/80">
-                  @for (sug of block.suggestions!.slice(0, 3); track sug) {
-                    <button
-                      type="button"
-                      (click)="onSelectPrompt.emit(sug)"
-                      class="w-full text-left py-2 px-1 text-[13px] text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition flex items-center justify-between gap-2 cursor-pointer group"
-                    >
-                      <span>{{ sug }}</span>
-                      <span class="text-slate-500 group-hover:text-emerald-700 transition" aria-hidden="true">→</span>
-                    </button>
-                  }
-                </div>
               }
             }
           </div>
@@ -396,6 +400,24 @@ let activeVoiceStopper: (() => void) | null = null;
               <span role="alert" class="w-full text-rose-700">{{ voiceError() }}</span>
             }
           </div>
+        }
+
+        <!-- Follow-Up Suggestions -->
+        @if (message.role === 'model' && isLast && suggestionBlocks.length > 0) {
+          @for (block of suggestionBlocks; track $index) {
+            <div class="pt-2 border-t border-slate-100 divide-y divide-slate-100/80">
+              @for (sug of block.suggestions!.slice(0, 3); track sug) {
+                <button
+                  type="button"
+                  (click)="onSelectPrompt.emit(sug)"
+                  class="w-full text-left py-2 px-1 text-[13px] text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded transition flex items-center justify-between gap-2 cursor-pointer group"
+                >
+                  <span>{{ sug }}</span>
+                  <span class="text-slate-500 group-hover:text-emerald-700 transition" aria-hidden="true">→</span>
+                </button>
+              }
+            </div>
+          }
         }
       </div>
     </div>
@@ -595,6 +617,16 @@ export class ZaakiyMessageComponent implements OnDestroy {
       result_label: state.result_label ?? proposal.result_label,
       result_route: state.result_route ?? proposal.result_route,
     };
+  }
+
+  get contentBlocks(): ZaakiyStructuredBlock[] {
+    return (this.message.blocks ?? []).filter((block) => block.type !== 'suggestions');
+  }
+
+  get suggestionBlocks(): ZaakiyStructuredBlock[] {
+    return (this.message.blocks ?? []).filter(
+      (block) => block.type === 'suggestions' && !!block.suggestions?.length,
+    );
   }
 
   get resolvedActions(): ZaakiyNavigationAction[] {

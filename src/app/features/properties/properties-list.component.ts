@@ -309,137 +309,139 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
       </div>
     </div>
 
-    @if (filtersExpanded()) {
-      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-6 shadow-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label for="filter-usage" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Usage
-            </label>
-            <select
-              id="filter-usage"
-              [value]="detailFilters().usage"
-              (change)="onDetailFilterSelect('usage', $event)"
-              class="bm-input w-full text-xs"
-            >
-              <option value="">All usages</option>
-              <option value="residential">Residential</option>
-              <option value="commercial">Commercial</option>
-              <option value="residential_commercial">Residential/Commercial</option>
-              <option value="others">Others</option>
-            </select>
-          </div>
-          <div>
-            <label for="filter-owner" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Owner
-            </label>
-            <bm-combobox
-              inputId="filter-owner"
-              ariaLabel="Filter by owner"
-              [ngModel]="detailFilters().owner_customer_id || null"
-              (change)="onOwnerFilterChange($event)"
-              (searchChange)="loadOwners($event)"
-              [options]="ownerOptions()"
-              placeholder="All owners"
-              searchPlaceholder="Search owner..."
-            ></bm-combobox>
-          </div>
-          <div>
-            <label for="filter-city" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              City
-            </label>
-            <input
-              id="filter-city"
-              [value]="detailFilters().city"
-              (input)="onDetailFilterInput('city', $event)"
-              class="bm-input w-full text-xs"
-              placeholder="Filter by city"
-            />
-          </div>
-          <div>
-            <label
-              for="filter-landmark"
-              class="block text-[11px] font-semibold text-slate-600 mb-1"
-            >
-              Landmark
-            </label>
-            <input
-              id="filter-landmark"
-              [value]="detailFilters().landmark"
-              (input)="onDetailFilterInput('landmark', $event)"
-              class="bm-input w-full text-xs"
-              placeholder="Filter by landmark"
-            />
-          </div>
-          <div>
-            <label for="filter-emirate" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Emirate / State
-            </label>
-            <input
-              id="filter-emirate"
-              [value]="detailFilters().state_or_emirate"
-              (input)="onDetailFilterInput('state_or_emirate', $event)"
-              class="bm-input w-full text-xs"
-              placeholder="Filter by emirate"
-            />
-          </div>
-          <div>
-            <label for="filter-country" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Country code
-            </label>
-            <input
-              id="filter-country"
-              [value]="detailFilters().country_code"
-              (input)="onDetailFilterInput('country_code', $event)"
-              maxlength="2"
-              class="bm-input w-full text-xs uppercase"
-              placeholder="e.g. AE"
-            />
-          </div>
-          <div>
-            <label
-              for="filter-occupancy"
-              class="block text-[11px] font-semibold text-slate-600 mb-1"
-            >
-              Occupancy
-            </label>
-            <select
-              id="filter-occupancy"
-              [value]="detailFilters().occupancy_status"
-              (change)="onDetailFilterSelect('occupancy_status', $event)"
-              class="bm-input w-full text-xs"
-            >
-              <option value="">Any occupancy</option>
-              <option value="vacant">Vacant</option>
-              <option value="partially_occupied">Partially occupied</option>
-              <option value="occupied">Occupied</option>
-            </select>
-          </div>
-          <div>
-            <span class="block text-[11px] font-semibold text-slate-600 mb-1">Area (sq ft)</span>
-            <div class="flex gap-2">
-              <input
-                type="number"
-                min="0"
-                [value]="detailFilters().area_min"
-                (input)="onDetailFilterInput('area_min', $event)"
+    @defer (when filtersExpanded()) {
+      @if (filtersExpanded()) {
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 mb-6 shadow-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label for="filter-usage" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Usage
+              </label>
+              <select
+                id="filter-usage"
+                [value]="detailFilters().usage"
+                (change)="onDetailFilterSelect('usage', $event)"
                 class="bm-input w-full text-xs"
-                placeholder="Min"
-                aria-label="Minimum area"
-              />
+              >
+                <option value="">All usages</option>
+                <option value="residential">Residential</option>
+                <option value="commercial">Commercial</option>
+                <option value="residential_commercial">Residential/Commercial</option>
+                <option value="others">Others</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-owner" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Owner
+              </label>
+              <bm-combobox
+                inputId="filter-owner"
+                ariaLabel="Filter by owner"
+                [ngModel]="detailFilters().owner_customer_id || null"
+                (change)="onOwnerFilterChange($event)"
+                (searchChange)="loadOwners($event)"
+                [options]="ownerOptions()"
+                placeholder="All owners"
+                searchPlaceholder="Search owner..."
+              ></bm-combobox>
+            </div>
+            <div>
+              <label for="filter-city" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                City
+              </label>
               <input
-                type="number"
-                min="0"
-                [value]="detailFilters().area_max"
-                (input)="onDetailFilterInput('area_max', $event)"
+                id="filter-city"
+                [value]="detailFilters().city"
+                (input)="onDetailFilterInput('city', $event)"
                 class="bm-input w-full text-xs"
-                placeholder="Max"
-                aria-label="Maximum area"
+                placeholder="Filter by city"
               />
+            </div>
+            <div>
+              <label
+                for="filter-landmark"
+                class="block text-[11px] font-semibold text-slate-600 mb-1"
+              >
+                Landmark
+              </label>
+              <input
+                id="filter-landmark"
+                [value]="detailFilters().landmark"
+                (input)="onDetailFilterInput('landmark', $event)"
+                class="bm-input w-full text-xs"
+                placeholder="Filter by landmark"
+              />
+            </div>
+            <div>
+              <label for="filter-emirate" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Emirate / State
+              </label>
+              <input
+                id="filter-emirate"
+                [value]="detailFilters().state_or_emirate"
+                (input)="onDetailFilterInput('state_or_emirate', $event)"
+                class="bm-input w-full text-xs"
+                placeholder="Filter by emirate"
+              />
+            </div>
+            <div>
+              <label for="filter-country" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                Country code
+              </label>
+              <input
+                id="filter-country"
+                [value]="detailFilters().country_code"
+                (input)="onDetailFilterInput('country_code', $event)"
+                maxlength="2"
+                class="bm-input w-full text-xs uppercase"
+                placeholder="e.g. AE"
+              />
+            </div>
+            <div>
+              <label
+                for="filter-occupancy"
+                class="block text-[11px] font-semibold text-slate-600 mb-1"
+              >
+                Occupancy
+              </label>
+              <select
+                id="filter-occupancy"
+                [value]="detailFilters().occupancy_status"
+                (change)="onDetailFilterSelect('occupancy_status', $event)"
+                class="bm-input w-full text-xs"
+              >
+                <option value="">Any occupancy</option>
+                <option value="vacant">Vacant</option>
+                <option value="partially_occupied">Partially occupied</option>
+                <option value="occupied">Occupied</option>
+              </select>
+            </div>
+            <div>
+              <span class="block text-[11px] font-semibold text-slate-600 mb-1">Area (sq ft)</span>
+              <div class="flex gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  [value]="detailFilters().area_min"
+                  (input)="onDetailFilterInput('area_min', $event)"
+                  class="bm-input w-full text-xs"
+                  placeholder="Min"
+                  aria-label="Minimum area"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  [value]="detailFilters().area_max"
+                  (input)="onDetailFilterInput('area_max', $event)"
+                  class="bm-input w-full text-xs"
+                  placeholder="Max"
+                  aria-label="Maximum area"
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      }
     }
 
     <!-- Data Table Container -->
@@ -650,27 +652,33 @@ const emptyDetailFilters = (): PropertyListDetailFilters => ({
         }
       </div>
 
-      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
-        <bm-pagination
-          [meta]="paginationMeta()"
-          (pageChange)="onPageChange($event)"
-        ></bm-pagination>
-      </div>
+      @defer (on viewport) {
+        <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+          <bm-pagination
+            [meta]="paginationMeta()"
+            (pageChange)="onPageChange($event)"
+          ></bm-pagination>
+        </div>
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
     }
 
-    <bm-confirm-dialog
-      [isOpen]="archiveDialogOpen()"
-      title="Archive Property"
-      [message]="
-        'Are you sure you want to archive property ' + (selectedProperty()?.name || '') + '?'
-      "
-      confirmLabel="Archive Property"
-      [isDanger]="true"
-      [isSubmitting]="isArchiving()"
-      [errorMessage]="archiveError()"
-      (confirm)="executeArchive()"
-      (cancel)="closeArchiveDialog()"
-    ></bm-confirm-dialog>
+    @defer (when archiveDialogOpen()) {
+      <bm-confirm-dialog
+        [isOpen]="archiveDialogOpen()"
+        title="Archive Property"
+        [message]="
+          'Are you sure you want to archive property ' + (selectedProperty()?.name || '') + '?'
+        "
+        confirmLabel="Archive Property"
+        [isDanger]="true"
+        [isSubmitting]="isArchiving()"
+        [errorMessage]="archiveError()"
+        (confirm)="executeArchive()"
+        (cancel)="closeArchiveDialog()"
+      ></bm-confirm-dialog>
+    }
   `,
 })
 export class PropertiesListComponent implements OnInit {

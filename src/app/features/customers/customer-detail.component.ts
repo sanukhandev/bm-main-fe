@@ -663,121 +663,125 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <!-- BENTO CARD 3: FINANCIAL TRANSACTIONS LEDGER -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-5 w-5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 class="text-base font-bold text-slate-900">Transaction History</h3>
-                    <p class="text-xs text-slate-600">Financial receipts and payment audit log</p>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-base font-bold text-slate-900">Transaction History</h3>
+                      <p class="text-xs text-slate-600">Financial receipts and payment audit log</p>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              @if (profile()?.financial_restricted) {
-                <div class="p-6 text-center bg-amber-50/60 rounded-xl border border-amber-200/60">
-                  <p class="text-xs text-amber-800 font-medium">
-                    Financial transaction history requires Accounts permission.
-                  </p>
-                </div>
-              } @else if (profile()?.transactions?.data?.length) {
-                <div class="space-y-3">
-                  @for (transaction of profile()!.transactions.data; track transaction.id) {
-                    <bm-record-card
-                      [compact]="true"
-                      [accent]="transaction.direction === 'inward' ? 'emerald' : 'rose'"
-                    >
-                      <div card-header class="flex flex-wrap items-center gap-2">
-                        <a
-                          [routerLink]="receiptRoute(transaction.direction)"
-                          [queryParams]="{ search: transaction.document_no }"
-                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline font-mono"
-                        >
-                          {{ transaction.document_no }}
-                        </a>
-                        <bm-status-badge [status]="transaction.direction"></bm-status-badge>
-                        <bm-status-badge [status]="transaction.status"></bm-status-badge>
-                      </div>
+                @if (profile()?.financial_restricted) {
+                  <div class="p-6 text-center bg-amber-50/60 rounded-xl border border-amber-200/60">
+                    <p class="text-xs text-amber-800 font-medium">
+                      Financial transaction history requires Accounts permission.
+                    </p>
+                  </div>
+                } @else if (profile()?.transactions?.data?.length) {
+                  <div class="space-y-3">
+                    @for (transaction of profile()!.transactions.data; track transaction.id) {
+                      <bm-record-card
+                        [compact]="true"
+                        [accent]="transaction.direction === 'inward' ? 'emerald' : 'rose'"
+                      >
+                        <div card-header class="flex flex-wrap items-center gap-2">
+                          <a
+                            [routerLink]="receiptRoute(transaction.direction)"
+                            [queryParams]="{ search: transaction.document_no }"
+                            class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline font-mono"
+                          >
+                            {{ transaction.document_no }}
+                          </a>
+                          <bm-status-badge [status]="transaction.direction"></bm-status-badge>
+                          <bm-status-badge [status]="transaction.status"></bm-status-badge>
+                        </div>
 
-                      <div card-actions class="flex flex-wrap items-center gap-2">
-                        <div class="text-sm font-extrabold text-slate-900 tabular-nums">
-                          <bm-money
-                            [amount]="transaction.amount"
-                            size="0.85em"
-                            symbolClass="text-slate-600"
-                          />
+                        <div card-actions class="flex flex-wrap items-center gap-2">
+                          <div class="text-sm font-extrabold text-slate-900 tabular-nums">
+                            <bm-money
+                              [amount]="transaction.amount"
+                              size="0.85em"
+                              symbolClass="text-slate-600"
+                            />
+                          </div>
+                          <a
+                            [routerLink]="receiptRoute(transaction.direction)"
+                            [queryParams]="{ search: transaction.document_no }"
+                            class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
+                          >
+                            {{ transaction.direction === 'inward' ? 'View Receipt' : 'View Voucher' }}
+                          </a>
                         </div>
-                        <a
-                          [routerLink]="receiptRoute(transaction.direction)"
-                          [queryParams]="{ search: transaction.document_no }"
-                          class="min-h-9 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 inline-flex items-center text-xs font-semibold transition"
-                        >
-                          {{ transaction.direction === 'inward' ? 'View Receipt' : 'View Voucher' }}
-                        </a>
-                      </div>
 
-                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        <div>
-                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            Date
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                          <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Date
+                            </div>
+                            <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                              {{ formatDate(transaction.transaction_date) }}
+                            </div>
                           </div>
-                          <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
-                            {{ formatDate(transaction.transaction_date) }}
+                          <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Payment Mode
+                            </div>
+                            <div class="mt-0.5 font-semibold text-slate-800 capitalize">
+                              {{ transaction.payment_mode.replace('_', ' ') }}
+                            </div>
+                          </div>
+                          <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Linked Agreements
+                            </div>
+                            <div class="mt-0.5 font-semibold text-slate-700">
+                              {{ transaction.agreement_numbers.join(', ') || '—' }}
+                            </div>
                           </div>
                         </div>
-                        <div>
-                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            Payment Mode
-                          </div>
-                          <div class="mt-0.5 font-semibold text-slate-800 capitalize">
-                            {{ transaction.payment_mode.replace('_', ' ') }}
-                          </div>
-                        </div>
-                        <div>
-                          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            Linked Agreements
-                          </div>
-                          <div class="mt-0.5 font-semibold text-slate-700">
-                            {{ transaction.agreement_numbers.join(', ') || '—' }}
-                          </div>
-                        </div>
-                      </div>
-                    </bm-record-card>
+                      </bm-record-card>
+                    }
+                  </div>
+                  @if (profile()!.transactions.truncated) {
+                    <p class="text-[11px] text-slate-600 mt-2 font-medium">
+                      Showing the latest 100 transactions.
+                    </p>
                   }
-                </div>
-                @if (profile()!.transactions.truncated) {
-                  <p class="text-[11px] text-slate-600 mt-2 font-medium">
-                    Showing the latest 100 transactions.
-                  </p>
+                } @else {
+                  <div
+                    class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200"
+                  >
+                    <p class="text-xs text-slate-600 font-medium">
+                      No recorded transactions for this profile.
+                    </p>
+                  </div>
                 }
-              } @else {
-                <div
-                  class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200"
-                >
-                  <p class="text-xs text-slate-600 font-medium">
-                    No recorded transactions for this profile.
-                  </p>
-                </div>
-              }
-            </div>
+              </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
 
           <!-- RIGHT COLUMN (Col 4): Master Identity & Contact Information -->
@@ -896,56 +900,64 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             }
 
             <!-- ADDRESS & LOCATION CARD -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-              <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
-                Address & Location
-              </h3>
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+                <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+                  Address & Location
+                </h3>
 
-              <div class="text-xs space-y-2 text-slate-700 font-medium leading-relaxed">
-                <div class="text-slate-900 font-semibold">
-                  {{ customer()!.address_line_1 || 'No street address provided.' }}
-                </div>
-                @if (customer()!.address_line_2) {
-                  <div>{{ customer()!.address_line_2 }}</div>
-                }
-                <div
-                  class="pt-2 border-t border-slate-100 flex items-center gap-2 text-slate-600 font-semibold"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4 text-emerald-600 shrink-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
+                <div class="text-xs space-y-2 text-slate-700 font-medium leading-relaxed">
+                  <div class="text-slate-900 font-semibold">
+                    {{ customer()!.address_line_1 || 'No street address provided.' }}
+                  </div>
+                  @if (customer()!.address_line_2) {
+                    <div>{{ customer()!.address_line_2 }}</div>
+                  }
+                  <div
+                    class="pt-2 border-t border-slate-100 flex items-center gap-2 text-slate-600 font-semibold"
                   >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                  </svg>
-                  <span>
-                    {{ customer()!.city || '—'
-                    }}{{ customer()!.state_or_emirate ? ', ' + customer()!.state_or_emirate : ''
-                    }}{{ customer()!.country_code ? ' (' + customer()!.country_code + ')' : '' }}
-                  </span>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4 text-emerald-600 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                    </svg>
+                    <span>
+                      {{ customer()!.city || '—'
+                      }}{{ customer()!.state_or_emirate ? ', ' + customer()!.state_or_emirate : ''
+                      }}{{ customer()!.country_code ? ' (' + customer()!.country_code + ')' : '' }}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
 
             <!-- NOTES CARD -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-3">
-              <h3 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-                Internal Notes
-              </h3>
-              <p
-                class="text-xs text-slate-600 leading-relaxed italic bg-slate-50 p-3.5 rounded-xl border border-slate-100"
-              >
-                {{ customer()!.notes || 'No additional notes recorded.' }}
-              </p>
-            </div>
+            @defer (on viewport) {
+              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-3">
+                <h3 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
+                  Internal Notes
+                </h3>
+                <p
+                  class="text-xs text-slate-600 leading-relaxed italic bg-slate-50 p-3.5 rounded-xl border border-slate-100"
+                >
+                  {{ customer()!.notes || 'No additional notes recorded.' }}
+                </p>
+              </div>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
         </div>
       }

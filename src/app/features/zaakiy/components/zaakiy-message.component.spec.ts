@@ -1,25 +1,30 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { ZaakiyMessageComponent, ZaakiyMessageModel } from './zaakiy-message.component';
 
 describe('ZaakiyMessageComponent', () => {
-  const createComponent = (message: ZaakiyMessageModel, isLoading = false, isLast = true) => {
+  const createComponent = async (message: ZaakiyMessageModel, isLoading = false, isLast = true) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ZaakiyMessageComponent],
       providers: [provideRouter([])],
     });
+    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(ZaakiyMessageComponent);
     fixture.componentInstance.message = message;
     fixture.componentInstance.isLoading = isLoading;
     fixture.componentInstance.isLast = isLast;
     fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    fixture.detectChanges();
     return fixture;
   };
 
-  it('routes tenant and owner customer records to /app/customers/:id and agreements to agreement routes', () => {
-    const fixture = createComponent({ role: 'model', text: 'Ok', blocks: [] });
+  it('routes tenant and owner customer records to /app/customers/:id and agreements to agreement routes', async () => {
+    const fixture = await createComponent({ role: 'model', text: 'Ok', blocks: [] });
     const component = fixture.componentInstance;
 
     expect(component.recordRoute({ type: 'tenant', id: 42 })).toBe('/app/customers/42');
@@ -32,8 +37,8 @@ describe('ZaakiyMessageComponent', () => {
     expect(component.recordRoute({ type: 'work_order', id: 14 })).toBe('/app/maintenance/work-orders/14');
   });
 
-  it('renders dedicated comparison, trend, explanation, and anomaly cards using backend DTO fields', () => {
-    const fixture = createComponent({
+  it('renders dedicated comparison, trend, explanation, and anomaly cards using backend DTO fields', async () => {
+    const fixture = await createComponent({
       role: 'model',
       text: 'Summary ready.',
       blocks: [
@@ -102,8 +107,8 @@ describe('ZaakiyMessageComponent', () => {
     expect(el.textContent).not.toContain('[object Object]');
   });
 
-  it('keeps per-message navigation actions on earlier messages and formats query parameters', () => {
-    const fixture = createComponent(
+  it('keeps per-message navigation actions on earlier messages and formats query parameters', async () => {
+    const fixture = await createComponent(
       {
         role: 'model',
         text: 'Tenant overview.',
@@ -127,8 +132,8 @@ describe('ZaakiyMessageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/app/reports/tenant-outstanding?customer_id=42');
   });
 
-  it('displays live statusLabel while streaming before tokens arrive', () => {
-    const fixture = createComponent(
+  it('displays live statusLabel while streaming before tokens arrive', async () => {
+    const fixture = await createComponent(
       {
         role: 'model',
         text: '',
@@ -142,8 +147,8 @@ describe('ZaakiyMessageComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Analyzing branch data...');
   });
 
-  it('renders disambiguation candidates, HITL action proposals, and feedback controls', () => {
-    const fixture = createComponent(
+  it('renders disambiguation candidates, HITL action proposals, and feedback controls', async () => {
+    const fixture = await createComponent(
       {
         id: 77,
         role: 'model',
@@ -197,8 +202,8 @@ describe('ZaakiyMessageComponent', () => {
     expect(feedbackSpy).toHaveBeenCalledWith({ messageId: 77, feedback: 'helpful' });
   });
 
-  it('parses Markdown bullet lists before inline italics so * Lease *AGR-101* expires renders cleanly', () => {
-    const fixture = createComponent({
+  it('parses Markdown bullet lists before inline italics so * Lease *AGR-101* expires renders cleanly', async () => {
+    const fixture = await createComponent({
       role: 'model',
       text: '* Lease *AGR-101* expires next week',
       blocks: [],
@@ -211,8 +216,8 @@ describe('ZaakiyMessageComponent', () => {
     expect(li?.textContent?.trim()).toBe('Lease AGR-101 expires next week');
   });
 
-  it('routes financial record types and never prepends AED to percent or days explanations', () => {
-    const fixture = createComponent({
+  it('routes financial record types and never prepends AED to percent or days explanations', async () => {
+    const fixture = await createComponent({
       role: 'model',
       text: 'Analysis ready.',
       blocks: [

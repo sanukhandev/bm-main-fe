@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { WorkOrderDetailComponent } from './work-order-detail.component';
@@ -43,6 +43,7 @@ describe('WorkOrderDetailComponent', () => {
     };
 
     await TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       imports: [WorkOrderDetailComponent],
       providers: [
         provideRouter([]),
@@ -103,6 +104,8 @@ describe('WorkOrderDetailComponent', () => {
     });
 
     component.savePayment();
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.error()).toBeNull();

@@ -9,7 +9,7 @@ import { BranchContextService } from '../../core/branch-context/branch-context.s
 import { AccountTransactionsListComponent } from './account-transactions-list.component';
 
 describe('AccountTransactionsListComponent', () => {
-  function setup() {
+  async function setup() {
     const getTransactions = vi.fn().mockReturnValue(
       of({
         data: [],
@@ -56,14 +56,15 @@ describe('AccountTransactionsListComponent', () => {
         },
       ],
     });
+    await TestBed.compileComponents();
 
     const fixture = TestBed.createComponent(AccountTransactionsListComponent);
     fixture.detectChanges();
     return { fixture, component: fixture.componentInstance, getTransactions };
   }
 
-  it('automatically sets paymentMode to cheque and propagates cheque_status when selecting a cheque status', () => {
-    const { component, getTransactions } = setup();
+  it('automatically sets paymentMode to cheque and propagates cheque_status when selecting a cheque status', async () => {
+    const { component, getTransactions } = await setup();
     getTransactions.mockClear();
 
     component.onChequeStatusChange('deposited');
@@ -80,8 +81,8 @@ describe('AccountTransactionsListComponent', () => {
     );
   });
 
-  it('triggers server-side getTransactions with page 1 on search change', () => {
-    const { component, getTransactions } = setup();
+  it('triggers server-side getTransactions with page 1 on search change', async () => {
+    const { component, getTransactions } = await setup();
     getTransactions.mockClear();
 
     component.onSearchChange('RV-2026-001');

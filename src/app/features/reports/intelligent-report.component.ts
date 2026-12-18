@@ -267,85 +267,6 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
           </span>
         </div>
 
-        <!-- REPORT AUTHORITY & DATA BASIS -->
-        <section
-          class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50 p-5 sm:p-6 shadow-2xs"
-        >
-          <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-            <div class="flex items-start gap-3">
-              <div
-                class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 12c0 5.591 3.824 10.291 9 11.622C17.176 22.291 21 17.591 21 12c0-1.04-.133-2.049-.382-3.016z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-sm font-extrabold text-slate-900">Authoritative ERP snapshot</h2>
-                  <span
-                    class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800"
-                  >
-                    Deterministic analysis
-                  </span>
-                </div>
-                <p class="text-xs leading-relaxed text-slate-600 mt-1 max-w-3xl">
-                  This is not a free-form generative-AI answer. The figures are calculated by the
-                  backend from records available to your current branch context; findings are
-                  triggered by documented business rules and can be traced back to ERP records.
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                {{ report()!.scope.label }}
-              </span>
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                Posted transactions
-              </span>
-              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                Review before statutory use
-              </span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-4 border-t border-slate-200/70">
-            <div>
-              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                Included source records
-              </h3>
-              <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
-                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Posted inward and outward account transactions</li>
-                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Tenant and owner installment schedules and allocations</li>
-                <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Active properties, occupancy links, and agreement dates</li>
-              </ul>
-            </div>
-            <div>
-              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
-                Interpretation guardrails
-              </h3>
-              <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
-                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Leakage findings are alerts for review, not confirmed fraud</li>
-                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Operational result is income less cost captured in this ERP</li>
-                <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Use linked source records and the accounting note for final decisions</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
         <!-- 1. EDITORIAL HERO CARD: OPERATIONAL PROFIT / LOSS & LIQUIDITY -->
         <div
           class="rounded-2xl sm:rounded-3xl border border-[#E2E8F0] bg-white relative overflow-hidden p-6 sm:p-8 shadow-[0_12px_36px_rgba(15,23,42,0.06)] hover:shadow-[0_20px_45px_rgba(15,23,42,0.09)] transition-all duration-300 min-h-[280px] flex flex-col justify-between"
@@ -705,739 +626,59 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
               </div>
             }
           </section>
-
-          <!-- Zaakiy Operational Skills Hub -->
-          <section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-6">
-            <div
-              class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100"
-            >
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Zaakiy Operational Skills</h2>
-                <p class="text-xs text-slate-600">
-                  Live branch intelligence powered by Zaakiy’s five deterministic analytical skills
-                </p>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Operational skill views">
-                @for (tab of skillTabs; track tab.key) {
-                  <button
-                    type="button"
-                    role="tab"
-                    [attr.aria-selected]="activeSkill() === tab.key"
-                    (click)="activeSkill.set(tab.key)"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-                    [class.bg-slate-900]="activeSkill() === tab.key"
-                    [class.text-white]="activeSkill() === tab.key"
-                    [class.bg-slate-100]="activeSkill() !== tab.key"
-                    [class.text-slate-700]="activeSkill() !== tab.key"
-                    [class.hover:bg-slate-200]="activeSkill() !== tab.key"
-                  >
-                    {{ tab.label }}
-                  </button>
-                }
-              </div>
-            </div>
-
-            <div class="space-y-8">
-              <!-- SKILL 1: COLLECTIONS HEALTH -->
-              @if (activeSkill() === 'all' || activeSkill() === 'collections') {
-                <div class="space-y-4">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-900">
-                        {{ zaakiy.skills.collections.title }}
-                      </h3>
-                      <p class="text-xs text-slate-600">
-                        Tenant collection velocity, receivable aging buckets, and cheque clearance
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a
-                        [routerLink]="zaakiy.skills.collections.navigation"
-                        class="text-slate-600 hover:text-slate-900"
-                      >
-                        Inward Ledger ↗
-                      </a>
-                      <button
-                        type="button"
-                        (click)="askZaakiy(zaakiy.skills.collections.ask_zaakiy)"
-                        class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                      >
-                        Ask Zaakiy →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Collected in Period</div>
-                      <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.collections.metrics.collected_amount" size="0.85em" />
-                      </div>
-                      <div class="text-[11px] text-slate-600">
-                        {{ zaakiy.skills.collections.metrics.payment_count }} payments
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Overdue Receivables</div>
-                      <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.collections.metrics.overdue_total" size="0.85em" />
-                      </div>
-                      <div class="text-[11px] text-slate-600">
-                        {{ zaakiy.skills.collections.metrics.tenant_count_with_overdue }} tenant(s)
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Total Outstanding</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.collections.metrics.outstanding_total" size="0.85em" />
-                      </div>
-                      <div class="text-[11px] text-slate-600">
-                        {{ zaakiy.skills.collections.metrics.tenant_count_with_outstanding }} tenant(s)
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Cheque Risk</div>
-                      <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.collections.metrics.pending_cheque_count }} pending /
-                        {{ zaakiy.skills.collections.metrics.bounced_cheque_count }} bounced
-                      </div>
-                      <div class="text-[11px] text-slate-600">Active inward cheques</div>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-5 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Receivable Aging Buckets
-                      </div>
-                      @for (bucket of zaakiy.skills.collections.aging; track bucket.bucket) {
-                        <div class="space-y-1">
-                          <div class="flex justify-between text-xs">
-                            <span class="font-medium text-slate-600 capitalize">
-                              {{ bucket.bucket === 'current' ? 'Current' : bucket.bucket + ' days' }}
-                            </span>
-                            <span class="font-semibold text-slate-900 tabular-nums">
-                              <bm-money [amount]="bucket.amount" size="0.85em" />
-                            </span>
-                          </div>
-                          <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div
-                              class="h-full rounded-full transition-all"
-                              [class.bg-emerald-500]="bucket.bucket === 'current'"
-                              [class.bg-amber-500]="bucket.bucket === '1-30' || bucket.bucket === '31-60'"
-                              [class.bg-rose-600]="bucket.bucket === '61-90' || bucket.bucket === '90+'"
-                              [style.width.%]="collectionsAgingPercent(bucket.amount)"
-                            ></div>
-                          </div>
-                        </div>
-                      }
-                    </div>
-
-                    <div class="lg:col-span-7 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Top Overdue Tenants
-                      </div>
-                      @if (!zaakiy.skills.collections.top_overdue_tenants.length) {
-                        <p class="text-xs text-slate-600">No overdue tenant balances.</p>
-                      } @else {
-                        <div class="space-y-2.5">
-                          @for (
-                            tenant of zaakiy.skills.collections.top_overdue_tenants;
-                            track tenant.id + '-' + tenant.customer_code
-                          ) {
-                            <bm-record-card [compact]="true" accent="rose">
-                              <div card-header class="space-y-0.5">
-                                <div class="text-xs font-bold text-slate-900">
-                                  {{ tenant.display_name }}
-                                </div>
-                                <div class="text-[11px] text-slate-600">
-                                  {{ tenant.customer_code }}
-                                  @if (tenant.branch) {
-                                    <span>· {{ tenant.branch }}</span>
-                                  }
-                                </div>
-                              </div>
-                              <div card-actions class="text-right">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">
-                                  Overdue
-                                </div>
-                                <div class="text-sm font-extrabold text-rose-600 tabular-nums">
-                                  <bm-money [amount]="tenant.overdue" size="0.85em" />
-                                </div>
-                              </div>
-                              <div class="flex items-center justify-between text-xs">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                  Total Balance
-                                </span>
-                                <span class="font-semibold text-slate-800 tabular-nums">
-                                  <bm-money [amount]="tenant.outstanding" size="0.85em" />
-                                </span>
-                              </div>
-                            </bm-record-card>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- SKILL 2: VACANCY & LEASING -->
-              @if (activeSkill() === 'all' || activeSkill() === 'vacancy') {
-                <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.vacancy.title }}</h3>
-                      <p class="text-xs text-slate-600">
-                        Portfolio occupancy mix, vacancy duration, and maintenance-blocked units
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a [routerLink]="zaakiy.skills.vacancy.navigation" class="text-slate-600 hover:text-slate-900">
-                        Properties ↗
-                      </a>
-                      <button
-                        type="button"
-                        (click)="askZaakiy(zaakiy.skills.vacancy.ask_zaakiy)"
-                        class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                      >
-                        Ask Zaakiy →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Occupancy / Vacancy Rate</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.vacancy.metrics.occupancy_rate }}% /
-                        {{ zaakiy.skills.vacancy.metrics.vacancy_rate }}%
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Occupied / Vacant Units</div>
-                      <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.vacancy.metrics.occupied_property_count }} /
-                        {{ zaakiy.skills.vacancy.metrics.vacant_property_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Future Occupied</div>
-                      <div class="text-sm font-bold text-blue-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.vacancy.metrics.future_occupied_property_count }} units
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Vacant w/ Open Maintenance</div>
-                      <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.vacancy.metrics.vacant_properties_with_open_work_orders }} units
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-5 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Occupancy by Property Type
-                      </div>
-                      @if (!zaakiy.skills.vacancy.by_property_type.length) {
-                        <p class="text-xs text-slate-600">No active properties found.</p>
-                      } @else {
-                        <div class="space-y-2">
-                          @for (row of zaakiy.skills.vacancy.by_property_type; track row.property_type) {
-                            <div class="flex items-center justify-between text-xs">
-                              <span class="font-medium text-slate-700 capitalize">
-                                {{ formatSignal(row.property_type) }}
-                              </span>
-                              <span class="tabular-nums text-slate-600">
-                                <strong class="text-emerald-700">{{ row.occupied }}</strong> occupied ·
-                                <strong class="text-slate-900">{{ row.vacant }}</strong> vacant
-                              </span>
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-
-                    <div class="lg:col-span-7 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Longest Vacant Units
-                      </div>
-                      @if (!zaakiy.skills.vacancy.longest_vacant.length) {
-                        <p class="text-xs text-emerald-700">No vacant properties currently.</p>
-                      } @else {
-                        <div class="space-y-2.5">
-                          @for (
-                            prop of zaakiy.skills.vacancy.longest_vacant;
-                            track prop.id + '-' + prop.property_code
-                          ) {
-                            <bm-record-card
-                              [compact]="true"
-                              [accent]="(prop.vacancy_days ?? 0) >= 90 ? 'rose' : 'amber'"
-                            >
-                              <div card-header class="space-y-0.5">
-                                <div class="text-xs font-bold text-slate-900">
-                                  {{ prop.property_code }}
-                                  @if (prop.name) {
-                                    <span class="text-slate-600 font-medium">— {{ prop.name }}</span>
-                                  }
-                                </div>
-                                <div class="text-[11px] text-slate-600">
-                                  {{ prop.available_for_leasing ? 'Leasable' : 'No owner cover' }}
-                                  @if (prop.branch) {
-                                    <span>· {{ prop.branch }}</span>
-                                  }
-                                  @if (prop.open_work_order_count > 0) {
-                                    <span class="text-amber-700 font-semibold">
-                                      · {{ prop.open_work_order_count }} open WO
-                                    </span>
-                                  }
-                                </div>
-                              </div>
-                              <div card-actions class="text-right">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                  Vacancy
-                                </div>
-                                <div
-                                  class="text-sm font-extrabold tabular-nums"
-                                  [class.text-rose-600]="(prop.vacancy_days ?? 0) >= 90"
-                                  [class.text-slate-800]="(prop.vacancy_days ?? 0) < 90"
-                                >
-                                  {{ prop.vacancy_days !== null ? prop.vacancy_days + 'd' : 'New / Unleased' }}
-                                </div>
-                              </div>
-                            </bm-record-card>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- SKILL 3: AGREEMENT RISK & COVERAGE -->
-              @if (activeSkill() === 'all' || activeSkill() === 'agreement_risk') {
-                <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.agreement_risk.title }}</h3>
-                      <p class="text-xs text-slate-600">
-                        Active contracts flagged for expiry, arrears, bounced cheques, or owner coverage mismatch
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a [routerLink]="zaakiy.skills.agreement_risk.navigation" class="text-slate-600 hover:text-slate-900">
-                        Expiry Report ↗
-                      </a>
-                      <button
-                        type="button"
-                        (click)="askZaakiy(zaakiy.skills.agreement_risk.ask_zaakiy)"
-                        class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                      >
-                        Ask Zaakiy →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Flagged Agreements</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.agreement_risk.metrics.agreement_count_needing_attention }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Expiring Within 30d</div>
-                      <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.agreement_risk.metrics.expiring_soon_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Coverage Mismatches</div>
-                      <div
-                        class="text-sm font-bold tabular-nums mt-0.5"
-                        [class.text-rose-600]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count > 0"
-                        [class.text-slate-900]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count === 0"
-                      >
-                        {{ zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Flagged Overdue Exposure</div>
-                      <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.agreement_risk.metrics.total_overdue_amount" size="0.85em" />
-                      </div>
-                    </div>
-                  </div>
-
-                  @if (!zaakiy.skills.agreement_risk.flagged_agreements.length) {
-                    <p class="text-xs text-emerald-700">
-                      ✓ No active agreements currently flagged for risk or coverage gaps.
-                    </p>
-                  } @else {
-                    <div class="space-y-3">
-                      @for (
-                        row of zaakiy.skills.agreement_risk.flagged_agreements;
-                        track row.type + '-' + row.id
-                      ) {
-                        <bm-record-card
-                          [compact]="true"
-                          [accent]="Number(row.overdue) > 0 ? 'rose' : 'amber'"
-                        >
-                          <div card-header class="space-y-0.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                              <a
-                                [routerLink]="row.route"
-                                class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
-                              >
-                                {{ row.agreement_no }}
-                              </a>
-                              <span class="text-xs font-semibold text-slate-800">
-                                {{ row.party_name }}
-                              </span>
-                            </div>
-                            @if (row.properties) {
-                              <div class="text-xs text-slate-600">{{ row.properties }}</div>
-                            }
-                          </div>
-
-                          <div card-actions class="text-right">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              Overdue
-                            </div>
-                            <div
-                              class="text-sm font-extrabold tabular-nums"
-                              [class.text-rose-600]="Number(row.overdue) > 0"
-                              [class.text-slate-700]="Number(row.overdue) <= 0"
-                            >
-                              <bm-money [amount]="row.overdue" size="0.85em" />
-                            </div>
-                          </div>
-
-                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <div>
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                Risk Signals
-                              </div>
-                              <div class="mt-0.5 font-medium text-slate-700">
-                                {{ formatSignalsList(row.signals) }}
-                              </div>
-                            </div>
-                            <div class="sm:text-right">
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                Ends
-                              </div>
-                              <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
-                                {{ formatDate(row.end_date) }}
-                              </div>
-                            </div>
-                          </div>
-                        </bm-record-card>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-
-              <!-- SKILL 4: RENEWAL PIPELINE (60 DAYS) -->
-              @if (activeSkill() === 'all' || activeSkill() === 'renewals') {
-                <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.renewals.title }}</h3>
-                      <p class="text-xs text-slate-600">
-                        Upcoming tenant and owner renewals with financial readiness and occupied unit impact
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a [routerLink]="zaakiy.skills.renewals.navigation" class="text-slate-600 hover:text-slate-900">
-                        Renewal Schedule ↗
-                      </a>
-                      <button
-                        type="button"
-                        (click)="askZaakiy(zaakiy.skills.renewals.ask_zaakiy)"
-                        class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                      >
-                        Ask Zaakiy →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Candidates (60d)</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.renewals.metrics.renewal_candidate_count }}
-                        <span class="text-xs font-normal text-slate-600">
-                          ({{ zaakiy.skills.renewals.metrics.tenant_renewal_count }}T /
-                          {{ zaakiy.skills.renewals.metrics.owner_renewal_count }}O)
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Due Within 30d</div>
-                      <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.renewals.metrics.due_within_30_days_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Owner Renewals w/ Active Tenants</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.renewals.metrics.owner_renewals_affecting_occupied_properties }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Renewal Arrears Exposure</div>
-                      <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.renewals.metrics.renewal_overdue_amount" size="0.85em" />
-                      </div>
-                    </div>
-                  </div>
-
-                  @if (!zaakiy.skills.renewals.candidates.length) {
-                    <p class="text-xs text-slate-600">
-                      No agreements scheduled for renewal in the next 60 days.
-                    </p>
-                  } @else {
-                    <div class="space-y-3">
-                      @for (
-                        row of zaakiy.skills.renewals.candidates;
-                        track row.type + '-' + row.id
-                      ) {
-                        <bm-record-card
-                          [compact]="true"
-                          [accent]="
-                            row.days_until_expiry < 0
-                              ? 'rose'
-                              : row.days_until_expiry <= 30
-                                ? 'amber'
-                                : 'blue'
-                          "
-                        >
-                          <div card-header class="flex flex-wrap items-center gap-2">
-                            <a
-                              [routerLink]="row.route"
-                              class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
-                            >
-                              {{ row.agreement_no }}
-                            </a>
-                            <span class="text-xs font-semibold text-slate-800">
-                              {{ row.party_name }}
-                            </span>
-                            <span
-                              class="text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums"
-                              [class.bg-rose-50]="row.days_until_expiry < 0"
-                              [class.text-rose-700]="row.days_until_expiry < 0"
-                              [class.border-rose-200]="row.days_until_expiry < 0"
-                              [class.bg-amber-50]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
-                              [class.text-amber-700]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
-                              [class.border-amber-200]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
-                              [class.bg-slate-100]="row.days_until_expiry > 30"
-                              [class.text-slate-700]="row.days_until_expiry > 30"
-                              [class.border-slate-200]="row.days_until_expiry > 30"
-                            >
-                              {{
-                                row.days_until_expiry < 0
-                                  ? 'Expired ' + Math.abs(row.days_until_expiry) + 'd ago'
-                                  : row.days_until_expiry + 'd left'
-                              }}
-                            </span>
-                          </div>
-
-                          <div card-actions class="text-right">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              Outstanding
-                            </div>
-                            <div class="text-sm font-extrabold text-slate-900 tabular-nums">
-                              <bm-money [amount]="row.outstanding" size="0.85em" />
-                            </div>
-                          </div>
-
-                          <div class="text-xs">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                              Renewal Signals
-                            </span>
-                            <span class="mt-0.5 font-medium text-slate-700 block">
-                              {{ formatSignalsList(row.renewal_signals) }}
-                            </span>
-                          </div>
-                        </bm-record-card>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-
-              <!-- SKILL 5: MAINTENANCE & BACKLOG -->
-              @if (activeSkill() === 'all' || activeSkill() === 'maintenance') {
-                <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.maintenance.title }}</h3>
-                      <p class="text-xs text-slate-600">
-                        Work order backlog aging, high-priority queue, completions, and operating spend
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                      <a [routerLink]="zaakiy.skills.maintenance.navigation" class="text-slate-600 hover:text-slate-900">
-                        Work Orders ↗
-                      </a>
-                      <button
-                        type="button"
-                        (click)="askZaakiy(zaakiy.skills.maintenance.ask_zaakiy)"
-                        class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                      >
-                        Ask Zaakiy →
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 py-3 border-y border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Open Work Orders</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.maintenance.metrics.open_work_order_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">High / Urgent Open</div>
-                      <div
-                        class="text-sm font-bold tabular-nums mt-0.5"
-                        [class.text-rose-600]="zaakiy.skills.maintenance.metrics.high_priority_open_count > 0"
-                        [class.text-slate-900]="zaakiy.skills.maintenance.metrics.high_priority_open_count === 0"
-                      >
-                        {{ zaakiy.skills.maintenance.metrics.high_priority_open_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Completed in Period</div>
-                      <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
-                        {{ zaakiy.skills.maintenance.metrics.completed_work_order_count }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Maintenance Spend</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.maintenance.metrics.maintenance_expenditure" size="0.85em" />
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-medium text-slate-600">Petty Cash Spend</div>
-                      <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                        <bm-money [amount]="zaakiy.skills.maintenance.metrics.petty_cash_expenditure" size="0.85em" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-4 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Open Backlog Aging
-                      </div>
-                      @for (bucket of zaakiy.skills.maintenance.aging; track bucket.bucket) {
-                        <div class="space-y-1">
-                          <div class="flex justify-between text-xs">
-                            <span class="font-medium text-slate-600">{{ bucket.bucket }} days</span>
-                            <span class="font-semibold text-slate-900 tabular-nums">{{ bucket.count }}</span>
-                          </div>
-                          <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div
-                              class="h-full rounded-full transition-all"
-                              [class.bg-emerald-500]="bucket.bucket === '0-7' || bucket.bucket === '8-14'"
-                              [class.bg-amber-500]="bucket.bucket === '15-30' || bucket.bucket === '31-60'"
-                              [class.bg-rose-600]="bucket.bucket === '60+'"
-                              [style.width.%]="maintenanceAgingPercent(bucket.count)"
-                            ></div>
-                          </div>
-                        </div>
-                      }
-                    </div>
-
-                    <div class="lg:col-span-8 space-y-2.5">
-                      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                        Oldest Open Work Orders
-                      </div>
-                      @if (!zaakiy.skills.maintenance.oldest_open.length) {
-                        <p class="text-xs text-emerald-700">✓ No open maintenance work orders.</p>
-                      } @else {
-                        <div class="space-y-2.5">
-                          @for (
-                            wo of zaakiy.skills.maintenance.oldest_open;
-                            track wo.id + '-' + wo.work_order_no
-                          ) {
-                            <bm-record-card
-                              [compact]="true"
-                              [accent]="
-                                wo.priority === 'urgent' || wo.priority === 'high' || wo.age_days >= 60
-                                  ? 'rose'
-                                  : 'amber'
-                              "
-                            >
-                              <div card-header class="space-y-0.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                  <span class="text-xs font-extrabold text-slate-900 tabular-nums">
-                                    {{ wo.work_order_no }}
-                                  </span>
-                                  <span
-                                    class="uppercase text-[10px] font-bold px-2 py-0.5 rounded border"
-                                    [class.bg-rose-50]="wo.priority === 'urgent' || wo.priority === 'high'"
-                                    [class.text-rose-700]="wo.priority === 'urgent' || wo.priority === 'high'"
-                                    [class.border-rose-200]="wo.priority === 'urgent' || wo.priority === 'high'"
-                                    [class.bg-slate-100]="wo.priority !== 'urgent' && wo.priority !== 'high'"
-                                    [class.text-slate-700]="wo.priority !== 'urgent' && wo.priority !== 'high'"
-                                    [class.border-slate-200]="wo.priority !== 'urgent' && wo.priority !== 'high'"
-                                  >
-                                    {{ wo.priority }}
-                                  </span>
-                                </div>
-                                <div class="text-xs text-slate-700 font-medium">
-                                  {{ wo.title }}
-                                </div>
-                              </div>
-
-                              <div card-actions class="text-right">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                  Age
-                                </div>
-                                <div
-                                  class="text-sm font-extrabold tabular-nums"
-                                  [class.text-rose-600]="wo.age_days >= 60"
-                                  [class.text-slate-800]="wo.age_days < 60"
-                                >
-                                  {{ wo.age_days }}d
-                                </div>
-                              </div>
-
-                              <div class="flex items-center justify-between text-xs">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                  Unit
-                                </span>
-                                <span class="font-semibold text-slate-800">{{ wo.property_code }}</span>
-                              </div>
-                            </bm-record-card>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
-          </section>
         }
 
         <!-- 3. TRENDS & PROPERTY OPERATIONS SECTION -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <!-- Income vs Cost Dual-Bar Trend Module (Col 7) -->
-          <div
-            class="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between"
-          >
-            <div>
-              <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-                <div class="flex items-center gap-3">
+        @defer (on viewport) {
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Income vs Cost Dual-Bar Trend Module (Col 7) -->
+            <div
+              class="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between"
+            >
+              <div>
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                        />
+                      </svg>
+                    </div>
+                    <div>
+                      <h2 class="text-base font-bold text-slate-900">Income vs Operating Cost</h2>
+                      <p class="text-xs text-slate-600">Dual-bar periodical trend breakdown</p>
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                    {{ report()!.trends.income_vs_cost.length }} Periods
+                  </span>
+                </div>
+
+                <bm-intelligent-trend-chart [rows]="report()!.trends.income_vs_cost" />
+              </div>
+            </div>
+
+            <!-- Property Operations Module (Col 5) -->
+            <div
+              class="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between"
+            >
+              <div>
+                <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
                   <div
-                    class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                    class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
                     aria-hidden="true"
                   >
                     <svg
@@ -1451,235 +692,70 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         stroke-width="2"
-                        d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h5m-5 0V11m0 0V9a2 2 0 012-2h2a2 2 0 012 2v2m-6 0h6"
                       />
                     </svg>
                   </div>
                   <div>
-                    <h2 class="text-base font-bold text-slate-900">Income vs Operating Cost</h2>
-                    <p class="text-xs text-slate-600">Dual-bar periodical trend breakdown</p>
+                    <h2 class="text-base font-bold text-slate-900">Property Operations</h2>
+                    <p class="text-xs text-slate-600">Occupancy &amp; contract expiry snapshot</p>
                   </div>
                 </div>
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                  {{ report()!.trends.income_vs_cost.length }} Periods
-                </span>
-              </div>
 
-              <bm-intelligent-trend-chart [rows]="report()!.trends.income_vs_cost" />
-            </div>
-          </div>
+                <div class="grid grid-cols-2 gap-4 mt-5">
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                      Occupied Units
+                    </span>
+                    <strong class="text-2xl font-extrabold text-emerald-700 mt-1 block tabular-nums">
+                      {{ report()!.summary.occupied_properties }}
+                    </strong>
+                  </div>
 
-          <!-- Property Operations Module (Col 5) -->
-          <div
-            class="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between"
-          >
-            <div>
-              <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div
-                  class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
-                  aria-hidden="true"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h5m-5 0V11m0 0V9a2 2 0 012-2h2a2 2 0 012 2v2m-6 0h6"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h2 class="text-base font-bold text-slate-900">Property Operations</h2>
-                  <p class="text-xs text-slate-600">Occupancy &amp; contract expiry snapshot</p>
-                </div>
-              </div>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                      Available Units
+                    </span>
+                    <strong class="text-2xl font-extrabold text-blue-700 mt-1 block tabular-nums">
+                      {{ report()!.summary.available_properties }}
+                    </strong>
+                  </div>
 
-              <div class="grid grid-cols-2 gap-4 mt-5">
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                    Occupied Units
-                  </span>
-                  <strong class="text-2xl font-extrabold text-emerald-700 mt-1 block tabular-nums">
-                    {{ report()!.summary.occupied_properties }}
-                  </strong>
-                </div>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                      Occupancy Rate
+                    </span>
+                    <strong class="text-2xl font-extrabold text-slate-900 mt-1 block tabular-nums">
+                      {{ report()!.summary.occupancy_percent ?? '—' }}%
+                    </strong>
+                  </div>
 
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                    Available Units
-                  </span>
-                  <strong class="text-2xl font-extrabold text-blue-700 mt-1 block tabular-nums">
-                    {{ report()!.summary.available_properties }}
-                  </strong>
-                </div>
-
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                    Occupancy Rate
-                  </span>
-                  <strong class="text-2xl font-extrabold text-slate-900 mt-1 block tabular-nums">
-                    {{ report()!.summary.occupancy_percent ?? '—' }}%
-                  </strong>
-                </div>
-
-                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                  <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
-                    Expiring Contracts
-                  </span>
-                  <strong class="text-2xl font-extrabold text-amber-700 mt-1 block tabular-nums">
-                    {{
-                      report()!.summary.expiring_agreements.tenant +
-                        report()!.summary.expiring_agreements.owner
-                    }}
-                  </strong>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                      Expiring Contracts
+                    </span>
+                    <strong class="text-2xl font-extrabold text-amber-700 mt-1 block tabular-nums">
+                      {{
+                        report()!.summary.expiring_agreements.tenant +
+                          report()!.summary.expiring_agreements.owner
+                      }}
+                    </strong>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
 
         <!-- 4. AUTOMATED LEAKAGE DETECTION TABLE -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-3">
-              <div
-                class="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"
-                aria-hidden="true"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Leakage Detection &amp; Risk Alerts</h2>
-                <p class="text-xs text-slate-600">
-                  Deterministic revenue leakage and anomaly findings
-                </p>
-              </div>
-            </div>
-            <span
-              class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/60"
-            >
-              {{ report()!.findings.length }} Findings Detected
-            </span>
-          </div>
-
-          @if (!report()!.findings.length) {
-            <div class="p-6 text-center bg-emerald-50/50 rounded-xl border border-emerald-200/60">
-              <p class="text-xs text-emerald-800 font-semibold">
-                ✓ No deterministic revenue leakage findings detected for this period.
-              </p>
-            </div>
-          } @else {
-            <div class="space-y-3">
-              @for (finding of report()!.findings; track finding.title) {
-                <bm-record-card
-                  [compact]="true"
-                  [accent]="
-                    finding.severity === 'high'
-                      ? 'rose'
-                      : finding.severity === 'medium'
-                        ? 'amber'
-                        : 'slate'
-                  "
-                >
-                  <div card-header class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span
-                        class="uppercase text-[10px] font-extrabold px-2.5 py-0.5 rounded border inline-flex items-center gap-1 shrink-0"
-                        [class.bg-rose-50]="finding.severity === 'high'"
-                        [class.text-rose-700]="finding.severity === 'high'"
-                        [class.border-rose-200]="finding.severity === 'high'"
-                        [class.bg-amber-50]="finding.severity === 'medium'"
-                        [class.text-amber-700]="finding.severity === 'medium'"
-                        [class.border-amber-200]="finding.severity === 'medium'"
-                        [class.bg-slate-100]="finding.severity === 'low'"
-                        [class.text-slate-700]="finding.severity === 'low'"
-                        [class.border-slate-200]="finding.severity === 'low'"
-                      >
-                        ● {{ finding.severity }}
-                      </span>
-                      <h3 class="text-sm font-bold text-slate-900">{{ finding.title }}</h3>
-                    </div>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                      {{ finding.description }}
-                    </p>
-                  </div>
-
-                  <div card-actions class="flex flex-col sm:items-end gap-1.5">
-                    @if (finding.amount) {
-                      <div class="text-right">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                          Financial Exposure
-                        </div>
-                        <div class="text-base font-extrabold text-rose-600 tabular-nums">
-                          <bm-money [amount]="finding.amount" size="0.85em" />
-                        </div>
-                      </div>
-                    }
-                    @if (finding.navigation) {
-                      <a
-                        [routerLink]="finding.navigation"
-                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-bold transition"
-                      >
-                        <span>Review</span>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="h-3.5 w-3.5"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M14 5l7 7m0 0l-7 7m7-7H3"
-                          />
-                        </svg>
-                      </a>
-                    }
-                  </div>
-
-                  <div class="text-xs">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                      Calculation Basis
-                    </span>
-                    <p class="mt-0.5 text-slate-600 italic leading-relaxed">
-                      {{ finding.calculation_basis || '—' }}
-                    </p>
-                  </div>
-                </bm-record-card>
-              }
-            </div>
-          }
-        </div>
-
-        <!-- 5. ENTERPRISE BRANCH COMPARISON MATRIX (When scope is overall) -->
-        @if (report()!.branch_comparison.length) {
+        @defer (on viewport) {
           <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
               <div class="flex items-center gap-3">
                 <div
-                  class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"
+                  class="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"
                   aria-hidden="true"
                 >
                   <svg
@@ -1693,99 +769,1046 @@ type SkillTab = 'all' | 'collections' | 'vacancy' | 'agreement_risk' | 'renewals
                       stroke-linecap="round"
                       stroke-linejoin="round"
                       stroke-width="2"
-                      d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
                     />
                   </svg>
                 </div>
                 <div>
-                  <h2 class="text-base font-bold text-slate-900">Branch Performance Comparison</h2>
-                  <p class="text-xs text-slate-600">Cross-branch financial operational results</p>
+                  <h2 class="text-base font-bold text-slate-900">Leakage Detection &amp; Risk Alerts</h2>
+                  <p class="text-xs text-slate-600">
+                    Deterministic revenue leakage and anomaly findings
+                  </p>
                 </div>
+              </div>
+              <span
+                class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/60"
+              >
+                {{ report()!.findings.length }} Findings Detected
+              </span>
+            </div>
+
+            @if (!report()!.findings.length) {
+              <div class="p-6 text-center bg-emerald-50/50 rounded-xl border border-emerald-200/60">
+                <p class="text-xs text-emerald-800 font-semibold">
+                  ✓ No deterministic revenue leakage findings detected for this period.
+                </p>
+              </div>
+            } @else {
+              <div class="space-y-3">
+                @for (finding of report()!.findings; track finding.title) {
+                  <bm-record-card
+                    [compact]="true"
+                    [accent]="
+                      finding.severity === 'high'
+                        ? 'rose'
+                        : finding.severity === 'medium'
+                          ? 'amber'
+                          : 'slate'
+                    "
+                  >
+                    <div card-header class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="uppercase text-[10px] font-extrabold px-2.5 py-0.5 rounded border inline-flex items-center gap-1 shrink-0"
+                          [class.bg-rose-50]="finding.severity === 'high'"
+                          [class.text-rose-700]="finding.severity === 'high'"
+                          [class.border-rose-200]="finding.severity === 'high'"
+                          [class.bg-amber-50]="finding.severity === 'medium'"
+                          [class.text-amber-700]="finding.severity === 'medium'"
+                          [class.border-amber-200]="finding.severity === 'medium'"
+                          [class.bg-slate-100]="finding.severity === 'low'"
+                          [class.text-slate-700]="finding.severity === 'low'"
+                          [class.border-slate-200]="finding.severity === 'low'"
+                        >
+                          ● {{ finding.severity }}
+                        </span>
+                        <h3 class="text-sm font-bold text-slate-900">{{ finding.title }}</h3>
+                      </div>
+                      <p class="text-xs text-slate-600 leading-relaxed">
+                        {{ finding.description }}
+                      </p>
+                    </div>
+
+                    <div card-actions class="flex flex-col sm:items-end gap-1.5">
+                      @if (finding.amount) {
+                        <div class="text-right">
+                          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Financial Exposure
+                          </div>
+                          <div class="text-base font-extrabold text-rose-600 tabular-nums">
+                            <bm-money [amount]="finding.amount" size="0.85em" />
+                          </div>
+                        </div>
+                      }
+                      @if (finding.navigation) {
+                        <a
+                          [routerLink]="finding.navigation"
+                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/70 text-xs font-bold transition"
+                        >
+                          <span>Review</span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M14 5l7 7m0 0l-7 7m7-7H3"
+                            />
+                          </svg>
+                        </a>
+                      }
+                    </div>
+
+                    <div class="text-xs">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Calculation Basis
+                      </span>
+                      <p class="mt-0.5 text-slate-600 italic leading-relaxed">
+                        {{ finding.calculation_basis || '—' }}
+                      </p>
+                    </div>
+                  </bm-record-card>
+                }
+              </div>
+            }
+          </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
+
+        <!-- 5. ENTERPRISE BRANCH COMPARISON MATRIX (When scope is overall) -->
+        @if (report()!.branch_comparison.length) {
+          @defer (on viewport) {
+            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                  <div
+                    class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-5 w-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">Branch Performance Comparison</h2>
+                    <p class="text-xs text-slate-600">Cross-branch financial operational results</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                @for (b of report()!.branch_comparison; track b.branch_id) {
+                  <bm-record-card
+                    [compact]="true"
+                    [accent]="Number(b.operational_result) >= 0 ? 'emerald' : 'rose'"
+                  >
+                    <div card-header class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-extrabold text-slate-900">{{ b.branch }}</span>
+                      <span
+                        class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"
+                      >
+                        Margin {{ b.margin ?? '—' }}%
+                      </span>
+                    </div>
+
+                    <div card-actions class="text-right">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Operational Result
+                      </div>
+                      <div
+                        class="text-base font-extrabold tabular-nums"
+                        [class.text-[#047857]]="Number(b.operational_result) >= 0"
+                        [class.text-[#DC2626]]="Number(b.operational_result) < 0"
+                      >
+                        <bm-money [amount]="b.operational_result" size="0.85em" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Operating Income
+                        </div>
+                        <div class="mt-0.5 font-bold text-emerald-700 tabular-nums">
+                          <bm-money [amount]="b.operating_income" size="0.85em" />
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Operating Cost
+                        </div>
+                        <div class="mt-0.5 font-bold text-rose-600 tabular-nums">
+                          <bm-money [amount]="b.operating_cost" size="0.85em" />
+                        </div>
+                      </div>
+                    </div>
+                  </bm-record-card>
+                }
+              </div>
+            </div>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
+        }
+
+        <!-- Zaakiy Operational Skills Hub -->
+        @if (report()!.zaakiy; as zaakiy) {
+          @defer (on viewport) {
+            <section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-6">
+              <div
+                class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100"
+              >
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Zaakiy Operational Skills</h2>
+                  <p class="text-xs text-slate-600">
+                    Live branch intelligence powered by Zaakiy’s five deterministic analytical skills
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Operational skill views">
+                  @for (tab of skillTabs; track tab.key) {
+                    <button
+                      type="button"
+                      role="tab"
+                      [attr.aria-selected]="activeSkill() === tab.key"
+                      (click)="activeSkill.set(tab.key)"
+                      class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+                      [class.bg-slate-900]="activeSkill() === tab.key"
+                      [class.text-white]="activeSkill() === tab.key"
+                      [class.bg-slate-100]="activeSkill() !== tab.key"
+                      [class.text-slate-700]="activeSkill() !== tab.key"
+                      [class.hover:bg-slate-200]="activeSkill() !== tab.key"
+                    >
+                      {{ tab.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="space-y-8">
+                <!-- SKILL 1: COLLECTIONS HEALTH -->
+                @if (activeSkill() === 'all' || activeSkill() === 'collections') {
+                  <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">
+                          {{ zaakiy.skills.collections.title }}
+                        </h3>
+                        <p class="text-xs text-slate-600">
+                          Tenant collection velocity, receivable aging buckets, and cheque clearance
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-4 text-xs font-semibold">
+                        <a
+                          [routerLink]="zaakiy.skills.collections.navigation"
+                          class="text-slate-600 hover:text-slate-900"
+                        >
+                          Inward Ledger ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="askZaakiy(zaakiy.skills.collections.ask_zaakiy)"
+                          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        >
+                          Ask Zaakiy →
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Collected in Period</div>
+                        <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.collections.metrics.collected_amount" size="0.85em" />
+                        </div>
+                        <div class="text-[11px] text-slate-600">
+                          {{ zaakiy.skills.collections.metrics.payment_count }} payments
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Overdue Receivables</div>
+                        <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.collections.metrics.overdue_total" size="0.85em" />
+                        </div>
+                        <div class="text-[11px] text-slate-600">
+                          {{ zaakiy.skills.collections.metrics.tenant_count_with_overdue }} tenant(s)
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Total Outstanding</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.collections.metrics.outstanding_total" size="0.85em" />
+                        </div>
+                        <div class="text-[11px] text-slate-600">
+                          {{ zaakiy.skills.collections.metrics.tenant_count_with_outstanding }} tenant(s)
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Cheque Risk</div>
+                        <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.collections.metrics.pending_cheque_count }} pending /
+                          {{ zaakiy.skills.collections.metrics.bounced_cheque_count }} bounced
+                        </div>
+                        <div class="text-[11px] text-slate-600">Active inward cheques</div>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div class="lg:col-span-5 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Receivable Aging Buckets
+                        </div>
+                        @for (bucket of zaakiy.skills.collections.aging; track bucket.bucket) {
+                          <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                              <span class="font-medium text-slate-600 capitalize">
+                                {{ bucket.bucket === 'current' ? 'Current' : bucket.bucket + ' days' }}
+                              </span>
+                              <span class="font-semibold text-slate-900 tabular-nums">
+                                <bm-money [amount]="bucket.amount" size="0.85em" />
+                              </span>
+                            </div>
+                            <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                class="h-full rounded-full transition-all"
+                                [class.bg-emerald-500]="bucket.bucket === 'current'"
+                                [class.bg-amber-500]="bucket.bucket === '1-30' || bucket.bucket === '31-60'"
+                                [class.bg-rose-600]="bucket.bucket === '61-90' || bucket.bucket === '90+'"
+                                [style.width.%]="collectionsAgingPercent(bucket.amount)"
+                              ></div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+
+                      <div class="lg:col-span-7 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Top Overdue Tenants
+                        </div>
+                        @if (!zaakiy.skills.collections.top_overdue_tenants.length) {
+                          <p class="text-xs text-slate-600">No overdue tenant balances.</p>
+                        } @else {
+                          <div class="space-y-2.5">
+                            @for (
+                              tenant of zaakiy.skills.collections.top_overdue_tenants;
+                              track tenant.id + '-' + tenant.customer_code
+                            ) {
+                              <bm-record-card [compact]="true" accent="rose">
+                                <div card-header class="space-y-0.5">
+                                  <div class="text-xs font-bold text-slate-900">
+                                    {{ tenant.display_name }}
+                                  </div>
+                                  <div class="text-[11px] text-slate-600">
+                                    {{ tenant.customer_code }}
+                                    @if (tenant.branch) {
+                                      <span>· {{ tenant.branch }}</span>
+                                    }
+                                  </div>
+                                </div>
+                                <div card-actions class="text-right">
+                                  <div class="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                                    Overdue
+                                  </div>
+                                  <div class="text-sm font-extrabold text-rose-600 tabular-nums">
+                                    <bm-money [amount]="tenant.overdue" size="0.85em" />
+                                  </div>
+                                </div>
+                                <div class="flex items-center justify-between text-xs">
+                                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    Total Balance
+                                  </span>
+                                  <span class="font-semibold text-slate-800 tabular-nums">
+                                    <bm-money [amount]="tenant.outstanding" size="0.85em" />
+                                  </span>
+                                </div>
+                              </bm-record-card>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <!-- SKILL 2: VACANCY & LEASING -->
+                @if (activeSkill() === 'all' || activeSkill() === 'vacancy') {
+                  <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.vacancy.title }}</h3>
+                        <p class="text-xs text-slate-600">
+                          Portfolio occupancy mix, vacancy duration, and maintenance-blocked units
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-4 text-xs font-semibold">
+                        <a [routerLink]="zaakiy.skills.vacancy.navigation" class="text-slate-600 hover:text-slate-900">
+                          Properties ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="askZaakiy(zaakiy.skills.vacancy.ask_zaakiy)"
+                          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        >
+                          Ask Zaakiy →
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Occupancy / Vacancy Rate</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.vacancy.metrics.occupancy_rate }}% /
+                          {{ zaakiy.skills.vacancy.metrics.vacancy_rate }}%
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Occupied / Vacant Units</div>
+                        <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.vacancy.metrics.occupied_property_count }} /
+                          {{ zaakiy.skills.vacancy.metrics.vacant_property_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Future Occupied</div>
+                        <div class="text-sm font-bold text-blue-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.vacancy.metrics.future_occupied_property_count }} units
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Vacant w/ Open Maintenance</div>
+                        <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.vacancy.metrics.vacant_properties_with_open_work_orders }} units
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div class="lg:col-span-5 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Occupancy by Property Type
+                        </div>
+                        @if (!zaakiy.skills.vacancy.by_property_type.length) {
+                          <p class="text-xs text-slate-600">No active properties found.</p>
+                        } @else {
+                          <div class="space-y-2">
+                            @for (row of zaakiy.skills.vacancy.by_property_type; track row.property_type) {
+                              <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium text-slate-700 capitalize">
+                                  {{ formatSignal(row.property_type) }}
+                                </span>
+                                <span class="tabular-nums text-slate-600">
+                                  <strong class="text-emerald-700">{{ row.occupied }}</strong> occupied ·
+                                  <strong class="text-slate-900">{{ row.vacant }}</strong> vacant
+                                </span>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+
+                      <div class="lg:col-span-7 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Longest Vacant Units
+                        </div>
+                        @if (!zaakiy.skills.vacancy.longest_vacant.length) {
+                          <p class="text-xs text-emerald-700">No vacant properties currently.</p>
+                        } @else {
+                          <div class="space-y-2.5">
+                            @for (
+                              prop of zaakiy.skills.vacancy.longest_vacant;
+                              track prop.id + '-' + prop.property_code
+                            ) {
+                              <bm-record-card
+                                [compact]="true"
+                                [accent]="(prop.vacancy_days ?? 0) >= 90 ? 'rose' : 'amber'"
+                              >
+                                <div card-header class="space-y-0.5">
+                                  <div class="text-xs font-bold text-slate-900">
+                                    {{ prop.property_code }}
+                                    @if (prop.name) {
+                                      <span class="text-slate-600 font-medium">— {{ prop.name }}</span>
+                                    }
+                                  </div>
+                                  <div class="text-[11px] text-slate-600">
+                                    {{ prop.available_for_leasing ? 'Leasable' : 'No owner cover' }}
+                                    @if (prop.branch) {
+                                      <span>· {{ prop.branch }}</span>
+                                    }
+                                    @if (prop.open_work_order_count > 0) {
+                                      <span class="text-amber-700 font-semibold">
+                                        · {{ prop.open_work_order_count }} open WO
+                                      </span>
+                                    }
+                                  </div>
+                                </div>
+                                <div card-actions class="text-right">
+                                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    Vacancy
+                                  </div>
+                                  <div
+                                    class="text-sm font-extrabold tabular-nums"
+                                    [class.text-rose-600]="(prop.vacancy_days ?? 0) >= 90"
+                                    [class.text-slate-800]="(prop.vacancy_days ?? 0) < 90"
+                                  >
+                                    {{ prop.vacancy_days !== null ? prop.vacancy_days + 'd' : 'New / Unleased' }}
+                                  </div>
+                                </div>
+                              </bm-record-card>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <!-- SKILL 3: AGREEMENT RISK & COVERAGE -->
+                @if (activeSkill() === 'all' || activeSkill() === 'agreement_risk') {
+                  <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.agreement_risk.title }}</h3>
+                        <p class="text-xs text-slate-600">
+                          Active contracts flagged for expiry, arrears, bounced cheques, or owner coverage mismatch
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-4 text-xs font-semibold">
+                        <a [routerLink]="zaakiy.skills.agreement_risk.navigation" class="text-slate-600 hover:text-slate-900">
+                          Expiry Report ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="askZaakiy(zaakiy.skills.agreement_risk.ask_zaakiy)"
+                          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        >
+                          Ask Zaakiy →
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Flagged Agreements</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.agreement_risk.metrics.agreement_count_needing_attention }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Expiring Within 30d</div>
+                        <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.agreement_risk.metrics.expiring_soon_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Coverage Mismatches</div>
+                        <div
+                          class="text-sm font-bold tabular-nums mt-0.5"
+                          [class.text-rose-600]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count > 0"
+                          [class.text-slate-900]="zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count === 0"
+                        >
+                          {{ zaakiy.skills.agreement_risk.metrics.coverage_mismatch_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Flagged Overdue Exposure</div>
+                        <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.agreement_risk.metrics.total_overdue_amount" size="0.85em" />
+                        </div>
+                      </div>
+                    </div>
+
+                    @if (!zaakiy.skills.agreement_risk.flagged_agreements.length) {
+                      <p class="text-xs text-emerald-700">
+                        ✓ No active agreements currently flagged for risk or coverage gaps.
+                      </p>
+                    } @else {
+                      <div class="space-y-3">
+                        @for (
+                          row of zaakiy.skills.agreement_risk.flagged_agreements;
+                          track row.type + '-' + row.id
+                        ) {
+                          <bm-record-card
+                            [compact]="true"
+                            [accent]="Number(row.overdue) > 0 ? 'rose' : 'amber'"
+                          >
+                            <div card-header class="space-y-0.5">
+                              <div class="flex flex-wrap items-center gap-2">
+                                <a
+                                  [routerLink]="row.route"
+                                  class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
+                                >
+                                  {{ row.agreement_no }}
+                                </a>
+                                <span class="text-xs font-semibold text-slate-800">
+                                  {{ row.party_name }}
+                                </span>
+                              </div>
+                              @if (row.properties) {
+                                <div class="text-xs text-slate-600">{{ row.properties }}</div>
+                              }
+                            </div>
+
+                            <div card-actions class="text-right">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Overdue
+                              </div>
+                              <div
+                                class="text-sm font-extrabold tabular-nums"
+                                [class.text-rose-600]="Number(row.overdue) > 0"
+                                [class.text-slate-700]="Number(row.overdue) <= 0"
+                              >
+                                <bm-money [amount]="row.overdue" size="0.85em" />
+                              </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Risk Signals
+                                </div>
+                                <div class="mt-0.5 font-medium text-slate-700">
+                                  {{ formatSignalsList(row.signals) }}
+                                </div>
+                              </div>
+                              <div class="sm:text-right">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                  Ends
+                                </div>
+                                <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                                  {{ formatDate(row.end_date) }}
+                                </div>
+                              </div>
+                            </div>
+                          </bm-record-card>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                <!-- SKILL 4: RENEWAL PIPELINE (60 DAYS) -->
+                @if (activeSkill() === 'all' || activeSkill() === 'renewals') {
+                  <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.renewals.title }}</h3>
+                        <p class="text-xs text-slate-600">
+                          Upcoming tenant and owner renewals with financial readiness and occupied unit impact
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-4 text-xs font-semibold">
+                        <a [routerLink]="zaakiy.skills.renewals.navigation" class="text-slate-600 hover:text-slate-900">
+                          Renewal Schedule ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="askZaakiy(zaakiy.skills.renewals.ask_zaakiy)"
+                          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        >
+                          Ask Zaakiy →
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100">
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Candidates (60d)</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.renewals.metrics.renewal_candidate_count }}
+                          <span class="text-xs font-normal text-slate-600">
+                            ({{ zaakiy.skills.renewals.metrics.tenant_renewal_count }}T /
+                            {{ zaakiy.skills.renewals.metrics.owner_renewal_count }}O)
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Due Within 30d</div>
+                        <div class="text-sm font-bold text-amber-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.renewals.metrics.due_within_30_days_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Owner Renewals w/ Active Tenants</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.renewals.metrics.owner_renewals_affecting_occupied_properties }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Renewal Arrears Exposure</div>
+                        <div class="text-sm font-bold text-rose-600 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.renewals.metrics.renewal_overdue_amount" size="0.85em" />
+                        </div>
+                      </div>
+                    </div>
+
+                    @if (!zaakiy.skills.renewals.candidates.length) {
+                      <p class="text-xs text-slate-600">
+                        No agreements scheduled for renewal in the next 60 days.
+                      </p>
+                    } @else {
+                      <div class="space-y-3">
+                        @for (
+                          row of zaakiy.skills.renewals.candidates;
+                          track row.type + '-' + row.id
+                        ) {
+                          <bm-record-card
+                            [compact]="true"
+                            [accent]="
+                              row.days_until_expiry < 0
+                                ? 'rose'
+                                : row.days_until_expiry <= 30
+                                  ? 'amber'
+                                  : 'blue'
+                            "
+                          >
+                            <div card-header class="flex flex-wrap items-center gap-2">
+                              <a
+                                [routerLink]="row.route"
+                                class="text-sm font-extrabold text-emerald-700 hover:underline tabular-nums"
+                              >
+                                {{ row.agreement_no }}
+                              </a>
+                              <span class="text-xs font-semibold text-slate-800">
+                                {{ row.party_name }}
+                              </span>
+                              <span
+                                class="text-[11px] font-bold px-2 py-0.5 rounded-full border tabular-nums"
+                                [class.bg-rose-50]="row.days_until_expiry < 0"
+                                [class.text-rose-700]="row.days_until_expiry < 0"
+                                [class.border-rose-200]="row.days_until_expiry < 0"
+                                [class.bg-amber-50]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                                [class.text-amber-700]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                                [class.border-amber-200]="row.days_until_expiry >= 0 && row.days_until_expiry <= 30"
+                                [class.bg-slate-100]="row.days_until_expiry > 30"
+                                [class.text-slate-700]="row.days_until_expiry > 30"
+                                [class.border-slate-200]="row.days_until_expiry > 30"
+                              >
+                                {{
+                                  row.days_until_expiry < 0
+                                    ? 'Expired ' + Math.abs(row.days_until_expiry) + 'd ago'
+                                    : row.days_until_expiry + 'd left'
+                                }}
+                              </span>
+                            </div>
+
+                            <div card-actions class="text-right">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Outstanding
+                              </div>
+                              <div class="text-sm font-extrabold text-slate-900 tabular-nums">
+                                <bm-money [amount]="row.outstanding" size="0.85em" />
+                              </div>
+                            </div>
+
+                            <div class="text-xs">
+                              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                                Renewal Signals
+                              </span>
+                              <span class="mt-0.5 font-medium text-slate-700 block">
+                                {{ formatSignalsList(row.renewal_signals) }}
+                              </span>
+                            </div>
+                          </bm-record-card>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                <!-- SKILL 5: MAINTENANCE & BACKLOG -->
+                @if (activeSkill() === 'all' || activeSkill() === 'maintenance') {
+                  <div class="space-y-4 pt-6 border-t border-slate-100 first:pt-0 first:border-t-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ zaakiy.skills.maintenance.title }}</h3>
+                        <p class="text-xs text-slate-600">
+                          Work order backlog aging, high-priority queue, completions, and operating spend
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-4 text-xs font-semibold">
+                        <a [routerLink]="zaakiy.skills.maintenance.navigation" class="text-slate-600 hover:text-slate-900">
+                          Work Orders ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="askZaakiy(zaakiy.skills.maintenance.ask_zaakiy)"
+                          class="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                        >
+                          Ask Zaakiy →
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 py-3 border-y border-slate-100">
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Open Work Orders</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.maintenance.metrics.open_work_order_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">High / Urgent Open</div>
+                        <div
+                          class="text-sm font-bold tabular-nums mt-0.5"
+                          [class.text-rose-600]="zaakiy.skills.maintenance.metrics.high_priority_open_count > 0"
+                          [class.text-slate-900]="zaakiy.skills.maintenance.metrics.high_priority_open_count === 0"
+                        >
+                          {{ zaakiy.skills.maintenance.metrics.high_priority_open_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Completed in Period</div>
+                        <div class="text-sm font-bold text-emerald-700 tabular-nums mt-0.5">
+                          {{ zaakiy.skills.maintenance.metrics.completed_work_order_count }}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Maintenance Spend</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.maintenance.metrics.maintenance_expenditure" size="0.85em" />
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] font-medium text-slate-600">Petty Cash Spend</div>
+                        <div class="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                          <bm-money [amount]="zaakiy.skills.maintenance.metrics.petty_cash_expenditure" size="0.85em" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div class="lg:col-span-4 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Open Backlog Aging
+                        </div>
+                        @for (bucket of zaakiy.skills.maintenance.aging; track bucket.bucket) {
+                          <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                              <span class="font-medium text-slate-600">{{ bucket.bucket }} days</span>
+                              <span class="font-semibold text-slate-900 tabular-nums">{{ bucket.count }}</span>
+                            </div>
+                            <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                class="h-full rounded-full transition-all"
+                                [class.bg-emerald-500]="bucket.bucket === '0-7' || bucket.bucket === '8-14'"
+                                [class.bg-amber-500]="bucket.bucket === '15-30' || bucket.bucket === '31-60'"
+                                [class.bg-rose-600]="bucket.bucket === '60+'"
+                                [style.width.%]="maintenanceAgingPercent(bucket.count)"
+                              ></div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+
+                      <div class="lg:col-span-8 space-y-2.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Oldest Open Work Orders
+                        </div>
+                        @if (!zaakiy.skills.maintenance.oldest_open.length) {
+                          <p class="text-xs text-emerald-700">✓ No open maintenance work orders.</p>
+                        } @else {
+                          <div class="space-y-2.5">
+                            @for (
+                              wo of zaakiy.skills.maintenance.oldest_open;
+                              track wo.id + '-' + wo.work_order_no
+                            ) {
+                              <bm-record-card
+                                [compact]="true"
+                                [accent]="
+                                  wo.priority === 'urgent' || wo.priority === 'high' || wo.age_days >= 60
+                                    ? 'rose'
+                                    : 'amber'
+                                "
+                              >
+                                <div card-header class="space-y-0.5">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-extrabold text-slate-900 tabular-nums">
+                                      {{ wo.work_order_no }}
+                                    </span>
+                                    <span
+                                      class="uppercase text-[10px] font-bold px-2 py-0.5 rounded border"
+                                      [class.bg-rose-50]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                      [class.text-rose-700]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                      [class.border-rose-200]="wo.priority === 'urgent' || wo.priority === 'high'"
+                                      [class.bg-slate-100]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                      [class.text-slate-700]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                      [class.border-slate-200]="wo.priority !== 'urgent' && wo.priority !== 'high'"
+                                    >
+                                      {{ wo.priority }}
+                                    </span>
+                                  </div>
+                                  <div class="text-xs text-slate-700 font-medium">
+                                    {{ wo.title }}
+                                  </div>
+                                </div>
+
+                                <div card-actions class="text-right">
+                                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    Age
+                                  </div>
+                                  <div
+                                    class="text-sm font-extrabold tabular-nums"
+                                    [class.text-rose-600]="wo.age_days >= 60"
+                                    [class.text-slate-800]="wo.age_days < 60"
+                                  >
+                                    {{ wo.age_days }}d
+                                  </div>
+                                </div>
+
+                                <div class="flex items-center justify-between text-xs">
+                                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    Unit
+                                  </span>
+                                  <span class="font-semibold text-slate-800">{{ wo.property_code }}</span>
+                                </div>
+                              </bm-record-card>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
+        }
+
+        <!-- REPORT AUTHORITY & DATA BASIS + ACCOUNTING AUDIT NOTE BANNER -->
+        @defer (on viewport) {
+          <!-- REPORT AUTHORITY & DATA BASIS -->
+          <section
+            class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-slate-50 p-5 sm:p-6 shadow-2xs"
+          >
+            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+              <div class="flex items-start gap-3">
+                <div
+                  class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 12c0 5.591 3.824 10.291 9 11.622C17.176 22.291 21 17.591 21 12c0-1.04-.133-2.049-.382-3.016z"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-900">Authoritative ERP snapshot</h2>
+                    <span
+                      class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800"
+                    >
+                      Deterministic analysis
+                    </span>
+                  </div>
+                  <p class="text-xs leading-relaxed text-slate-600 mt-1 max-w-3xl">
+                    This is not a free-form generative-AI answer. The figures are calculated by the
+                    backend from records available to your current branch context; findings are
+                    triggered by documented business rules and can be traced back to ERP records.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
+                <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                  {{ report()!.scope.label }}
+                </span>
+                <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                  Posted transactions
+                </span>
+                <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                  Review before statutory use
+                </span>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              @for (b of report()!.branch_comparison; track b.branch_id) {
-                <bm-record-card
-                  [compact]="true"
-                  [accent]="Number(b.operational_result) >= 0 ? 'emerald' : 'rose'"
-                >
-                  <div card-header class="flex flex-wrap items-center gap-2">
-                    <span class="text-sm font-extrabold text-slate-900">{{ b.branch }}</span>
-                    <span
-                      class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"
-                    >
-                      Margin {{ b.margin ?? '—' }}%
-                    </span>
-                  </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-4 border-t border-slate-200/70">
+              <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                  Included source records
+                </h3>
+                <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
+                  <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Posted inward and outward account transactions</li>
+                  <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Tenant and owner installment schedules and allocations</li>
+                  <li class="flex gap-2"><span class="text-emerald-600" aria-hidden="true">•</span>Active properties, occupancy links, and agreement dates</li>
+                </ul>
+              </div>
+              <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                  Interpretation guardrails
+                </h3>
+                <ul class="mt-2 space-y-1.5 text-xs text-slate-700">
+                  <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Leakage findings are alerts for review, not confirmed fraud</li>
+                  <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Operational result is income less cost captured in this ERP</li>
+                  <li class="flex gap-2"><span class="text-amber-600" aria-hidden="true">•</span>Use linked source records and the accounting note for final decisions</li>
+                </ul>
+              </div>
+            </div>
+          </section>
 
-                  <div card-actions class="text-right">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Operational Result
-                    </div>
-                    <div
-                      class="text-base font-extrabold tabular-nums"
-                      [class.text-[#047857]]="Number(b.operational_result) >= 0"
-                      [class.text-[#DC2626]]="Number(b.operational_result) < 0"
-                    >
-                      <bm-money [amount]="b.operational_result" size="0.85em" />
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Operating Income
-                      </div>
-                      <div class="mt-0.5 font-bold text-emerald-700 tabular-nums">
-                        <bm-money [amount]="b.operating_income" size="0.85em" />
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        Operating Cost
-                      </div>
-                      <div class="mt-0.5 font-bold text-rose-600 tabular-nums">
-                        <bm-money [amount]="b.operating_cost" size="0.85em" />
-                      </div>
-                    </div>
-                  </div>
-                </bm-record-card>
-              }
+          <!-- 6. ACCOUNTING AUDIT NOTE BANNER -->
+          <div
+            class="rounded-2xl border-l-4 border-amber-500 bg-amber-50/70 p-5 border border-amber-200/60 shadow-2xs flex items-start gap-4"
+          >
+            <div
+              class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5"
+              aria-hidden="true"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <div class="text-xs text-slate-700 leading-relaxed font-medium">
+              <span class="font-bold text-amber-900 block mb-0.5">
+                Accounting Audit Disclosure &amp; Basis of Computation
+              </span>
+              <p>{{ report()!.accounting_note }}</p>
             </div>
           </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
         }
-
-        <!-- 6. ACCOUNTING AUDIT NOTE BANNER -->
-        <div
-          class="rounded-2xl border-l-4 border-amber-500 bg-amber-50/70 p-5 border border-amber-200/60 shadow-2xs flex items-start gap-4"
-        >
-          <div
-            class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5"
-            aria-hidden="true"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <div class="text-xs text-slate-700 leading-relaxed font-medium">
-            <span class="font-bold text-amber-900 block mb-0.5">
-              Accounting Audit Disclosure &amp; Basis of Computation
-            </span>
-            <p>{{ report()!.accounting_note }}</p>
-          </div>
-        </div>
       }
     </div>
   `,

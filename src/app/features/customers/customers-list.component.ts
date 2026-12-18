@@ -465,30 +465,36 @@ interface CustomerRowViewModel {
         }
       </div>
 
-      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
-        <bm-pagination
-          [meta]="paginationMeta()"
-          (pageChange)="onPageChange($event)"
-        ></bm-pagination>
-      </div>
+      @defer (on viewport) {
+        <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+          <bm-pagination
+            [meta]="paginationMeta()"
+            (pageChange)="onPageChange($event)"
+          ></bm-pagination>
+        </div>
+      } @placeholder {
+        <div aria-hidden="true"></div>
+      }
     }
 
     <!-- Confirm Archive Dialog -->
-    <bm-confirm-dialog
-      [isOpen]="archiveDialogOpen()"
-      title="Archive Customer"
-      [message]="
-        'Are you sure you want to archive customer ' +
-        (selectedCustomer()?.display_name || '') +
-        '?'
-      "
-      confirmLabel="Archive Customer"
-      [isDanger]="true"
-      [isSubmitting]="isArchiving()"
-      [errorMessage]="archiveError()"
-      (confirm)="executeArchive()"
-      (cancel)="closeArchiveDialog()"
-    ></bm-confirm-dialog>
+    @defer (when archiveDialogOpen()) {
+      <bm-confirm-dialog
+        [isOpen]="archiveDialogOpen()"
+        title="Archive Customer"
+        [message]="
+          'Are you sure you want to archive customer ' +
+          (selectedCustomer()?.display_name || '') +
+          '?'
+        "
+        confirmLabel="Archive Customer"
+        [isDanger]="true"
+        [isSubmitting]="isArchiving()"
+        [errorMessage]="archiveError()"
+        (confirm)="executeArchive()"
+        (cancel)="closeArchiveDialog()"
+      ></bm-confirm-dialog>
+    }
   `,
 })
 export class CustomersListComponent implements OnInit {

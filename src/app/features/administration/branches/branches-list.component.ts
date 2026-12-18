@@ -301,304 +301,312 @@ import { UAE_EMIRATES } from '../../../shared/utils/uae-formatters';
         </div>
 
         <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-          <bm-pagination
-            [meta]="paginationMeta()"
-            (pageChange)="currentPage.set($event)"
-          ></bm-pagination>
+          @defer (on viewport) {
+            <bm-pagination
+              [meta]="paginationMeta()"
+              (pageChange)="currentPage.set($event)"
+            ></bm-pagination>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
         </div>
       }
 
       <!-- CREATE / EDIT MODAL -->
-      <bm-modal
-        [isOpen]="formOpen()"
-        [title]="editingBranch() ? 'Edit Branch Profile' : 'Create New Branch'"
-        subtitle="Branch code is automatically generated based on the selected UAE emirate."
-        size="lg"
-        [busy]="saving()"
-        [error]="formError()"
-        (closed)="closeForm()"
-      >
-        <form id="branch-form" class="space-y-4" (ngSubmit)="saveBranch()">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                for="br-name"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Branch Name <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="br-name"
-                class="bm-input"
-                name="name"
-                [(ngModel)]="form.name"
-                placeholder="e.g. Fujairah Head Office"
-                required
-              />
+      @defer (when formOpen()) {
+        <bm-modal
+          [isOpen]="formOpen()"
+          [title]="editingBranch() ? 'Edit Branch Profile' : 'Create New Branch'"
+          subtitle="Branch code is automatically generated based on the selected UAE emirate."
+          size="lg"
+          [busy]="saving()"
+          [error]="formError()"
+          (closed)="closeForm()"
+        >
+          <form id="branch-form" class="space-y-4" (ngSubmit)="saveBranch()">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  for="br-name"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Branch Name <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="br-name"
+                  class="bm-input"
+                  name="name"
+                  [(ngModel)]="form.name"
+                  placeholder="e.g. Fujairah Head Office"
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  for="br-emirate"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Emirate <span class="text-rose-600">*</span>
+                </label>
+                <select
+                  id="br-emirate"
+                  class="bm-input"
+                  name="state_or_emirate"
+                  [(ngModel)]="form.state_or_emirate"
+                  required
+                >
+                  <option value="">Select emirate</option>
+                  @for (emirate of emirates; track emirate) {
+                    <option [value]="emirate">{{ emirate }}</option>
+                  }
+                </select>
+              </div>
             </div>
-            <div>
-              <label
-                for="br-emirate"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Emirate <span class="text-rose-600">*</span>
-              </label>
-              <select
-                id="br-emirate"
-                class="bm-input"
-                name="state_or_emirate"
-                [(ngModel)]="form.state_or_emirate"
-                required
-              >
-                <option value="">Select emirate</option>
-                @for (emirate of emirates; track emirate) {
-                  <option [value]="emirate">{{ emirate }}</option>
-                }
-              </select>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                for="br-legal-name"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Agreement Tenant / Legal Name
-              </label>
-              <input
-                id="br-legal-name"
-                class="bm-input"
-                name="legal_name"
-                [(ngModel)]="form.legal_name"
-                placeholder="BAITHUL MADEENA REAL ESTATE"
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  for="br-legal-name"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Agreement Tenant / Legal Name
+                </label>
+                <input
+                  id="br-legal-name"
+                  class="bm-input"
+                  name="legal_name"
+                  [(ngModel)]="form.legal_name"
+                  placeholder="BAITHUL MADEENA REAL ESTATE"
+                />
+              </div>
+              <div>
+                <label
+                  for="br-license-id"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Business License / ID
+                </label>
+                <input
+                  id="br-license-id"
+                  class="bm-input"
+                  name="license_id"
+                  [(ngModel)]="form.license_id"
+                  placeholder="1014157"
+                />
+              </div>
             </div>
-            <div>
-              <label
-                for="br-license-id"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Business License / ID
-              </label>
-              <input
-                id="br-license-id"
-                class="bm-input"
-                name="license_id"
-                [(ngModel)]="form.license_id"
-                placeholder="1014157"
-              />
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                for="br-phone"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Phone Number
-              </label>
-              <input
-                id="br-phone"
-                class="bm-input"
-                name="phone"
-                [(ngModel)]="form.phone"
-                placeholder="+971 9 123 4567"
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  for="br-phone"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Phone Number
+                </label>
+                <input
+                  id="br-phone"
+                  class="bm-input"
+                  name="phone"
+                  [(ngModel)]="form.phone"
+                  placeholder="+971 9 123 4567"
+                />
+              </div>
+              <div>
+                <label
+                  for="br-email"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="br-email"
+                  class="bm-input"
+                  type="email"
+                  name="email"
+                  [(ngModel)]="form.email"
+                  placeholder="branch@baithulmadeena.ae"
+                />
+              </div>
             </div>
-            <div>
-              <label
-                for="br-email"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="br-email"
-                class="bm-input"
-                type="email"
-                name="email"
-                [(ngModel)]="form.email"
-                placeholder="branch@baithulmadeena.ae"
-              />
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                for="br-timezone"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Timezone <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="br-timezone"
-                class="bm-input"
-                name="timezone"
-                [(ngModel)]="form.timezone"
-                required
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  for="br-timezone"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Timezone <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="br-timezone"
+                  class="bm-input"
+                  name="timezone"
+                  [(ngModel)]="form.timezone"
+                  required
+                />
+              </div>
+              <div>
+                <label
+                  for="br-currency"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Currency Code <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="br-currency"
+                  class="bm-input"
+                  name="currency_code"
+                  maxlength="3"
+                  [(ngModel)]="form.currency_code"
+                  required
+                />
+              </div>
             </div>
-            <div>
-              <label
-                for="br-currency"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Currency Code <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="br-currency"
-                class="bm-input"
-                name="currency_code"
-                maxlength="3"
-                [(ngModel)]="form.currency_code"
-                required
-              />
-            </div>
-          </div>
 
-          <div>
-            <label
-              for="br-addr1"
-              class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+            <div>
+              <label
+                for="br-addr1"
+                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
+                Street Address
+              </label>
+              <input
+                id="br-addr1"
+                class="bm-input"
+                name="address_line_1"
+                [(ngModel)]="form.address_line_1"
+                placeholder="Official physical address"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  for="br-addr2"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Address Line 2
+                </label>
+                <input
+                  id="br-addr2"
+                  class="bm-input"
+                  name="address_line_2"
+                  [(ngModel)]="form.address_line_2"
+                />
+              </div>
+              <div>
+                <label
+                  for="br-city"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  City
+                </label>
+                <input id="br-city" class="bm-input" name="city" [(ngModel)]="form.city" />
+              </div>
+            </div>
+
+            @if (editingBranch()) {
+              <div>
+                <label
+                  for="br-status"
+                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Branch Status
+                </label>
+                <select id="br-status" class="bm-input" name="status" [(ngModel)]="form.status">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            }
+          </form>
+
+          <ng-container modal-footer>
+            <button
+              type="button"
+              class="bm-btn bm-btn-secondary text-xs"
+              [disabled]="saving()"
+              (click)="closeForm()"
             >
-              Street Address
-            </label>
-            <input
-              id="br-addr1"
-              class="bm-input"
-              name="address_line_1"
-              [(ngModel)]="form.address_line_1"
-              placeholder="Official physical address"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                for="br-addr2"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Address Line 2
-              </label>
-              <input
-                id="br-addr2"
-                class="bm-input"
-                name="address_line_2"
-                [(ngModel)]="form.address_line_2"
-              />
-            </div>
-            <div>
-              <label
-                for="br-city"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                City
-              </label>
-              <input id="br-city" class="bm-input" name="city" [(ngModel)]="form.city" />
-            </div>
-          </div>
-
-          @if (editingBranch()) {
-            <div>
-              <label
-                for="br-status"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-              >
-                Branch Status
-              </label>
-              <select id="br-status" class="bm-input" name="status" [(ngModel)]="form.status">
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-          }
-        </form>
-
-        <ng-container modal-footer>
-          <button
-            type="button"
-            class="bm-btn bm-btn-secondary text-xs"
-            [disabled]="saving()"
-            (click)="closeForm()"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="branch-form"
-            class="bm-btn bm-btn-primary text-xs"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'Saving…' : 'Save Branch' }}
-          </button>
-        </ng-container>
-      </bm-modal>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="branch-form"
+              class="bm-btn bm-btn-primary text-xs"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Saving…' : 'Save Branch' }}
+            </button>
+          </ng-container>
+        </bm-modal>
+      }
 
       <!-- VIEW DETAILS MODAL -->
-      <bm-modal
-        [isOpen]="viewingBranch() !== null"
-        title="Branch Details"
-        [subtitle]="viewingBranch() ? viewingBranch()!.name + ' · ' + viewingBranch()!.code : ''"
-        size="lg"
-        (closed)="closeView()"
-      >
-        @if (viewingBranch(); as branch) {
-          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Status</dt>
-              <dd class="mt-1"><bm-status-badge [status]="branch.status"></bm-status-badge></dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Emirate</dt>
-              <dd class="mt-1 text-slate-900 font-medium">{{ branch.state_or_emirate || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Currency</dt>
-              <dd class="mt-1 text-slate-900 font-mono font-semibold">{{ branch.currency_code || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Timezone</dt>
-              <dd class="mt-1 text-slate-900 font-mono">{{ branch.timezone || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">
-                Agreement Tenant / Legal Name
-              </dt>
-              <dd class="mt-1 text-slate-900">{{ branch.legal_name || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Business License / ID</dt>
-              <dd class="mt-1 text-slate-900">{{ branch.license_id || '—' }}</dd>
-            </div>
-            <div class="sm:col-span-2">
-              <dt class="text-xs font-semibold uppercase text-slate-600">Address</dt>
-              <dd class="mt-1 text-slate-900">{{ branchAddress(branch) }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Contact Phone</dt>
-              <dd class="mt-1 text-slate-900">{{ branch.phone || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase text-slate-600">Email</dt>
-              <dd class="mt-1 text-slate-900">{{ branch.email || '—' }}</dd>
-            </div>
-          </dl>
-        }
-
-        <ng-container modal-footer>
-          <button type="button" class="bm-btn bm-btn-secondary text-xs" (click)="closeView()">
-            Close
-          </button>
+      @defer (when viewingBranch() !== null) {
+        <bm-modal
+          [isOpen]="viewingBranch() !== null"
+          title="Branch Details"
+          [subtitle]="viewingBranch() ? viewingBranch()!.name + ' · ' + viewingBranch()!.code : ''"
+          size="lg"
+          (closed)="closeView()"
+        >
           @if (viewingBranch(); as branch) {
-            <button type="button" class="bm-btn bm-btn-primary text-xs" (click)="openEdit(branch)">
-              Edit Branch
-            </button>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Status</dt>
+                <dd class="mt-1"><bm-status-badge [status]="branch.status"></bm-status-badge></dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Emirate</dt>
+                <dd class="mt-1 text-slate-900 font-medium">{{ branch.state_or_emirate || '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Currency</dt>
+                <dd class="mt-1 text-slate-900 font-mono font-semibold">{{ branch.currency_code || '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Timezone</dt>
+                <dd class="mt-1 text-slate-900 font-mono">{{ branch.timezone || '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">
+                  Agreement Tenant / Legal Name
+                </dt>
+                <dd class="mt-1 text-slate-900">{{ branch.legal_name || '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Business License / ID</dt>
+                <dd class="mt-1 text-slate-900">{{ branch.license_id || '—' }}</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-xs font-semibold uppercase text-slate-600">Address</dt>
+                <dd class="mt-1 text-slate-900">{{ branchAddress(branch) }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Contact Phone</dt>
+                <dd class="mt-1 text-slate-900">{{ branch.phone || '—' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase text-slate-600">Email</dt>
+                <dd class="mt-1 text-slate-900">{{ branch.email || '—' }}</dd>
+              </div>
+            </dl>
           }
-        </ng-container>
-      </bm-modal>
+
+          <ng-container modal-footer>
+            <button type="button" class="bm-btn bm-btn-secondary text-xs" (click)="closeView()">
+              Close
+            </button>
+            @if (viewingBranch(); as branch) {
+              <button type="button" class="bm-btn bm-btn-primary text-xs" (click)="openEdit(branch)">
+                Edit Branch
+              </button>
+            }
+          </ng-container>
+        </bm-modal>
+      }
     </div>
   `,
 })

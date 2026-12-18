@@ -620,9 +620,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
         </div>
 
         <!-- 3. RECENT FINANCIAL TRANSACTIONS RECORD CARDS -->
-        <div
-          class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-slate-100/40 border border-slate-200/80 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_36px_rgba(15,23,42,0.10)] transition-all duration-300 space-y-4 mt-2"
-        >
+        @defer (on viewport) {
+          <div
+            class="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/70 to-slate-100/40 border border-slate-200/80 p-5 sm:p-6 shadow-[0_10px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_36px_rgba(15,23,42,0.10)] transition-all duration-300 space-y-4 mt-2"
+          >
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
             <div>
               <h2 class="text-sm font-bold text-[#0F172A]">Recent Voucher Transactions</h2>
@@ -738,15 +739,20 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               No recent vouchers posted for this branch.
             </div>
           }
-        </div>
+          </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
       }
     </div>
 
-    <bm-receipt-cheque-modal
-      [isOpen]="selectedVoucher() !== null"
-      [transaction]="selectedVoucher()"
-      (close)="selectedVoucher.set(null)"
-    ></bm-receipt-cheque-modal>
+    @defer (when selectedVoucher() !== null) {
+      <bm-receipt-cheque-modal
+        [isOpen]="selectedVoucher() !== null"
+        [transaction]="selectedVoucher()"
+        (close)="selectedVoucher.set(null)"
+      ></bm-receipt-cheque-modal>
+    }
   `,
 })
 export class AccountsDashboardComponent implements OnInit {

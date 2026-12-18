@@ -379,155 +379,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- SECTION 3: Location & Address -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Location & Address
-                </h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Physical location, street address, and emirate
-                </p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
-              <!-- Address Line 1 -->
-              <div class="md:col-span-3">
-                <label
-                  for="property-address-1"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Address Line 1
-                </label>
-                <input
-                  id="property-address-1"
-                  type="text"
-                  formControlName="address_line_1"
-                  placeholder="Street address or physical property location"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-              </div>
-
-              <!-- Address Line 2 -->
-              <div class="md:col-span-3">
-                <label
-                  for="property-address-2"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Address Line 2
-                </label>
-                <input
-                  id="property-address-2"
-                  type="text"
-                  formControlName="address_line_2"
-                  placeholder="Area, community, or PO Box (optional)"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-              </div>
-
-              <!-- Landmark -->
-              <div class="md:col-span-3">
-                <label
-                  for="property-landmark"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Landmark
-                </label>
-                <input
-                  id="property-landmark"
-                  type="text"
-                  formControlName="landmark"
-                  placeholder="e.g. Near Central Park"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-              </div>
-
-              <!-- City -->
-              <div>
-                <label
-                  for="property-city"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  City
-                </label>
-                <input
-                  id="property-city"
-                  type="text"
-                  formControlName="city"
-                  placeholder="Dubai"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-              </div>
-
-              <!-- Emirate / State -->
-              <div>
-                <label
-                  for="property-emirate"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Emirate
-                </label>
-                <select
-                  id="property-emirate"
-                  formControlName="state_or_emirate"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                >
-                  <option value="">Select emirate</option>
-                  @for (emirate of emirates; track emirate) {
-                    <option [value]="emirate">{{ emirate }}</option>
-                  }
-                </select>
-              </div>
-
-              <!-- Country -->
-              <div>
-                <label
-                  for="property-country"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
-                >
-                  <span>Country</span>
-                  <span class="text-[11px] text-slate-600 font-normal">Fixed (UAE)</span>
-                </label>
-                <input
-                  id="property-country"
-                  type="text"
-                  formControlName="country_code"
-                  placeholder="AE"
-                  readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION 4: Units -->
+          <!-- SECTION 3: Units -->
           <div class="bm-card p-6 lg:p-7">
             <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
               <div
@@ -690,6 +542,154 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 }
               </div>
             }
+          </div>
+
+          <!-- SECTION 4: Location & Address -->
+          <div class="bm-card p-6 lg:p-7">
+            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+              <div
+                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                  Location & Address
+                </h3>
+                <p class="text-xs text-slate-600 font-normal">
+                  Physical location, street address, and emirate
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
+              <!-- Address Line 1 -->
+              <div class="md:col-span-3">
+                <label
+                  for="property-address-1"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Address Line 1
+                </label>
+                <input
+                  id="property-address-1"
+                  type="text"
+                  formControlName="address_line_1"
+                  placeholder="Street address or physical property location"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                />
+              </div>
+
+              <!-- Address Line 2 -->
+              <div class="md:col-span-3">
+                <label
+                  for="property-address-2"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Address Line 2
+                </label>
+                <input
+                  id="property-address-2"
+                  type="text"
+                  formControlName="address_line_2"
+                  placeholder="Area, community, or PO Box (optional)"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                />
+              </div>
+
+              <!-- Landmark -->
+              <div class="md:col-span-3">
+                <label
+                  for="property-landmark"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Landmark
+                </label>
+                <input
+                  id="property-landmark"
+                  type="text"
+                  formControlName="landmark"
+                  placeholder="e.g. Near Central Park"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                />
+              </div>
+
+              <!-- City -->
+              <div>
+                <label
+                  for="property-city"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  City
+                </label>
+                <input
+                  id="property-city"
+                  type="text"
+                  formControlName="city"
+                  placeholder="Dubai"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                />
+              </div>
+
+              <!-- Emirate / State -->
+              <div>
+                <label
+                  for="property-emirate"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                >
+                  Emirate
+                </label>
+                <select
+                  id="property-emirate"
+                  formControlName="state_or_emirate"
+                  class="bm-input h-11 w-full text-sm font-medium"
+                >
+                  <option value="">Select emirate</option>
+                  @for (emirate of emirates; track emirate) {
+                    <option [value]="emirate">{{ emirate }}</option>
+                  }
+                </select>
+              </div>
+
+              <!-- Country -->
+              <div>
+                <label
+                  for="property-country"
+                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
+                >
+                  <span>Country</span>
+                  <span class="text-[11px] text-slate-600 font-normal">Fixed (UAE)</span>
+                </label>
+                <input
+                  id="property-country"
+                  type="text"
+                  formControlName="country_code"
+                  placeholder="AE"
+                  readonly
+                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
+                />
+              </div>
+            </div>
           </div>
 
           <!-- SECTION 5: Notes & Specifications -->

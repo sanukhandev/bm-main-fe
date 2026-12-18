@@ -203,6 +203,28 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
         }
       </nav>
 
+      <!-- Summary Metric Cards -->
+      @if (!loading() && !error() && summaryEntries().length) {
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          @for (entry of summaryEntries(); track entry[0]) {
+            <div
+              class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:shadow-md transition"
+            >
+              <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                {{ summaryLabel(entry[0]) }}
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5">
+                @if (isMoney(entry[0])) {
+                  <bm-money [amount]="entry[1]" size="0.85em" />
+                } @else {
+                  <span>{{ entry[1] }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
       <!-- Filter Form Container -->
       <form
         (ngSubmit)="load(1)"
@@ -295,28 +317,6 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
       } @else if (error()) {
         <bm-error-state [message]="error()!" (retry)="load(page())"></bm-error-state>
       } @else {
-        <!-- Summary Metric Cards -->
-        @if (summaryEntries().length) {
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            @for (entry of summaryEntries(); track entry[0]) {
-              <div
-                class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:shadow-md transition"
-              >
-                <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                  {{ summaryLabel(entry[0]) }}
-                </div>
-                <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5">
-                  @if (isMoney(entry[0])) {
-                    <bm-money [amount]="entry[1]" size="0.85em" />
-                  } @else {
-                    <span>{{ entry[1] }}</span>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        }
-
         <!-- Report Records: Cards (Default) or Table -->
         @if (viewMode() === 'cards') {
           <div class="space-y-3">
@@ -403,10 +403,14 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
             }
 
             <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-xs">
-              <bm-pagination
-                [meta]="paginationMeta()"
-                (pageChange)="load($event)"
-              ></bm-pagination>
+              @defer (on viewport) {
+                <bm-pagination
+                  [meta]="paginationMeta()"
+                  (pageChange)="load($event)"
+                ></bm-pagination>
+              } @placeholder {
+                <div aria-hidden="true"></div>
+              }
             </div>
           </div>
         } @else {
@@ -466,10 +470,14 @@ const STATUS_OPTIONS_BY_REPORT: Record<ReportType, string[]> = {
               </table>
             </div>
 
-            <bm-pagination
-              [meta]="paginationMeta()"
-              (pageChange)="load($event)"
-            ></bm-pagination>
+            @defer (on viewport) {
+              <bm-pagination
+                [meta]="paginationMeta()"
+                (pageChange)="load($event)"
+              ></bm-pagination>
+            } @placeholder {
+              <div aria-hidden="true"></div>
+            }
           </div>
         }
       }

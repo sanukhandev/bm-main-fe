@@ -11,7 +11,7 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
 import { ZaakiyComponent } from './zaakiy.component';
 
 describe('ZaakiyComponent', () => {
-  const setup = (initialQueryParams: Record<string, string> = {}) => {
+  const setup = async (initialQueryParams: Record<string, string> = {}) => {
     const queryParams$ = new BehaviorSubject<Record<string, string>>(initialQueryParams);
     const branchChanged$ = new Subject<void>();
     const streamSubjects: Subject<ZaakiyStreamEvent>[] = [];
@@ -62,6 +62,7 @@ describe('ZaakiyComponent', () => {
         { provide: BmToastService, useValue: toastMock },
       ],
     });
+    await TestBed.compileComponents();
 
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -79,13 +80,13 @@ describe('ZaakiyComponent', () => {
     };
   };
 
-  it('has valid component structure definitions', () => {
-    const { component } = setup();
+  it('has valid component structure definitions', async () => {
+    const { component } = await setup();
     expect(component).toBeTruthy();
   });
 
-  it('clears ?q= query param with replaceUrl: true after initial ask', () => {
-    const { navigateSpy, zaakiyApiMock, component } = setup({
+  it('clears ?q= query param with replaceUrl: true after initial ask', async () => {
+    const { navigateSpy, zaakiyApiMock, component } = await setup({
       q: 'Give me a management briefing',
     });
 
@@ -99,8 +100,8 @@ describe('ZaakiyComponent', () => {
     expect(component.messages()[0].text).toBe('Give me a management briefing');
   });
 
-  it('preserves partial streamed tokens on error and retries without duplicating the user bubble', () => {
-    const { component, streamSubjects, zaakiyApiMock } = setup();
+  it('preserves partial streamed tokens on error and retries without duplicating the user bubble', async () => {
+    const { component, streamSubjects, zaakiyApiMock } = await setup();
 
     component.ask('Show collections');
     expect(component.messages().length).toBe(2);
@@ -120,8 +121,8 @@ describe('ZaakiyComponent', () => {
     expect(component.messages().length).toBe(2);
   });
 
-  it('removes empty assistant placeholder when stopping stream before tokens arrive', () => {
-    const { component } = setup();
+  it('removes empty assistant placeholder when stopping stream before tokens arrive', async () => {
+    const { component } = await setup();
 
     component.ask('Which properties are vacant?');
     expect(component.messages().length).toBe(2);

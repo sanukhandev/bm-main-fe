@@ -609,189 +609,6 @@ interface LeasedPropertyView {
           </div>
         </div>
 
-        <!-- LEASED PROPERTIES & ROOMS SECTION -->
-        <div
-          id="leased-properties-section"
-          class="bg-white rounded-[22px] p-6 lg:p-8 border border-slate-200/90 shadow-xs mb-8"
-        >
-          <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-100"
-          >
-            <div class="flex items-center gap-2.5">
-              <div
-                class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
-              </div>
-              <div>
-                <div class="flex items-center gap-2.5">
-                  <h2 class="text-lg font-semibold text-slate-900 tracking-tight">
-                    Leased Properties & Rooms
-                  </h2>
-                  <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                  >
-                    {{ leasedProperties().length }}
-                    {{ leasedProperties().length === 1 ? 'Property' : 'Properties' }}
-                  </span>
-                </div>
-                <p class="text-xs text-slate-600 font-normal mt-0.5">
-                  All properties and assigned rooms covered under lease #{{ agreement()!.agreement_no }}
-                </p>
-              </div>
-            </div>
-
-            @if (leasedProperties().length > 1) {
-              <div class="relative max-w-xs w-full sm:w-auto">
-                <input
-                  type="text"
-                  aria-label="Search leased properties"
-                  [ngModel]="propertySearchQuery()"
-                  (ngModelChange)="propertySearchQuery.set($event)"
-                  placeholder="Search properties by name, code, or unit..."
-                  class="bm-input text-xs pl-8 py-1.5 rounded-xl border-slate-200"
-                />
-                <svg
-                  class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </div>
-            }
-          </div>
-
-          @if (filteredProperties().length > 0) {
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              @for (prop of filteredProperties(); track prop.id) {
-                <div
-                  class="group bg-gradient-to-br from-white via-slate-50/50 to-slate-50 rounded-2xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 flex flex-col justify-between"
-                >
-                  <div>
-                    <div class="flex items-start justify-between gap-2 mb-2">
-                      <div class="min-w-0">
-                        <h3
-                          class="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors truncate"
-                        >
-                          {{ prop.name }}
-                        </h3>
-                        <span class="text-[11px] font-mono text-slate-600 block truncate">
-                          Code: {{ prop.propertyCode }}
-                        </span>
-                      </div>
-                      <bm-status-badge [status]="prop.status"></bm-status-badge>
-                    </div>
-
-                    <div
-                      class="mt-3 py-2.5 px-3 rounded-xl bg-slate-100/80 grid grid-cols-2 gap-2 text-xs border border-slate-200/50"
-                    >
-                      <div>
-                        <span
-                          class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
-                          >{{ unitNumberTypeLabel(prop.unitNumberType) }}</span
-                        >
-                        <span class="font-bold text-slate-800">{{ prop.unitNumber }}</span>
-                      </div>
-                      <div>
-                        <span
-                          class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
-                          >Type</span
-                        >
-                        <span class="font-medium text-slate-700 capitalize">{{
-                          prop.propertyType
-                        }}</span>
-                      </div>
-                      @if (prop.address) {
-                        <div
-                          class="col-span-2 pt-1 border-t border-slate-200/60 text-[11px] text-slate-600 truncate"
-                        >
-                          <span class="font-medium">Location:</span> {{ prop.address }}
-                        </div>
-                      }
-                    </div>
-
-                    @if (prop.roomLabels.length > 0) {
-                      <div class="mt-3 pt-2.5 border-t border-slate-100">
-                        <span
-                          class="text-[10px] font-semibold uppercase tracking-wider text-slate-600 block mb-1.5"
-                          >Leased Rooms</span
-                        >
-                        <div class="flex flex-wrap gap-1.5">
-                          @for (roomLabel of prop.roomLabels; track roomLabel) {
-                            <span
-                              class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold"
-                            >
-                              {{ roomLabel }}
-                            </span>
-                          }
-                        </div>
-                      </div>
-                    }
-                  </div>
-
-                  <div
-                    class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs"
-                  >
-                    <span class="text-slate-600 text-[11px] font-medium">Leased Asset</span>
-                    <a
-                      [routerLink]="['/app/properties', prop.id]"
-                      class="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 transition"
-                    >
-                      <span>View Property</span>
-                      <svg
-                        class="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M9 5l7 7-7 7"
-                        />
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-              }
-            </div>
-          } @else {
-            <div
-              class="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 text-slate-600 text-xs"
-            >
-              @if (leasedProperties().length === 0) {
-                <span>No properties linked to this tenant lease agreement.</span>
-              } @else {
-                <span>No properties match your search filter "{{ propertySearchQuery() }}".</span>
-              }
-            </div>
-          }
-        </div>
-
         <!-- PAYMENT SCHEDULE SECTION -->
         <div class="bg-white rounded-[22px] p-6 lg:p-8 border border-slate-200/90 shadow-xs mb-8">
           <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
@@ -1086,571 +903,782 @@ interface LeasedPropertyView {
           </div>
         </div>
 
-        <!-- NOTES & DISPUTES LOWER SECTION -->
-        @if (agreement()!.notes || (agreement()!.disputes || []).length > 0) {
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            @if (agreement()!.notes) {
-              <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
-                <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
-                  Lease Notes & Special Conditions
-                </h2>
-                <p class="text-xs text-slate-600 leading-relaxed italic">
-                  {{ agreement()!.notes }}
-                </p>
-              </div>
-            }
-
-            @if ((agreement()!.disputes || []).length > 0) {
-              <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
-                <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-3">
-                  Dispute Log & Resolution Updates
-                </h2>
-                @for (dispute of agreement()!.disputes || []; track dispute.id) {
-                  <div
-                    class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 text-xs space-y-1.5 mb-3"
+        <!-- LEASED PROPERTIES & ROOMS SECTION -->
+        @defer (on viewport) {
+          <div
+            id="leased-properties-section"
+            class="bg-white rounded-[22px] p-6 lg:p-8 border border-slate-200/90 shadow-xs mb-8"
+          >
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-100"
+            >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
                   >
-                    <div class="flex items-center justify-between font-semibold text-amber-950">
-                      <span>{{ dispute.subject }}</span>
-                      <bm-status-badge [status]="dispute.status"></bm-status-badge>
-                    </div>
-                    <p class="text-slate-700">{{ dispute.description }}</p>
-                    @if ((dispute.comments || []).length > 0) {
-                      <div class="mt-3 pt-3 border-t border-amber-200/70 space-y-2">
-                        <div
-                          class="text-[10px] font-semibold uppercase tracking-wide text-amber-800"
-                        >
-                          Updates
-                        </div>
-                        @for (comment of dispute.comments || []; track $any(comment).id ?? $index) {
-                          <div
-                            class="rounded-lg bg-white/70 border border-amber-100 px-3 py-2 text-slate-700"
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="text-lg font-semibold text-slate-900 tracking-tight">
+                      Leased Properties & Rooms
+                    </h2>
+                    <span
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                    >
+                      {{ leasedProperties().length }}
+                      {{ leasedProperties().length === 1 ? 'Property' : 'Properties' }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-600 font-normal mt-0.5">
+                    All properties and assigned rooms covered under lease #{{ agreement()!.agreement_no }}
+                  </p>
+                </div>
+              </div>
+
+              @if (leasedProperties().length > 1) {
+                <div class="relative max-w-xs w-full sm:w-auto">
+                  <input
+                    type="text"
+                    aria-label="Search leased properties"
+                    [ngModel]="propertySearchQuery()"
+                    (ngModelChange)="propertySearchQuery.set($event)"
+                    placeholder="Search properties by name, code, or unit..."
+                    class="bm-input text-xs pl-8 py-1.5 rounded-xl border-slate-200"
+                  />
+                  <svg
+                    class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </div>
+              }
+            </div>
+
+            @if (filteredProperties().length > 0) {
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @for (prop of filteredProperties(); track prop.id) {
+                  <div
+                    class="group bg-gradient-to-br from-white via-slate-50/50 to-slate-50 rounded-2xl border border-slate-200/90 p-4 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                          <h3
+                            class="font-bold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors truncate"
                           >
-                            <div>{{ comment.comment }}</div>
-                            <div class="text-[10px] text-slate-600 mt-1">
-                              {{ formatDate(comment.created_at) }}
-                            </div>
+                            {{ prop.name }}
+                          </h3>
+                          <span class="text-[11px] font-mono text-slate-600 block truncate">
+                            Code: {{ prop.propertyCode }}
+                          </span>
+                        </div>
+                        <bm-status-badge [status]="prop.status"></bm-status-badge>
+                      </div>
+
+                      <div
+                        class="mt-3 py-2.5 px-3 rounded-xl bg-slate-100/80 grid grid-cols-2 gap-2 text-xs border border-slate-200/50"
+                      >
+                        <div>
+                          <span
+                            class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
+                            >{{ unitNumberTypeLabel(prop.unitNumberType) }}</span
+                          >
+                          <span class="font-bold text-slate-800">{{ prop.unitNumber }}</span>
+                        </div>
+                        <div>
+                          <span
+                            class="text-[10px] font-semibold text-slate-600 uppercase tracking-wider block"
+                            >Type</span
+                          >
+                          <span class="font-medium text-slate-700 capitalize">{{
+                            prop.propertyType
+                          }}</span>
+                        </div>
+                        @if (prop.address) {
+                          <div
+                            class="col-span-2 pt-1 border-t border-slate-200/60 text-[11px] text-slate-600 truncate"
+                          >
+                            <span class="font-medium">Location:</span> {{ prop.address }}
                           </div>
                         }
                       </div>
-                    }
-                    <button
-                      type="button"
-                      class="text-xs font-semibold text-emerald-700 hover:underline pt-1"
-                      (click)="openCommentModal(dispute.id)"
+
+                      @if (prop.roomLabels.length > 0) {
+                        <div class="mt-3 pt-2.5 border-t border-slate-100">
+                          <span
+                            class="text-[10px] font-semibold uppercase tracking-wider text-slate-600 block mb-1.5"
+                            >Leased Rooms</span
+                          >
+                          <div class="flex flex-wrap gap-1.5">
+                            @for (roomLabel of prop.roomLabels; track roomLabel) {
+                              <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold"
+                              >
+                                {{ roomLabel }}
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    <div
+                      class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs"
                     >
-                      + Add Comment
-                    </button>
+                      <span class="text-slate-600 text-[11px] font-medium">Leased Asset</span>
+                      <a
+                        [routerLink]="['/app/properties', prop.id]"
+                        class="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 transition"
+                      >
+                        <span>View Property</span>
+                        <svg
+                          class="w-3.5 h-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
+                      </a>
+                    </div>
                   </div>
+                }
+              </div>
+            } @else {
+              <div
+                class="p-8 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 text-slate-600 text-xs"
+              >
+                @if (leasedProperties().length === 0) {
+                  <span>No properties linked to this tenant lease agreement.</span>
+                } @else {
+                  <span>No properties match your search filter "{{ propertySearchQuery() }}".</span>
                 }
               </div>
             }
           </div>
+        } @placeholder {
+          <div aria-hidden="true"></div>
+        }
+
+        <!-- NOTES & DISPUTES LOWER SECTION -->
+        @defer (on viewport) {
+          @if (agreement()!.notes || (agreement()!.disputes || []).length > 0) {
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              @if (agreement()!.notes) {
+                <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
+                  <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
+                    Lease Notes & Special Conditions
+                  </h2>
+                  <p class="text-xs text-slate-600 leading-relaxed italic">
+                    {{ agreement()!.notes }}
+                  </p>
+                </div>
+              }
+
+              @if ((agreement()!.disputes || []).length > 0) {
+                <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
+                  <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-3">
+                    Dispute Log & Resolution Updates
+                  </h2>
+                  @for (dispute of agreement()!.disputes || []; track dispute.id) {
+                    <div
+                      class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 text-xs space-y-1.5 mb-3"
+                    >
+                      <div class="flex items-center justify-between font-semibold text-amber-950">
+                        <span>{{ dispute.subject }}</span>
+                        <bm-status-badge [status]="dispute.status"></bm-status-badge>
+                      </div>
+                      <p class="text-slate-700">{{ dispute.description }}</p>
+                      @if ((dispute.comments || []).length > 0) {
+                        <div class="mt-3 pt-3 border-t border-amber-200/70 space-y-2">
+                          <div
+                            class="text-[10px] font-semibold uppercase tracking-wide text-amber-800"
+                          >
+                            Updates
+                          </div>
+                          @for (comment of dispute.comments || []; track $any(comment).id ?? $index) {
+                            <div
+                              class="rounded-lg bg-white/70 border border-amber-100 px-3 py-2 text-slate-700"
+                            >
+                              <div>{{ comment.comment }}</div>
+                              <div class="text-[10px] text-slate-600 mt-1">
+                                {{ formatDate(comment.created_at) }}
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                      <button
+                        type="button"
+                        class="text-xs font-semibold text-emerald-700 hover:underline pt-1"
+                        (click)="openCommentModal(dispute.id)"
+                      >
+                        + Add Comment
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        } @placeholder {
+          <div aria-hidden="true"></div>
         }
 
         <!-- 1. Post Payment Modal -->
-        <bm-modal
-          [isOpen]="paymentModalOpen()"
-          title="Record Tenant Payment"
-          [busy]="paymentPosting()"
-          [error]="modalError()"
-          (closed)="closePaymentModal()"
-        >
-          <form id="tenantPostPaymentForm" (ngSubmit)="submitPayment()" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <label class="font-semibold text-slate-700"
-              >Amount<input
-                [(ngModel)]="paymentAmount"
-                name="paymentAmount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                class="bm-input mt-1"
-            /></label>
-            <label class="font-semibold text-slate-700"
-              >Transaction date<input
-                [(ngModel)]="paymentDate"
-                name="paymentDate"
-                type="date"
-                required
-                class="bm-input mt-1"
-            /></label>
-            <label class="font-semibold text-slate-700"
-              >Payment mode<select
-                [(ngModel)]="paymentMode"
-                name="paymentMode"
-                (ngModelChange)="updatePaymentRemarks()"
-                class="bm-input mt-1"
+        @defer (when paymentModalOpen()) {
+          <bm-modal
+            [isOpen]="paymentModalOpen()"
+            title="Record Tenant Payment"
+            [busy]="paymentPosting()"
+            [error]="modalError()"
+            (closed)="closePaymentModal()"
+          >
+            <form id="tenantPostPaymentForm" (ngSubmit)="submitPayment()" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <label class="font-semibold text-slate-700"
+                >Amount<input
+                  [(ngModel)]="paymentAmount"
+                  name="paymentAmount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  class="bm-input mt-1"
+              /></label>
+              <label class="font-semibold text-slate-700"
+                >Transaction date<input
+                  [(ngModel)]="paymentDate"
+                  name="paymentDate"
+                  type="date"
+                  required
+                  class="bm-input mt-1"
+              /></label>
+              <label class="font-semibold text-slate-700"
+                >Payment mode<select
+                  [(ngModel)]="paymentMode"
+                  name="paymentMode"
+                  (ngModelChange)="updatePaymentRemarks()"
+                  class="bm-input mt-1"
+                >
+                  <option value="cash">Cash</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select></label
               >
-                <option value="cash">Cash</option>
-                <option value="cheque">Cheque</option>
-                <option value="bank_transfer">Bank Transfer</option>
-              </select></label
-            >
-            @if (paymentMode === 'cheque') {
-              <label class="font-semibold text-slate-700"
-                >Cheque number<input
-                  [(ngModel)]="chequeNo"
-                  name="chequeNo"
-                  (ngModelChange)="updatePaymentRemarks()"
-                  required
-                  class="bm-input mt-1" /></label
-              ><label class="font-semibold text-slate-700"
-                >Cheque date<input
-                  [(ngModel)]="chequeDate"
-                  name="chequeDate"
-                  type="date"
-                  required
-                  class="bm-input mt-1" /></label
-              ><label class="font-semibold text-slate-700"
-                >Bank name<input [(ngModel)]="bankName" name="bankName" class="bm-input mt-1"
-              /></label>
-            }
-            @if (paymentMode === 'bank_transfer') {
-              <label class="font-semibold text-slate-700"
-                >Bank reference<input
-                  [(ngModel)]="bankReference"
-                  name="bankReference"
-                  (ngModelChange)="updatePaymentRemarks()"
-                  required
-                  class="bm-input mt-1" /></label
-              ><label class="font-semibold text-slate-700"
-                >Transfer date<input
-                  [(ngModel)]="transferDate"
-                  name="transferDate"
-                  type="date"
-                  required
-                  class="bm-input mt-1" /></label
-              ><label class="font-semibold text-slate-700"
-                >Bank name<input [(ngModel)]="bankName" name="bankName" class="bm-input mt-1"
-              /></label>
-            }
-            <label class="font-semibold text-slate-700 md:col-span-2"
-              >Remarks<textarea
-                [(ngModel)]="paymentRemarks"
-                name="paymentRemarks"
-                rows="2"
-                class="bm-input mt-1 !h-auto p-2.5"
-              ></textarea>
-            </label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closePaymentModal()"
-              [disabled]="paymentPosting()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantPostPaymentForm"
-              [disabled]="
-                paymentPosting() ||
-                paymentAmount <= 0 ||
-                !paymentDate ||
-                (paymentMode === 'cheque' && (!chequeNo.trim() || !chequeDate)) ||
-                (paymentMode === 'bank_transfer' && (!bankReference.trim() || !transferDate))
-              "
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              <span>{{ paymentPosting() ? 'Posting…' : 'Post Payment' }}</span>
-            </button>
-          </ng-container>
-        </bm-modal>
+              @if (paymentMode === 'cheque') {
+                <label class="font-semibold text-slate-700"
+                  >Cheque number<input
+                    [(ngModel)]="chequeNo"
+                    name="chequeNo"
+                    (ngModelChange)="updatePaymentRemarks()"
+                    required
+                    class="bm-input mt-1" /></label
+                ><label class="font-semibold text-slate-700"
+                  >Cheque date<input
+                    [(ngModel)]="chequeDate"
+                    name="chequeDate"
+                    type="date"
+                    required
+                    class="bm-input mt-1" /></label
+                ><label class="font-semibold text-slate-700"
+                  >Bank name<input [(ngModel)]="bankName" name="bankName" class="bm-input mt-1"
+                /></label>
+              }
+              @if (paymentMode === 'bank_transfer') {
+                <label class="font-semibold text-slate-700"
+                  >Bank reference<input
+                    [(ngModel)]="bankReference"
+                    name="bankReference"
+                    (ngModelChange)="updatePaymentRemarks()"
+                    required
+                    class="bm-input mt-1" /></label
+                ><label class="font-semibold text-slate-700"
+                  >Transfer date<input
+                    [(ngModel)]="transferDate"
+                    name="transferDate"
+                    type="date"
+                    required
+                    class="bm-input mt-1" /></label
+                ><label class="font-semibold text-slate-700"
+                  >Bank name<input [(ngModel)]="bankName" name="bankName" class="bm-input mt-1"
+                /></label>
+              }
+              <label class="font-semibold text-slate-700 md:col-span-2"
+                >Remarks<textarea
+                  [(ngModel)]="paymentRemarks"
+                  name="paymentRemarks"
+                  rows="2"
+                  class="bm-input mt-1 !h-auto p-2.5"
+                ></textarea>
+              </label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closePaymentModal()"
+                [disabled]="paymentPosting()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantPostPaymentForm"
+                [disabled]="
+                  paymentPosting() ||
+                  paymentAmount <= 0 ||
+                  !paymentDate ||
+                  (paymentMode === 'cheque' && (!chequeNo.trim() || !chequeDate)) ||
+                  (paymentMode === 'bank_transfer' && (!bankReference.trim() || !transferDate))
+                "
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                <span>{{ paymentPosting() ? 'Posting…' : 'Post Payment' }}</span>
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 2. Add Extra Payment Line Modal -->
-        <bm-modal
-          [isOpen]="paymentLineOpen()"
-          title="Add Payment Line"
-          size="lg"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closePaymentLineModal()"
-        >
-          <form id="tenantExtraPaymentForm" (ngSubmit)="saveExtraPayment()" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div>
-              <label for="tenantPlDirection" class="block font-semibold text-slate-700 mb-1">Direction</label>
-              <select id="tenantPlDirection" [(ngModel)]="paymentLine.direction" name="plDirection" class="bm-input">
-                <option value="inward">Inward</option>
-                <option value="outward">Outward</option>
-              </select>
-            </div>
-            <div>
-              <label for="tenantPlCategory" class="block font-semibold text-slate-700 mb-1">Category</label>
-              <select id="tenantPlCategory" [(ngModel)]="paymentLine.category" name="plCategory" required class="bm-input">
-                <option value="" disabled>Select category</option>
-                <option value="commission">Commission</option>
-                <option value="office_charges">Office Charges</option>
-                <option value="security_deposit">Security Deposit</option>
-                <option value="maintenance_charges">Maintenance Charges</option>
-                <option value="others">Others</option>
-              </select>
-            </div>
-            <div>
-              <label for="tenantPlParticulars" class="block font-semibold text-slate-700 mb-1">Particulars</label>
-              <input
-                id="tenantPlParticulars"
-                [(ngModel)]="paymentLine.particulars"
-                name="plParticulars"
-                required
-                class="bm-input"
-                placeholder="Line description"
-              />
-              <div class="mt-1 text-[10px] text-slate-600">
-                Transaction reference: {{ extraPaymentReference() }}
-              </div>
-            </div>
-            <div>
-              <label for="tenantPlAmount" class="block font-semibold text-slate-700 mb-1">Amount</label>
-              <input
-                id="tenantPlAmount"
-                [(ngModel)]="paymentLine.amount"
-                name="plAmount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                class="bm-input"
-              />
-            </div>
-            <div>
-              <label for="tenantPlDueDate" class="block font-semibold text-slate-700 mb-1">Due Date</label>
-              <input id="tenantPlDueDate" [(ngModel)]="paymentLine.due_date" name="plDueDate" type="date" required class="bm-input" />
-            </div>
-            <div>
-              <label for="tenantPlMode" class="block font-semibold text-slate-700 mb-1">Payment Mode</label>
-              <select id="tenantPlMode" [(ngModel)]="paymentLine.payment_mode" name="plMode" class="bm-input">
-                <option value="cash">Cash</option>
-                <option value="cheque">Cheque</option>
-                <option value="bank_transfer">Bank Transfer</option>
-              </select>
-            </div>
-            @if (paymentLine.payment_mode === 'cheque') {
+        @defer (when paymentLineOpen()) {
+          <bm-modal
+            [isOpen]="paymentLineOpen()"
+            title="Add Payment Line"
+            size="lg"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closePaymentLineModal()"
+          >
+            <form id="tenantExtraPaymentForm" (ngSubmit)="saveExtraPayment()" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label for="tenantPlChequeNo" class="block font-semibold text-slate-700 mb-1">Cheque Number</label>
-                <input id="tenantPlChequeNo" [(ngModel)]="paymentLine.cheque_no" name="plChequeNo" class="bm-input" required />
+                <label for="tenantPlDirection" class="block font-semibold text-slate-700 mb-1">Direction</label>
+                <select id="tenantPlDirection" [(ngModel)]="paymentLine.direction" name="plDirection" class="bm-input">
+                  <option value="inward">Inward</option>
+                  <option value="outward">Outward</option>
+                </select>
               </div>
               <div>
-                <label for="tenantPlChequeDate" class="block font-semibold text-slate-700 mb-1">Cheque Date</label>
+                <label for="tenantPlCategory" class="block font-semibold text-slate-700 mb-1">Category</label>
+                <select id="tenantPlCategory" [(ngModel)]="paymentLine.category" name="plCategory" required class="bm-input">
+                  <option value="" disabled>Select category</option>
+                  <option value="commission">Commission</option>
+                  <option value="office_charges">Office Charges</option>
+                  <option value="security_deposit">Security Deposit</option>
+                  <option value="maintenance_charges">Maintenance Charges</option>
+                  <option value="others">Others</option>
+                </select>
+              </div>
+              <div>
+                <label for="tenantPlParticulars" class="block font-semibold text-slate-700 mb-1">Particulars</label>
                 <input
-                  id="tenantPlChequeDate"
-                  [(ngModel)]="paymentLine.cheque_date"
-                  name="plChequeDate"
-                  type="date"
-                  class="bm-input"
+                  id="tenantPlParticulars"
+                  [(ngModel)]="paymentLine.particulars"
+                  name="plParticulars"
                   required
+                  class="bm-input"
+                  placeholder="Line description"
+                />
+                <div class="mt-1 text-[10px] text-slate-600">
+                  Transaction reference: {{ extraPaymentReference() }}
+                </div>
+              </div>
+              <div>
+                <label for="tenantPlAmount" class="block font-semibold text-slate-700 mb-1">Amount</label>
+                <input
+                  id="tenantPlAmount"
+                  [(ngModel)]="paymentLine.amount"
+                  name="plAmount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  class="bm-input"
                 />
               </div>
               <div>
-                <label for="tenantPlChequeBank" class="block font-semibold text-slate-700 mb-1">Bank Name</label>
-                <input id="tenantPlChequeBank" [(ngModel)]="paymentLine.bank_name" name="plBankName" class="bm-input" />
-              </div>
-            }
-            @if (paymentLine.payment_mode === 'bank_transfer') {
-              <div>
-                <label for="tenantPlBankRef" class="block font-semibold text-slate-700 mb-1">Bank Reference</label>
-                <input id="tenantPlBankRef" [(ngModel)]="paymentLine.bank_reference" name="plBankRef" class="bm-input" required />
+                <label for="tenantPlDueDate" class="block font-semibold text-slate-700 mb-1">Due Date</label>
+                <input id="tenantPlDueDate" [(ngModel)]="paymentLine.due_date" name="plDueDate" type="date" required class="bm-input" />
               </div>
               <div>
-                <label for="tenantPlTransferDate" class="block font-semibold text-slate-700 mb-1">Transfer Date</label>
-                <input
-                  id="tenantPlTransferDate"
-                  [(ngModel)]="paymentLine.transfer_date"
-                  name="plTransferDate"
-                  type="date"
-                  class="bm-input"
-                  required
-                />
+                <label for="tenantPlMode" class="block font-semibold text-slate-700 mb-1">Payment Mode</label>
+                <select id="tenantPlMode" [(ngModel)]="paymentLine.payment_mode" name="plMode" class="bm-input">
+                  <option value="cash">Cash</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
               </div>
-              <div>
-                <label for="tenantPlTransferBank" class="block font-semibold text-slate-700 mb-1">Bank Name</label>
-                <input id="tenantPlTransferBank" [(ngModel)]="paymentLine.bank_name" name="plTransferBankName" class="bm-input" />
+              @if (paymentLine.payment_mode === 'cheque') {
+                <div>
+                  <label for="tenantPlChequeNo" class="block font-semibold text-slate-700 mb-1">Cheque Number</label>
+                  <input id="tenantPlChequeNo" [(ngModel)]="paymentLine.cheque_no" name="plChequeNo" class="bm-input" required />
+                </div>
+                <div>
+                  <label for="tenantPlChequeDate" class="block font-semibold text-slate-700 mb-1">Cheque Date</label>
+                  <input
+                    id="tenantPlChequeDate"
+                    [(ngModel)]="paymentLine.cheque_date"
+                    name="plChequeDate"
+                    type="date"
+                    class="bm-input"
+                    required
+                  />
+                </div>
+                <div>
+                  <label for="tenantPlChequeBank" class="block font-semibold text-slate-700 mb-1">Bank Name</label>
+                  <input id="tenantPlChequeBank" [(ngModel)]="paymentLine.bank_name" name="plBankName" class="bm-input" />
+                </div>
+              }
+              @if (paymentLine.payment_mode === 'bank_transfer') {
+                <div>
+                  <label for="tenantPlBankRef" class="block font-semibold text-slate-700 mb-1">Bank Reference</label>
+                  <input id="tenantPlBankRef" [(ngModel)]="paymentLine.bank_reference" name="plBankRef" class="bm-input" required />
+                </div>
+                <div>
+                  <label for="tenantPlTransferDate" class="block font-semibold text-slate-700 mb-1">Transfer Date</label>
+                  <input
+                    id="tenantPlTransferDate"
+                    [(ngModel)]="paymentLine.transfer_date"
+                    name="plTransferDate"
+                    type="date"
+                    class="bm-input"
+                    required
+                  />
+                </div>
+                <div>
+                  <label for="tenantPlTransferBank" class="block font-semibold text-slate-700 mb-1">Bank Name</label>
+                  <input id="tenantPlTransferBank" [(ngModel)]="paymentLine.bank_name" name="plTransferBankName" class="bm-input" />
+                </div>
+              }
+              <div class="md:col-span-2">
+                <label for="tenantPlTerms" class="block font-semibold text-slate-700 mb-1">Terms / Notes</label>
+                <textarea
+                  id="tenantPlTerms"
+                  [(ngModel)]="paymentLine.terms"
+                  name="plTerms"
+                  rows="3"
+                  class="bm-input !h-auto p-2.5"
+                ></textarea>
               </div>
-            }
-            <div class="md:col-span-2">
-              <label for="tenantPlTerms" class="block font-semibold text-slate-700 mb-1">Terms / Notes</label>
-              <textarea
-                id="tenantPlTerms"
-                [(ngModel)]="paymentLine.terms"
-                name="plTerms"
-                rows="3"
-                class="bm-input !h-auto p-2.5"
-              ></textarea>
-            </div>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closePaymentLineModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantExtraPaymentForm"
-              [disabled]="!canSaveExtraPayment() || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Saving…' : 'Save Payment Line' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closePaymentLineModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantExtraPaymentForm"
+                [disabled]="!canSaveExtraPayment() || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Saving…' : 'Save Payment Line' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 3. Put Agreement On Hold Modal -->
-        <bm-modal
-          [isOpen]="holdModalOpen()"
-          title="Put Agreement On Hold"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closeHoldModal()"
-        >
-          <form id="tenantHoldForm" (ngSubmit)="submitHold()">
-            <label class="block text-xs font-semibold text-slate-700"
-              >Reason for hold<textarea
-                [(ngModel)]="holdReason"
-                name="holdReason"
-                required
-                rows="4"
-                class="bm-input mt-1 !h-auto p-2.5"
-                placeholder="Explain why this agreement is being put on hold"
-              ></textarea>
-            </label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closeHoldModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantHoldForm"
-              [disabled]="!holdReason.trim() || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Saving…' : 'Put On Hold' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+        @defer (when holdModalOpen()) {
+          <bm-modal
+            [isOpen]="holdModalOpen()"
+            title="Put Agreement On Hold"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closeHoldModal()"
+          >
+            <form id="tenantHoldForm" (ngSubmit)="submitHold()">
+              <label class="block text-xs font-semibold text-slate-700"
+                >Reason for hold<textarea
+                  [(ngModel)]="holdReason"
+                  name="holdReason"
+                  required
+                  rows="4"
+                  class="bm-input mt-1 !h-auto p-2.5"
+                  placeholder="Explain why this agreement is being put on hold"
+                ></textarea>
+              </label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closeHoldModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantHoldForm"
+                [disabled]="!holdReason.trim() || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Saving…' : 'Put On Hold' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 4. Extend Agreement Modal -->
-        <bm-modal
-          [isOpen]="extendModalOpen()"
-          title="Extend Tenant Agreement"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closeExtendModal()"
-        >
-          <form id="tenantExtendForm" (ngSubmit)="submitExtend()" class="space-y-4">
-            <label class="block text-xs font-semibold text-slate-700"
-              >New end date<input
-                [(ngModel)]="newEndDate"
-                name="newEndDate"
-                type="date"
-                required
-                class="bm-input mt-1"
-            /></label>
-            <label class="block text-xs font-semibold text-slate-700"
-              >Reason<textarea
-                [(ngModel)]="extensionReason"
-                name="extensionReason"
-                required
-                rows="3"
-                class="bm-input mt-1 !h-auto p-2.5"
-              ></textarea>
-            </label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closeExtendModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantExtendForm"
-              [disabled]="!newEndDate || !extensionReason.trim() || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Extending…' : 'Extend' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+        @defer (when extendModalOpen()) {
+          <bm-modal
+            [isOpen]="extendModalOpen()"
+            title="Extend Tenant Agreement"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closeExtendModal()"
+          >
+            <form id="tenantExtendForm" (ngSubmit)="submitExtend()" class="space-y-4">
+              <label class="block text-xs font-semibold text-slate-700"
+                >New end date<input
+                  [(ngModel)]="newEndDate"
+                  name="newEndDate"
+                  type="date"
+                  required
+                  class="bm-input mt-1"
+              /></label>
+              <label class="block text-xs font-semibold text-slate-700"
+                >Reason<textarea
+                  [(ngModel)]="extensionReason"
+                  name="extensionReason"
+                  required
+                  rows="3"
+                  class="bm-input mt-1 !h-auto p-2.5"
+                ></textarea>
+              </label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closeExtendModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantExtendForm"
+                [disabled]="!newEndDate || !extensionReason.trim() || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Extending…' : 'Extend' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 5. Renew Agreement Modal -->
-        <bm-modal
-          [isOpen]="renewModalOpen()"
-          title="Renew Tenant Agreement"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closeRenewModal()"
-        >
-          <form id="tenantRenewForm" (ngSubmit)="submitRenew()" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label class="block text-xs font-semibold text-slate-700"
-              >Start date<input
-                [(ngModel)]="renewStartDate"
-                name="renewStartDate"
-                type="date"
-                required
-                class="bm-input mt-1"
-            /></label>
-            <label class="block text-xs font-semibold text-slate-700"
-              >End date<input
-                [(ngModel)]="renewEndDate"
-                name="renewEndDate"
-                type="date"
-                required
-                class="bm-input mt-1"
-            /></label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closeRenewModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantRenewForm"
-              [disabled]="!renewStartDate || !renewEndDate || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Creating…' : 'Create Renewal' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+        @defer (when renewModalOpen()) {
+          <bm-modal
+            [isOpen]="renewModalOpen()"
+            title="Renew Tenant Agreement"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closeRenewModal()"
+          >
+            <form id="tenantRenewForm" (ngSubmit)="submitRenew()" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="block text-xs font-semibold text-slate-700"
+                >Start date<input
+                  [(ngModel)]="renewStartDate"
+                  name="renewStartDate"
+                  type="date"
+                  required
+                  class="bm-input mt-1"
+              /></label>
+              <label class="block text-xs font-semibold text-slate-700"
+                >End date<input
+                  [(ngModel)]="renewEndDate"
+                  name="renewEndDate"
+                  type="date"
+                  required
+                  class="bm-input mt-1"
+              /></label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closeRenewModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantRenewForm"
+                [disabled]="!renewStartDate || !renewEndDate || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Creating…' : 'Create Renewal' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 6. Raise Dispute Modal -->
-        <bm-modal
-          [isOpen]="disputeModalOpen()"
-          title="Raise Dispute"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closeDisputeModal()"
-        >
-          <form id="tenantDisputeForm" (ngSubmit)="submitDispute()" class="space-y-4">
-            <label class="block text-xs font-semibold text-slate-700"
-              >Subject<input
-                [(ngModel)]="disputeSubject"
-                name="disputeSubject"
-                required
-                class="bm-input mt-1"
-                placeholder="Dispute subject"
-            /></label>
-            <label class="block text-xs font-semibold text-slate-700"
-              >Details<textarea
-                [(ngModel)]="disputeDescription"
-                name="disputeDescription"
-                required
-                rows="4"
-                class="bm-input mt-1 !h-auto p-2.5"
-                placeholder="Describe the dispute"
-              ></textarea>
-            </label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closeDisputeModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantDisputeForm"
-              [disabled]="!disputeSubject.trim() || !disputeDescription.trim() || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Submitting…' : 'Raise Dispute' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+        @defer (when disputeModalOpen()) {
+          <bm-modal
+            [isOpen]="disputeModalOpen()"
+            title="Raise Dispute"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closeDisputeModal()"
+          >
+            <form id="tenantDisputeForm" (ngSubmit)="submitDispute()" class="space-y-4">
+              <label class="block text-xs font-semibold text-slate-700"
+                >Subject<input
+                  [(ngModel)]="disputeSubject"
+                  name="disputeSubject"
+                  required
+                  class="bm-input mt-1"
+                  placeholder="Dispute subject"
+              /></label>
+              <label class="block text-xs font-semibold text-slate-700"
+                >Details<textarea
+                  [(ngModel)]="disputeDescription"
+                  name="disputeDescription"
+                  required
+                  rows="4"
+                  class="bm-input mt-1 !h-auto p-2.5"
+                  placeholder="Describe the dispute"
+                ></textarea>
+              </label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closeDisputeModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantDisputeForm"
+                [disabled]="!disputeSubject.trim() || !disputeDescription.trim() || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Submitting…' : 'Raise Dispute' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- 7. Add Dispute Comment Modal -->
-        <bm-modal
-          [isOpen]="commentModalOpen()"
-          title="Add Dispute Comment"
-          [busy]="submittingModal()"
-          [error]="modalError()"
-          (closed)="closeCommentModal()"
-        >
-          <form id="tenantCommentForm" (ngSubmit)="submitComment()">
-            <label class="block text-xs font-semibold text-slate-700"
-              >Update<textarea
-                [(ngModel)]="disputeComment"
-                name="disputeComment"
-                required
-                rows="4"
-                class="bm-input mt-1 !h-auto p-2.5"
-                placeholder="Record the latest update"
-              ></textarea>
-            </label>
-          </form>
-          <ng-container modal-footer>
-            <button
-              type="button"
-              (click)="closeCommentModal()"
-              [disabled]="submittingModal()"
-              class="bm-btn bm-btn-secondary text-xs rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="tenantCommentForm"
-              [disabled]="!disputeComment.trim() || submittingModal()"
-              class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
-            >
-              {{ submittingModal() ? 'Saving…' : 'Add Comment' }}
-            </button>
-          </ng-container>
-        </bm-modal>
+        @defer (when commentModalOpen()) {
+          <bm-modal
+            [isOpen]="commentModalOpen()"
+            title="Add Dispute Comment"
+            [busy]="submittingModal()"
+            [error]="modalError()"
+            (closed)="closeCommentModal()"
+          >
+            <form id="tenantCommentForm" (ngSubmit)="submitComment()">
+              <label class="block text-xs font-semibold text-slate-700"
+                >Update<textarea
+                  [(ngModel)]="disputeComment"
+                  name="disputeComment"
+                  required
+                  rows="4"
+                  class="bm-input mt-1 !h-auto p-2.5"
+                  placeholder="Record the latest update"
+                ></textarea>
+              </label>
+            </form>
+            <ng-container modal-footer>
+              <button
+                type="button"
+                (click)="closeCommentModal()"
+                [disabled]="submittingModal()"
+                class="bm-btn bm-btn-secondary text-xs rounded-xl"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="tenantCommentForm"
+                [disabled]="!disputeComment.trim() || submittingModal()"
+                class="bm-btn bm-btn-primary text-xs rounded-xl shadow-2xs"
+              >
+                {{ submittingModal() ? 'Saving…' : 'Add Comment' }}
+              </button>
+            </ng-container>
+          </bm-modal>
+        }
 
         <!-- Terminate Confirmation Dialog -->
-        <bm-confirm-dialog
-          [isOpen]="confirmTerminateDialog()"
-          title="Terminate Lease Agreement"
-          message="Are you sure you want to terminate this tenant lease agreement? This action cannot be undone."
-          confirmLabel="Terminate Agreement"
-          [isDanger]="true"
-          [isSubmitting]="isActioning()"
-          [errorMessage]="terminateError()"
-          (confirm)="executeTerminate()"
-          (cancel)="closeTerminateDialog()"
-        ></bm-confirm-dialog>
+        @defer (when confirmTerminateDialog()) {
+          <bm-confirm-dialog
+            [isOpen]="confirmTerminateDialog()"
+            title="Terminate Lease Agreement"
+            message="Are you sure you want to terminate this tenant lease agreement? This action cannot be undone."
+            confirmLabel="Terminate Agreement"
+            [isDanger]="true"
+            [isSubmitting]="isActioning()"
+            [errorMessage]="terminateError()"
+            (confirm)="executeTerminate()"
+            (cancel)="closeTerminateDialog()"
+          ></bm-confirm-dialog>
+        }
 
         <!-- Receipt / Cheque Voucher View Modal -->
-        <bm-receipt-cheque-modal
-          [isOpen]="selectedVoucherTransaction() !== null"
-          [transaction]="selectedVoucherTransaction()"
-          (close)="selectedVoucherTransaction.set(null)"
-        ></bm-receipt-cheque-modal>
+        @defer (when selectedVoucherTransaction() !== null) {
+          <bm-receipt-cheque-modal
+            [isOpen]="selectedVoucherTransaction() !== null"
+            [transaction]="selectedVoucherTransaction()"
+            (close)="selectedVoucherTransaction.set(null)"
+          ></bm-receipt-cheque-modal>
+        }
       </div>
-      <bm-agreement-print-sheet
-        [agreement]="agreement()!"
-        firstPartyName="BAITHUL MADEENA REAL ESTATE"
-        firstPartyRole="Lessor / المؤجر"
-        [firstParty]="businessPrintParty()"
-        [secondPartyName]="tenantName()"
-        secondPartyRole="Tenant / المستأجر"
-        [secondParty]="tenantPrintParty()"
-        [branch]="branchContext.activeBranch()"
-        [properties]="propertiesList()"
-      ></bm-agreement-print-sheet>
+      @defer (on idle) {
+        <bm-agreement-print-sheet
+          [agreement]="agreement()!"
+          firstPartyName="BAITHUL MADEENA REAL ESTATE"
+          firstPartyRole="Lessor / المؤجر"
+          [firstParty]="businessPrintParty()"
+          [secondPartyName]="tenantName()"
+          secondPartyRole="Tenant / المستأجر"
+          [secondParty]="tenantPrintParty()"
+          [branch]="branchContext.activeBranch()"
+          [properties]="propertiesList()"
+        ></bm-agreement-print-sheet>
+      }
     }
   `,
 })

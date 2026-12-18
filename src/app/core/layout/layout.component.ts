@@ -695,6 +695,25 @@ export type { MegaMenuTab, PageSearchItem };
         </div>
       </header>
 
+      <!-- MAIN WORKSPACE CONTENT AREA -->
+      <main
+        #mainScroll
+        class="flex-1 flex flex-col h-full min-w-0 max-w-full bg-[#F8FAFC] overflow-y-auto overflow-x-hidden"
+      >
+        <div class="flex-1 max-w-[1740px] w-full mx-auto px-3 sm:px-6 md:px-8 py-4 sm:py-6">
+          <router-outlet></router-outlet>
+        </div>
+
+        <!-- Application Common Footer -->
+        <div class="shrink-0 border-t border-[#E2E8F0] bg-white print:hidden">
+          @defer (on viewport) {
+            <bm-footer></bm-footer>
+          } @placeholder {
+            <div aria-hidden="true"></div>
+          }
+        </div>
+      </main>
+
       <!-- KEYBOARD SHORTCUTS DIALOG -->
       @if (shortcutHelpOpen()) {
         <div
@@ -773,51 +792,42 @@ export type { MegaMenuTab, PageSearchItem };
       }
 
       <!-- EXTRACTED OVERLAYS: SPOTLIGHT, MEGA MENU, MOBILE DRAWER -->
-      <bm-layout-spotlight
-        [isOpen]="isSearchOpen()"
-        [isSuperAdmin]="isSuperAdmin()"
-        [canViewAccounts]="canViewAccounts()"
-        [canViewAudit]="canViewAudit()"
-        (closed)="closeSearch()"
-      />
+      @defer (when isSearchOpen(); prefetch on idle) {
+        <bm-layout-spotlight
+          [isOpen]="isSearchOpen()"
+          [isSuperAdmin]="isSuperAdmin()"
+          [canViewAccounts]="canViewAccounts()"
+          [canViewAudit]="canViewAudit()"
+          (closed)="closeSearch()"
+        />
+      }
 
-      <bm-layout-mega-menu
-        [activeTab]="activeMegaMenu()"
-        [isSuperAdmin]="isSuperAdmin()"
-        [canViewAccounts]="canViewAccounts()"
-        [canViewAudit]="canViewAudit()"
-        (closed)="closeMegaMenu()"
-      />
+      @defer (when activeMegaMenu() !== null; prefetch on idle) {
+        <bm-layout-mega-menu
+          [activeTab]="activeMegaMenu()"
+          [isSuperAdmin]="isSuperAdmin()"
+          [canViewAccounts]="canViewAccounts()"
+          [canViewAudit]="canViewAudit()"
+          (closed)="closeMegaMenu()"
+        />
+      }
 
-      <bm-layout-mobile-drawer
-        [isOpen]="mobileDrawerOpen()"
-        [userName]="user()?.name || ''"
-        [isSuperAdmin]="isSuperAdmin()"
-        [canViewAccounts]="canViewAccounts()"
-        [canViewAudit]="canViewAudit()"
-        [activeBranchName]="activeBranch()?.name || ''"
-        [activeBranchCode]="activeBranch()?.code || ''"
-        [canSwitchBranch]="availableBranches().length > 1"
-        (closed)="closeMobileDrawer()"
-        (openSearch)="openSearch()"
-        (switchBranch)="openLogoBranchDropdown()"
-        (logout)="logout()"
-      />
-
-      <!-- MAIN WORKSPACE CONTENT AREA -->
-      <main
-        #mainScroll
-        class="flex-1 flex flex-col h-full min-w-0 max-w-full bg-[#F8FAFC] overflow-y-auto overflow-x-hidden"
-      >
-        <div class="flex-1 max-w-[1740px] w-full mx-auto px-3 sm:px-6 md:px-8 py-4 sm:py-6">
-          <router-outlet></router-outlet>
-        </div>
-
-        <!-- Application Common Footer -->
-        <div class="shrink-0 border-t border-[#E2E8F0] bg-white print:hidden">
-          <bm-footer></bm-footer>
-        </div>
-      </main>
+      @defer (when mobileDrawerOpen()) {
+        <bm-layout-mobile-drawer
+          [isOpen]="mobileDrawerOpen()"
+          [userName]="user()?.name || ''"
+          [isSuperAdmin]="isSuperAdmin()"
+          [canViewAccounts]="canViewAccounts()"
+          [canViewAudit]="canViewAudit()"
+          [activeBranchName]="activeBranch()?.name || ''"
+          [activeBranchCode]="activeBranch()?.code || ''"
+          [canSwitchBranch]="availableBranches().length > 1"
+          (closed)="closeMobileDrawer()"
+          (openSearch)="openSearch()"
+          (switchBranch)="openLogoBranchDropdown()"
+          (logout)="logout()"
+        />
+      }
 
       <!-- GLOBAL TOAST & CONFIRM DIALOG OUTLET -->
       <bm-toast-outlet class="print:hidden" />

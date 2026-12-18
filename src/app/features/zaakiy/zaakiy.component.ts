@@ -69,16 +69,18 @@ import { ZaakiyThreadSidebarComponent } from './components/zaakiy-thread-sidebar
 
       <div class="flex-1 flex flex-col lg:flex-row min-h-0 relative bg-white">
         <!-- Collapsible Left History Rail -->
-        <bm-zaakiy-thread-sidebar
-          [open]="historyOpen()"
-          [loading]="threadsLoading()"
-          [threads]="threads()"
-          [activeThreadId]="activeThreadId()"
-          (onSelectThread)="selectThread($event)"
-          (onDeleteThread)="deleteThread($event)"
-          (onNewChat)="resetChat()"
-          (onClose)="historyOpen.set(false)"
-        />
+        @defer (when historyOpen()) {
+          <bm-zaakiy-thread-sidebar
+            [open]="historyOpen()"
+            [loading]="threadsLoading()"
+            [threads]="threads()"
+            [activeThreadId]="activeThreadId()"
+            (onSelectThread)="selectThread($event)"
+            (onDeleteThread)="deleteThread($event)"
+            (onNewChat)="resetChat()"
+            (onClose)="historyOpen.set(false)"
+          />
+        }
 
         <!-- Centered Chat Column -->
         <div class="flex-1 flex flex-col min-h-0 min-w-0 bg-white relative">

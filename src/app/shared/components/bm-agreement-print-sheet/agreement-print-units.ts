@@ -19,6 +19,7 @@ export interface PrintableUnitGroup {
   count: number;
   numbers: string;
   payer: string;
+  notes: string;
   unavailable: boolean;
   sharedDetails: string;
   sharedUtilities: string;
@@ -61,6 +62,7 @@ export function buildPrintableUnits(
       count: units.length,
       numbers: units.map((unit) => unit.type ? `${unit.number} (${unit.type})` : unit.number).join(', '),
       payer: utilitiesPaidBy || property.utilities_paid_by || '',
+      notes: property.notes?.trim() || '',
       unavailable: unavailable || units.length === 0,
       sharedDetails,
       sharedUtilities,

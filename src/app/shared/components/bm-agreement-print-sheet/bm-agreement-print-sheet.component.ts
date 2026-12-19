@@ -308,9 +308,6 @@ const AGREEMENT_PRINT_STYLES = `
                 <p>Selected unit details unavailable / تفاصيل الوحدات غير متوفرة</p>
               } @else {
                 <p><b>Units / الوحدات:</b> <bdi dir="ltr">{{ group.numbers }}</bdi></p>
-                @if (group.payer) {
-                  <p><b>Utilities paid by / متحمل تكاليف الخدمات:</b> {{ formatStatus(group.payer) }}</p>
-                }
                 @if (group.sharedDetails) {
                   <p class="unit-detail"><b>Details / التفاصيل:</b> {{ group.sharedDetails }}</p>
                 }
@@ -325,6 +322,12 @@ const AGREEMENT_PRINT_STYLES = `
                     </p>
                   }
                 }
+              }
+              @if (group.payer) {
+                <p><b>Utilities paid by / متحمل تكاليف الخدمات:</b> {{ formatStatus(group.payer) }}</p>
+              }
+              @if (group.notes && group.notes !== (agreement.notes || '').trim()) {
+                <p class="unit-detail"><b>Remarks / ملاحظات:</b> {{ group.notes }}</p>
               }
             </div>
           }

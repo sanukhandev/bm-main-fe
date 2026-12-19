@@ -549,4 +549,13 @@ describe('BmAgreementPrintSheetComponent', () => {
     rect.mockRestore();
   });
 
+  it('retains property notes in the compact unit summary', () => {
+    const component = fixture.componentInstance as any;
+    component.agreement = agreement;
+    component.isOwnerAgreement = true;
+    component.properties = [{ ...property, notes: 'Property access via reception' }];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Property access via reception');
+  });
+
 });

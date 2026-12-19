@@ -153,7 +153,7 @@ export class AboutZaakiyComponent {
     {
       num: '03',
       title: 'Scrub & Ground',
-      desc: 'Secrets and identity numbers are stripped before generating the natural-language answer.',
+      desc: 'Sensitive fields are filtered from tool results before generating the natural-language answer.',
     },
     {
       num: '04',
@@ -167,7 +167,9 @@ export class AboutZaakiyComponent {
     'Executive management briefings, period comparisons, trends, and rule-based anomalies',
     'Natural-language ERP reports with direct links into reporting screens',
     'Persistent, branch-scoped conversation history with multi-turn follow-ups',
-    'Editable confirmation cards for work orders, customer drafts, petty cash, and safe lifecycle steps',
+    'Business workflow guidance from the English guide, explained in English, Arabic, or Malayalam',
+    'Voice input and spoken replies when Gemini services and microphone access are available',
+    'Editable confirmation cards for work orders, unverified customers, petty cash, and safe lifecycle steps',
     'Full audit trail logging for every proposed, confirmed, and rejected action',
   ];
 

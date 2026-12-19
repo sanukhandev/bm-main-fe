@@ -168,12 +168,9 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).not.toContain('Dubai Branch');
     expect(text).toContain('Baithul Madeena Real Estate Dubai');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
-    expect(fixture.nativeElement.querySelector('.tenant-services-table')).not.toBeNull();
-    expect(text).toContain('PROPERTY ROOMS AND DETAILS');
-    expect(text).toContain('Room No.');
-    expect(text).toContain('Premise ID / Account No');
-    expect(text).toContain('Utilities Paid By');
-    expect(text).not.toContain('E-101, G-101');
+    expect(fixture.nativeElement.querySelector('.unit-summary')).not.toBeNull();
+    expect(text).toContain('UNITS / الوحدات');
+    expect(text).toContain('Selected unit details unavailable');
     expect(text).toContain('Business Bay, Dubai, Dubai');
     expect(text).toContain('If the lease contract includes electricity and water');
     expect(text).toContain('Unit No:');
@@ -194,7 +191,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('PLOT NO');
     expect(text).toContain('LAND MARK');
     expect(text).toContain('Usage');
-    expect(text).toContain('ADDRESS');
+    expect(text).toContain('Area / المساحة');
     expect(text).toContain('Faseel, Fujairah, Fujairah');
     expect(text).not.toContain('Cheques No');
     expect(text).toContain('Mode of Pay');
@@ -240,7 +237,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('OWNER DETAILS / بيانات المالك');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
     expect(text).toContain('Baithul Madeena Real Estate Dubai');
-    expect(fixture.nativeElement.querySelector('.owner-services-table')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.unit-summary')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).toBeNull();
     expect(text).toContain(
       'The tenant has the right to lease the property without referring to the lessor.',
@@ -282,7 +279,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('File no');
     expect(text).toContain('LAND MARK');
     expect(text).toContain('Usage');
-    expect(text).toContain('ADDRESS');
+    expect(text).toContain('Area / المساحة');
     expect(text).toContain('Faseel, Fujairah, Fujairah');
     expect(text).toContain('Mode of Pay');
     expect(text).not.toContain('Cheques No');
@@ -391,6 +388,9 @@ describe('BmAgreementPrintSheetComponent', () => {
     } as unknown as Window;
     const open = vi.spyOn(window, 'open').mockReturnValue(printWindow);
 
+    const prepare = vi.spyOn(component, 'preparePrintWindow').mockImplementation(async () => {
+      print();
+    });
     component.openPrintWindow();
 
     expect(open).toHaveBeenCalledOnce();
@@ -403,18 +403,19 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(html).toContain('T-20');
     expect(html).not.toContain('Cheques No');
     expect(html).toContain('3 Rooms Villa');
-    expect(html).toContain('Electricity');
+    expect(html).toContain('UNITS /');
     expect(html).toContain('If the lease contract includes electricity and water');
     expect(html).toContain('Lessor Signature / Stamp');
     expect(print).toHaveBeenCalledOnce();
 
+    prepare.mockRestore();
     open.mockRestore();
   });
 
-  it('falls back to window.print() when the browser blocks the print popup', () => {
+  it('warns when the browser blocks the print popup', () => {
     const component = fixture.componentInstance as any;
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const printSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
 
     expect(() => component.openPrintWindow()).not.toThrow();
     expect(open).toHaveBeenCalledOnce();
@@ -474,25 +475,22 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('Unit No:');
     expect(text).toContain('PLOT NO');
     expect(text).toContain('LAND MARK');
-    expect(text).toContain('ADDRESS');
+    expect(text).toContain('Area / المساحة');
     expect(text).toContain('FILE NO');
     expect(text).toContain('F-99');
 
     // Room details and legacy property-level utilities payer for multiple rooms
-    expect(text).not.toContain('E-101, G-101');
-    expect(text).not.toContain('E-102, G-102');
-    const payerCells = fixture.nativeElement.querySelectorAll(
-      '.tenant-services-table tbody tr:not(.amenity-notes-row) td:last-child',
-    ) as NodeListOf<HTMLElement>;
-    const payers = Array.from(payerCells, (cell) => cell.textContent?.trim());
-    expect(payers).toEqual(['Tenant', 'Owner']);
+    expect(text).toContain('E-101, G-101');
+    expect(text).toContain('E-102, G-102');
+    const payerText = () => Array.from(fixture.nativeElement.querySelectorAll('.unit-summary') as NodeListOf<HTMLElement>, (el) => el.textContent);
+    expect(payerText()[0]).toContain('Tenant');
+    expect(payerText()[1]).toContain('Owner');
 
     fixture.componentRef.setInput('agreement', { ...component.agreement, utilities_paid_by: 'tenant' });
     fixture.detectChanges();
-    expect(
-      Array.from(payerCells, (cell) => cell.textContent?.trim()),
-    ).toEqual(['Tenant', 'Tenant']);
-    expect(text).toContain('PROPERTY ROOMS AND DETAILS');
+    expect(payerText()[0]).toContain('Tenant');
+    expect(payerText()[1]).toContain('Tenant');
+    expect(text).toContain('UNITS / الوحدات');
   });
 
   it('renders formatted purpose and furniture_provided when provided on the agreement', () => {
@@ -524,4 +522,31 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('Furniture Provided / الأثاث المقدم');
     expect(text).toContain('Sofa set, 2 AC units, dining table');
   });
+  it('does not double count additional deposits included in the installment response', () => {
+    const component = fixture.componentInstance;
+    component.agreement = {
+      ...agreement,
+      installments: [{ id: 'extra-1', installment_no: 'extra-1', category: 'security', amount: 500, is_extra: true }],
+      additional_payments: [{ category: 'security', amount: 500 }],
+    } as unknown as TenantAgreement;
+    expect(component.depositAmount).toBe('AED 500.00');
+  });
+
+  it('does not print automatically when content exceeds A4', async () => {
+    const doc = document.implementation.createHTMLDocument('preview');
+    Object.defineProperty(doc, 'readyState', { value: 'complete' });
+    doc.body.innerHTML = '<article class="agreement-print-sheet"></article>';
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { height: this.classList.contains('agreement-print-sheet') ? 1200 : 1000 } as DOMRect;
+    });
+    const popup = { document: doc, closed: false, focus: vi.fn(), print: vi.fn(), close: vi.fn() };
+    await (fixture.componentInstance as any).preparePrintWindow(popup);
+    expect(doc.body.classList.contains('compact')).toBe(true);
+    expect(doc.querySelector('[role="alert"]')).not.toBeNull();
+    expect(popup.print).not.toHaveBeenCalled();
+    (doc.querySelector('button') as HTMLButtonElement).click();
+    expect(popup.print).toHaveBeenCalledOnce();
+    rect.mockRestore();
+  });
+
 });

@@ -8,6 +8,7 @@ import {
   formatAgreementPurpose,
 } from '../../models/agreement.models';
 import { Property, unitNumberTypeLabel } from '../../models/property.models';
+import { buildPrintableUnits, PrintableProperty } from './agreement-print-units';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
 type PrintableAgreement = OwnerAgreement | TenantAgreement;
@@ -21,11 +22,7 @@ export interface PrintableParty {
   customer?: Customer | null;
 }
 
-export type PrintableProperty = Partial<Property> & {
-  property?: Partial<Property> | null;
-  property_id?: number | null;
-  room_ids?: number[];
-};
+export type { PrintableProperty } from './agreement-print-units';
 
 interface PrintableClause {
   en: string;
@@ -37,16 +34,32 @@ const AGREEMENT_PRINT_STYLES = `
   html, body { margin: 0; padding: 0; background: #fff; color: #000; }
   body { font-family: 'Noto Sans Arabic', Arial, Tahoma, sans-serif; font-size: 8.2pt; line-height: 1.3; }
   .agreement-print-sheet { display: none; background: #fff; color: #000; }
+  body.print-window { width: 210mm; }
   body.print-window .agreement-print-sheet {
-    display: block;
-    width: 200mm;
-    max-height: 297mm;
-    margin: 0 auto;
-    padding: 35mm 6mm 2mm 6mm;
+    display: flow-root;
+    width: 210mm;
+    margin: 0;
+    padding: 35mm 8mm 2mm;
+    overflow-wrap: anywhere;
   }
+  .print-window.fallback-fonts { font-family: Arial, Tahoma, sans-serif; }
+  .print-window .print-section { margin-top: 1.5mm; }
+  .print-window .print-table th, .print-window .print-table td { padding: 0.8mm 1.2mm; }
+  .unit-summary { border: 1px solid #000; padding: 1mm 1.5mm; font-size: 7.6pt; line-height: 1.25; overflow-wrap: anywhere; }
+  .unit-summary p { margin: 0; }
+  .unit-summary p + p { margin-top: 0.7mm; }
+  .unit-summary .unit-detail { white-space: pre-line; }
+  .print-window.compact .print-section { margin-top: 1mm; }
+  .print-window.compact .print-section h2 { margin-bottom: 0.5mm; }
+  .print-window.compact .print-table th, .print-window.compact .print-table td { padding: 0.5mm 1mm; }
+  .print-window.compact .print-signatures { margin-top: 1.5mm; }
+  .print-window.compact .unit-summary { padding: 0.6mm 1mm; }
+  .print-window.compact .unit-summary p + p { margin-top: 0.4mm; }
+  .print-controls { padding: 12px; font: 14px Arial, sans-serif; background: #fff3cd; }
+  .print-controls button { margin: 4px; }
   .print-header {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: end;
     column-gap: 3mm;
     border-bottom: 1.5px solid #000;
@@ -59,7 +72,8 @@ const AGREEMENT_PRINT_STYLES = `
   .print-created-on {
     grid-column: 1;
     font-size: 7.8pt;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .print-agreement-no {
     grid-column: 3;
@@ -67,12 +81,16 @@ const AGREEMENT_PRINT_STYLES = `
     display: flex;
     align-items: baseline;
     gap: 1mm;
+    min-width: 0;
+    max-width: 100%;
   }
   .print-agreement-val {
     font-size: 8pt;
     font-weight: 800;
     letter-spacing: 0.2px;
-    white-space: nowrap;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .print-section { margin-top: 2.2mm; break-inside: avoid; page-break-inside: avoid; }
   .print-section h2 { margin: 0 0 1mm; font-size: 8pt; font-weight: 700; text-transform: uppercase; }
@@ -109,9 +127,10 @@ const AGREEMENT_PRINT_STYLES = `
   .signature-line { display: block; border-bottom: 1.2px solid #000; margin: 0 3mm 1mm; height: 7mm; }
   @page { size: A4 portrait; margin: 0; }
   @media print {
-    html, body { width: 210mm; height: 297mm; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
-    body.print-window .agreement-print-sheet { width: 210mm !important; max-height: 297mm !important; margin: 0 !important; padding: 35mm 8mm 2mm 8mm !important; overflow: hidden !important; box-sizing: border-box !important; }
-    .print-section, .print-table tr, .print-signatures { break-inside: avoid !important; page-break-inside: avoid !important; }
+    html, body { width: 210mm; height: auto; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+    body.print-window .agreement-print-sheet { width: 210mm; margin: 0; padding: 35mm 8mm 2mm; overflow: visible; }
+    .print-controls { display: none !important; }
+    .print-section, .print-table tr, .print-signatures { break-inside: avoid; page-break-inside: avoid; }
   }
 `;
 
@@ -254,7 +273,7 @@ const AGREEMENT_PRINT_STYLES = `
               <th>{{ isOwnerAgreement ? 'File no' : 'FILE NO' }}</th>
               <th>Usage</th>
               <th>LAND MARK</th>
-              <th>ADDRESS</th>
+              <th>Area / المساحة</th>
             </tr>
           </thead>
           <tbody>
@@ -272,8 +291,11 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>{{ display(agreement.file_no) }}</td>
                 <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
                 <td>{{ getPropertyField(property, 'landmark') }}</td>
-                <td>{{ propertyAddress(property) }}</td>
+                <td>{{ getPropertyField(property, 'area') }}</td>
               </tr>
+              @if (propertyAddress(property) !== '—') {
+                <tr><td colspan="8"><b>Address / العنوان:</b> {{ propertyAddress(property) }}</td></tr>
+              }
             } @empty {
               <tr class="empty-row">
                 <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
@@ -283,44 +305,41 @@ const AGREEMENT_PRINT_STYLES = `
         </table>
       </section>
 
-      <section class="print-section">
-        <h2>PROPERTY ROOMS AND DETAILS</h2>
-        <table
-          class="print-table services-table"
-          [ngClass]="isOwnerAgreement ? 'owner-services-table' : 'tenant-services-table'"
-        >
-          <thead>
-            <tr>
-              <th>Room No.</th>
-              <th>Premise ID / Account No</th>
-              <th>Utilities Paid By</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (room of printableRooms; track $index) {
-              <tr>
-                <td>
-                  <strong>{{ room.room_number }}</strong>
-                  <div class="room-subtext">{{ room.property_label }}</div>
-                </td>
-                <td>{{ room.details }}</td>
-                <td>
-                  {{ room.paid_by }}
-                </td>
-              </tr>
-            } @empty {
-              <tr class="empty-row">
-                <td colspan="3">No room details recorded</td>
-              </tr>
-            }
-            @if (amenityNotes) {
-              <tr class="amenity-notes-row">
-                <td colspan="3"><strong>Remarks:</strong> {{ amenityNotes }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
+      @if (unitGroups.length) {
+        <section class="print-section">
+          <h2>UNITS / الوحدات</h2>
+          @for (group of unitGroups; track $index) {
+            <div class="unit-summary">
+              <p><strong>{{ group.label }}</strong> @if (!group.unavailable) { · {{ group.count }} unit(s) }</p>
+              @if (group.unavailable) {
+                <p>Selected unit details unavailable / تفاصيل الوحدات غير متوفرة</p>
+              } @else {
+                <p><b>Units / الوحدات:</b> <bdi dir="ltr">{{ group.numbers }}</bdi></p>
+                @if (group.sharedDetails) {
+                  <p class="unit-detail"><b>Details / التفاصيل:</b> {{ group.sharedDetails }}</p>
+                }
+                @if (group.sharedUtilities) {
+                  <p class="unit-detail"><b>Utilities / الخدمات:</b> {{ group.sharedUtilities }}</p>
+                }
+                @for (unit of group.units; track $index) {
+                  @if (unit.extraDetails || unit.extraUtilities) {
+                    <p class="unit-detail"><b>{{ unit.number }}:</b>
+                      @if (unit.extraDetails) { {{ unit.extraDetails }} }
+                      @if (unit.extraUtilities) { · {{ unit.extraUtilities }} }
+                    </p>
+                  }
+                }
+              }
+              @if (group.payer) {
+                <p><b>Utilities paid by / متحمل تكاليف الخدمات:</b> {{ formatStatus(group.payer) }}</p>
+              }
+              @if (group.notes && group.notes !== (agreement.notes || '').trim()) {
+                <p class="unit-detail"><b>Remarks / ملاحظات:</b> {{ group.notes }}</p>
+              }
+            </div>
+          }
+        </section>
+      }
 
       <section class="print-section">
         <h2>LEASE PERIOD / فترة الإيجار</h2>
@@ -375,10 +394,10 @@ const AGREEMENT_PRINT_STYLES = `
         <table class="print-table payment-table">
           <thead>
             <tr>
-              <th>Total Rent</th>
+              <th>Total Rent / إجمالي الإيجار</th>
               <th>In Words</th>
               <th>Mode of Pay</th>
-              <th>No of Pay</th>
+              <th>Payment Count / Frequency</th>
               <th>Deposit</th>
             </tr>
           </thead>
@@ -387,7 +406,7 @@ const AGREEMENT_PRINT_STYLES = `
               <td>{{ money(agreement.total_amount) }}</td>
               <td>{{ amountInWords(agreement.total_amount) }}</td>
               <td>{{ formatPaymentMode(agreement.payment_mode) }}</td>
-              <td>{{ display(agreement.payment_count) }}</td>
+              <td>{{ paymentCountFrequency }}</td>
               <td>{{ depositDisplay }}</td>
             </tr>
             <tr>
@@ -531,33 +550,123 @@ export class BmAgreementPrintSheetComponent {
 
   openPrintWindow(): void {
     if (typeof window === 'undefined') return;
-
-    const source = this.host.nativeElement.querySelector(
-      '.agreement-print-sheet',
-    ) as HTMLElement | null;
+    const source = this.host.nativeElement.querySelector('.agreement-print-sheet') as HTMLElement | null;
     if (!source) return;
-
     const printWindow = window.open('', '_blank', 'popup');
     if (!printWindow) {
-      window.print();
+      window.alert('Allow popups to open the agreement print preview.');
       return;
     }
-
-    const print = () => {
-      printWindow.focus();
-      printWindow.print();
-    };
-
-    const docTitle = this.isOwnerAgreement
-      ? `Leasing Agreement ${this.display(this.agreement?.agreement_no)}`
-      : `Tenant Contract ${this.display(this.agreement?.agreement_no)}`;
-
-    printWindow.addEventListener('load', print, { once: true });
     printWindow.document.open();
     printWindow.document.write(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${docTitle}</title><link rel="stylesheet" href="${AGREEMENT_PRINT_FONT_URL}"><style>${AGREEMENT_PRINT_STYLES}</style></head><body class="print-window">${source.outerHTML}</body></html>`,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agreement</title><link data-agreement-fonts rel="stylesheet" href="${AGREEMENT_PRINT_FONT_URL}"><style>${AGREEMENT_PRINT_STYLES}</style></head><body class="print-window">${source.outerHTML}</body></html>`,
     );
     printWindow.document.close();
+    printWindow.document.title = `Agreement ${this.display(this.agreement?.agreement_no)}`;
+    void this.preparePrintWindow(printWindow);
+  }
+
+  private async waitForPrintFonts(doc: Document): Promise<boolean> {
+    const load = async (): Promise<boolean> => {
+      const link = doc.querySelector<HTMLLinkElement>('link[data-agreement-fonts]');
+      if (!link) return false;
+      if (!link.sheet) {
+        if (doc.readyState === 'complete') return false;
+        const loaded = await new Promise<boolean>((resolve) => {
+          const finish = (success: boolean) => {
+            link.removeEventListener('load', onLoad);
+            link.removeEventListener('error', onError);
+            resolve(success);
+          };
+          const onLoad = () => finish(true);
+          const onError = () => finish(false);
+          link.addEventListener('load', onLoad, { once: true });
+          link.addEventListener('error', onError, { once: true });
+        });
+        if (!loaded) return false;
+      }
+      if (!doc.fonts?.load) return false;
+      // Request both Latin and Arabic faces before measuring the sheet.
+      const faces = await Promise.all([
+        doc.fonts.load('400 8.2pt "Noto Sans Arabic"', 'Agreement'),
+        doc.fonts.load('400 8.2pt "Noto Sans Arabic"', 'العربية'),
+      ]);
+      await doc.fonts.ready;
+      return faces.every((list) => list.length > 0 && list.every((face) => face.status === 'loaded'));
+    };
+    let timer: number | undefined;
+    try {
+      return await Promise.race([
+        load().catch(() => false),
+        new Promise<boolean>((resolve) => { timer = window.setTimeout(() => resolve(false), 4000); }),
+      ]);
+    } finally {
+      if (timer !== undefined) window.clearTimeout(timer);
+    }
+  }
+
+  private async preparePrintWindow(printWindow: Window, useFallbackFonts = false): Promise<void> {
+    const doc = printWindow.document;
+    doc.querySelector('.print-controls')?.remove();
+    if (useFallbackFonts) {
+      doc.body.classList.add('fallback-fonts');
+    } else {
+      const ready = await this.waitForPrintFonts(doc);
+      if (printWindow.closed) return;
+      if (!ready) {
+        const controls = doc.createElement('div');
+        controls.className = 'print-controls';
+        controls.setAttribute('role', 'alert');
+        const message = doc.createElement('p');
+        message.textContent = 'Agreement fonts could not be confirmed. Retry or use fallback fonts to measure the print layout.';
+        const retry = doc.createElement('button');
+        retry.textContent = 'Retry fonts';
+        retry.onclick = () => { void this.preparePrintWindow(printWindow); };
+        const fallback = doc.createElement('button');
+        fallback.textContent = 'Use fallback fonts';
+        fallback.onclick = () => { void this.preparePrintWindow(printWindow, true); };
+        const close = doc.createElement('button');
+        close.textContent = 'Close preview';
+        close.onclick = () => printWindow.close();
+        controls.append(message, retry, fallback, close);
+        doc.body.prepend(controls);
+        return;
+      }
+    }
+    const sheet = doc.querySelector('.agreement-print-sheet') as HTMLElement | null;
+    if (!sheet) return;
+    const pageHeight = doc.createElement('div');
+    pageHeight.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;';
+    doc.body.appendChild(pageHeight);
+    const limit = pageHeight.getBoundingClientRect().height - 1;
+    pageHeight.remove();
+    const fitsWidth = () => sheet.scrollWidth <= sheet.clientWidth + 1;
+    const fits = () => sheet.getBoundingClientRect().height <= limit && fitsWidth();
+    if (!fits()) doc.body.classList.add('compact');
+    if (fits()) {
+      printWindow.focus();
+      printWindow.print();
+      return;
+    }
+    const controls = doc.createElement('div');
+    controls.className = 'print-controls';
+    controls.setAttribute('role', 'alert');
+    const message = doc.createElement('p');
+    message.textContent = fitsWidth()
+      ? 'This agreement exceeds one A4 page. Print all content on multiple pages or close this preview to revise it.'
+      : 'This agreement exceeds the printable width. Close this preview and revise the content before printing.';
+    controls.append(message);
+    if (fitsWidth()) {
+      const button = doc.createElement('button');
+      button.textContent = 'Print all pages';
+      button.onclick = () => { controls.remove(); printWindow.focus(); printWindow.print(); };
+      controls.append(button);
+    }
+    const close = doc.createElement('button');
+    close.textContent = 'Close preview';
+    close.onclick = () => printWindow.close();
+    controls.append(close);
+    doc.body.prepend(controls);
   }
 
   get clauses(): PrintableClause[] {
@@ -631,24 +740,13 @@ export class BmAgreementPrintSheetComponent {
     return this.display(terms);
   }
 
-  get printableRooms(): Array<{ room_number: string; property_label: string; details: string; paid_by: string }> {
-    return this.properties.flatMap((property) => {
-      const value = this.propertyValue(property);
-      const selectedRoomIds = new Set((property.room_ids || []).map(Number));
-      const rooms = (value.rooms || []).filter((room) => this.isOwnerAgreement || (room.id != null && selectedRoomIds.has(Number(room.id))));
-      const propertyName = value.building_name || value.name || value.property_code || 'Property';
-      const unitNumber = value.unit_number;
-      const propertyLabel = unitNumber && !propertyName.endsWith(` - ${unitNumber}`)
-        ? `${propertyName} - ${unitNumber}`
-        : propertyName;
-      const utilitiesPaidBy = this.agreement.utilities_paid_by || value.utilities_paid_by;
-      return rooms.map((room) => ({
-        room_number: room.room_number,
-        property_label: propertyLabel,
-        details: room.details || '—',
-        paid_by: utilitiesPaidBy ? this.formatStatus(utilitiesPaidBy) : '—',
-      }));
-    });
+  get unitGroups() {
+    return buildPrintableUnits(this.properties, this.isOwnerAgreement, this.agreement?.utilities_paid_by);
+  }
+
+  get paymentCountFrequency(): string {
+    return [this.display(this.agreement?.payment_count), this.agreement?.payment_frequency
+      ? this.formatStatus(this.agreement.payment_frequency) : ''].filter(Boolean).join(' / ');
   }
 
   get depositAmount(): string {
@@ -664,9 +762,13 @@ export class BmAgreementPrintSheetComponent {
   }
 
   private get depositLines(): Array<{ amount: string | number; payment_mode?: string }> {
+    const additional = this.agreement?.additional_payments || [];
+    const scheduled = (this.agreement?.installments || []).filter((line) =>
+      (!line.is_extra || additional.length === 0) && ['security', 'security_deposit'].includes(line.category),
+    );
     return [
-      ...(this.agreement?.installments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
-      ...(this.agreement?.additional_payments || []).filter((line) => ['security', 'security_deposit'].includes(line.category)),
+      ...scheduled,
+      ...additional.filter((line) => ['security', 'security_deposit'].includes(line.category)),
     ];
   }
 
@@ -674,12 +776,10 @@ export class BmAgreementPrintSheetComponent {
     return this.display(value.replace(/security deposit/gi, 'Deposit'));
   }
 
-  get amenityNotes(): string {
-    const propertyNotes = this.properties.map((p) => this.propertyValue(p).notes).filter(Boolean);
-    const agreementNotes = [this.agreement?.notes].filter(Boolean);
-    return Array.from(new Set([...propertyNotes, ...agreementNotes])).join(' · ');
-  }
   propertyUnitsCount(property: PrintableProperty): string {
+    if (!this.isOwnerAgreement) {
+      return property.room_ids ? String(new Set(property.room_ids.map(Number)).size) : '—';
+    }
     const value = this.propertyValue(property);
     return String(value.rooms_count ?? value.rooms?.length ?? '—');
   }
@@ -837,6 +937,7 @@ export class BmAgreementPrintSheetComponent {
   }
 
   amountInWords(value: unknown): string {
+    if (value === null || value === undefined || value === '') return '—';
     return numberToWords(value as string | number | null | undefined);
   }
 

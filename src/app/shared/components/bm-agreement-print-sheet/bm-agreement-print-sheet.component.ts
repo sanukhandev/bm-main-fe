@@ -40,7 +40,9 @@ const AGREEMENT_PRINT_STYLES = `
     width: 210mm;
     margin: 0;
     padding: 35mm 8mm 2mm;
+    overflow-wrap: anywhere;
   }
+  .print-window.fallback-fonts { font-family: Arial, Tahoma, sans-serif; }
   .print-window .print-section { margin-top: 1.5mm; }
   .print-window .print-table th, .print-window .print-table td { padding: 0.8mm 1.2mm; }
   .unit-summary { border: 1px solid #000; padding: 1mm 1.5mm; font-size: 7.6pt; line-height: 1.25; overflow-wrap: anywhere; }
@@ -57,7 +59,7 @@ const AGREEMENT_PRINT_STYLES = `
   .print-controls button { margin: 4px; }
   .print-header {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: end;
     column-gap: 3mm;
     border-bottom: 1.5px solid #000;
@@ -70,7 +72,8 @@ const AGREEMENT_PRINT_STYLES = `
   .print-created-on {
     grid-column: 1;
     font-size: 7.8pt;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .print-agreement-no {
     grid-column: 3;
@@ -78,12 +81,16 @@ const AGREEMENT_PRINT_STYLES = `
     display: flex;
     align-items: baseline;
     gap: 1mm;
+    min-width: 0;
+    max-width: 100%;
   }
   .print-agreement-val {
     font-size: 8pt;
     font-weight: 800;
     letter-spacing: 0.2px;
-    white-space: nowrap;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .print-section { margin-top: 2.2mm; break-inside: avoid; page-break-inside: avoid; }
   .print-section h2 { margin: 0 0 1mm; font-size: 8pt; font-weight: 700; text-transform: uppercase; }
@@ -552,37 +559,89 @@ export class BmAgreementPrintSheetComponent {
     }
     printWindow.document.open();
     printWindow.document.write(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agreement</title><link rel="stylesheet" href="${AGREEMENT_PRINT_FONT_URL}"><style>${AGREEMENT_PRINT_STYLES}</style></head><body class="print-window">${source.outerHTML}</body></html>`,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agreement</title><link data-agreement-fonts rel="stylesheet" href="${AGREEMENT_PRINT_FONT_URL}"><style>${AGREEMENT_PRINT_STYLES}</style></head><body class="print-window">${source.outerHTML}</body></html>`,
     );
     printWindow.document.close();
     printWindow.document.title = `Agreement ${this.display(this.agreement?.agreement_no)}`;
     void this.preparePrintWindow(printWindow);
   }
 
-  private async preparePrintWindow(printWindow: Window): Promise<void> {
-    if (printWindow.document.readyState !== 'complete') {
-      await new Promise<void>((resolve) => {
-        printWindow.addEventListener('load', () => resolve(), { once: true });
-        window.setTimeout(resolve, 4000);
-      });
-    }
-    if (printWindow.document.fonts) {
-      await Promise.race([
-        printWindow.document.fonts.ready,
-        new Promise<void>((resolve) => window.setTimeout(resolve, 4000)),
+  private async waitForPrintFonts(doc: Document): Promise<boolean> {
+    const load = async (): Promise<boolean> => {
+      const link = doc.querySelector<HTMLLinkElement>('link[data-agreement-fonts]');
+      if (!link) return false;
+      if (!link.sheet) {
+        if (doc.readyState === 'complete') return false;
+        const loaded = await new Promise<boolean>((resolve) => {
+          const finish = (success: boolean) => {
+            link.removeEventListener('load', onLoad);
+            link.removeEventListener('error', onError);
+            resolve(success);
+          };
+          const onLoad = () => finish(true);
+          const onError = () => finish(false);
+          link.addEventListener('load', onLoad, { once: true });
+          link.addEventListener('error', onError, { once: true });
+        });
+        if (!loaded) return false;
+      }
+      if (!doc.fonts?.load) return false;
+      // Request both Latin and Arabic faces before measuring the sheet.
+      const faces = await Promise.all([
+        doc.fonts.load('400 8.2pt "Noto Sans Arabic"', 'Agreement'),
+        doc.fonts.load('400 8.2pt "Noto Sans Arabic"', 'العربية'),
       ]);
+      await doc.fonts.ready;
+      return faces.every((list) => list.length > 0 && list.every((face) => face.status === 'loaded'));
+    };
+    let timer: number | undefined;
+    try {
+      return await Promise.race([
+        load().catch(() => false),
+        new Promise<boolean>((resolve) => { timer = window.setTimeout(() => resolve(false), 4000); }),
+      ]);
+    } finally {
+      if (timer !== undefined) window.clearTimeout(timer);
     }
-    if (printWindow.closed) return;
+  }
+
+  private async preparePrintWindow(printWindow: Window, useFallbackFonts = false): Promise<void> {
     const doc = printWindow.document;
+    doc.querySelector('.print-controls')?.remove();
+    if (useFallbackFonts) {
+      doc.body.classList.add('fallback-fonts');
+    } else {
+      const ready = await this.waitForPrintFonts(doc);
+      if (printWindow.closed) return;
+      if (!ready) {
+        const controls = doc.createElement('div');
+        controls.className = 'print-controls';
+        controls.setAttribute('role', 'alert');
+        const message = doc.createElement('p');
+        message.textContent = 'Agreement fonts could not be confirmed. Retry or use fallback fonts to measure the print layout.';
+        const retry = doc.createElement('button');
+        retry.textContent = 'Retry fonts';
+        retry.onclick = () => { void this.preparePrintWindow(printWindow); };
+        const fallback = doc.createElement('button');
+        fallback.textContent = 'Use fallback fonts';
+        fallback.onclick = () => { void this.preparePrintWindow(printWindow, true); };
+        const close = doc.createElement('button');
+        close.textContent = 'Close preview';
+        close.onclick = () => printWindow.close();
+        controls.append(message, retry, fallback, close);
+        doc.body.prepend(controls);
+        return;
+      }
+    }
     const sheet = doc.querySelector('.agreement-print-sheet') as HTMLElement | null;
     if (!sheet) return;
-    // Measure in the popup at the same width and padding used by print CSS.
     const pageHeight = doc.createElement('div');
     pageHeight.style.cssText = 'position:absolute;visibility:hidden;height:297mm;width:1px;';
     doc.body.appendChild(pageHeight);
     const limit = pageHeight.getBoundingClientRect().height - 1;
     pageHeight.remove();
-    const fits = () => sheet.getBoundingClientRect().height <= limit;
+    const fitsWidth = () => sheet.scrollWidth <= sheet.clientWidth + 1;
+    const fits = () => sheet.getBoundingClientRect().height <= limit && fitsWidth();
     if (!fits()) doc.body.classList.add('compact');
     if (fits()) {
       printWindow.focus();
@@ -593,14 +652,20 @@ export class BmAgreementPrintSheetComponent {
     controls.className = 'print-controls';
     controls.setAttribute('role', 'alert');
     const message = doc.createElement('p');
-    message.textContent = 'This agreement exceeds one A4 page. Print all content on multiple pages or close this preview to revise it.';
-    const button = doc.createElement('button');
-    button.textContent = 'Print all pages';
-    button.onclick = () => { controls.remove(); printWindow.focus(); printWindow.print(); };
+    message.textContent = fitsWidth()
+      ? 'This agreement exceeds one A4 page. Print all content on multiple pages or close this preview to revise it.'
+      : 'This agreement exceeds the printable width. Close this preview and revise the content before printing.';
+    controls.append(message);
+    if (fitsWidth()) {
+      const button = doc.createElement('button');
+      button.textContent = 'Print all pages';
+      button.onclick = () => { controls.remove(); printWindow.focus(); printWindow.print(); };
+      controls.append(button);
+    }
     const close = doc.createElement('button');
     close.textContent = 'Close preview';
     close.onclick = () => printWindow.close();
-    controls.append(message, button, close);
+    controls.append(close);
     doc.body.prepend(controls);
   }
 

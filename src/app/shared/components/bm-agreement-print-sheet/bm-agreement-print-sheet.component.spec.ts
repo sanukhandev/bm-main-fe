@@ -533,6 +533,8 @@ describe('BmAgreementPrintSheetComponent', () => {
   });
 
   it('does not print automatically when content exceeds A4', async () => {
+    const component = fixture.componentInstance as any;
+    const fonts = vi.spyOn(component, 'waitForPrintFonts').mockResolvedValue(true);
     const doc = document.implementation.createHTMLDocument('preview');
     Object.defineProperty(doc, 'readyState', { value: 'complete' });
     doc.body.innerHTML = '<article class="agreement-print-sheet"></article>';
@@ -547,6 +549,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     (doc.querySelector('button') as HTMLButtonElement).click();
     expect(popup.print).toHaveBeenCalledOnce();
     rect.mockRestore();
+    fonts.mockRestore();
   });
 
   it('retains property notes in the compact unit summary', () => {
@@ -556,6 +559,54 @@ describe('BmAgreementPrintSheetComponent', () => {
     component.properties = [{ ...property, notes: 'Property access via reception' }];
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Property access via reception');
+  });
+
+  it('warns before printing when font readiness cannot be confirmed', async () => {
+    const component = fixture.componentInstance as any;
+    const fonts = vi.spyOn(component, 'waitForPrintFonts').mockResolvedValue(false);
+    const doc = document.implementation.createHTMLDocument('preview');
+    doc.body.innerHTML = '<article class="agreement-print-sheet"></article>';
+    const popup = { document: doc, closed: false, focus: vi.fn(), print: vi.fn(), close: vi.fn() };
+    await component.preparePrintWindow(popup);
+    expect(popup.print).not.toHaveBeenCalled();
+    expect(doc.querySelector('[role="alert"]')?.textContent).toContain('fonts could not be confirmed');
+    expect(Array.from(doc.querySelectorAll('button'), (button) => button.textContent))
+      .toContain('Use fallback fonts');
+    fonts.mockRestore();
+  });
+
+  it('times out font loading instead of treating it as ready', async () => {
+    fixture.componentRef.setInput('agreement', agreement);
+    fixture.detectChanges();
+    vi.useFakeTimers();
+    const doc = document.implementation.createHTMLDocument('preview');
+    const link = doc.createElement('link');
+    link.setAttribute('data-agreement-fonts', '');
+    Object.defineProperty(link, 'sheet', { value: {} });
+    doc.head.append(link);
+    Object.defineProperty(doc, 'fonts', {
+      value: { load: () => new Promise(() => {}), ready: Promise.resolve() },
+    });
+    const pending = (fixture.componentInstance as any).waitForPrintFonts(doc);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await pending).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('blocks printing when content still exceeds the printable width', async () => {
+    const component = fixture.componentInstance as any;
+    const fonts = vi.spyOn(component, 'waitForPrintFonts').mockResolvedValue(true);
+    const doc = document.implementation.createHTMLDocument('preview');
+    doc.body.innerHTML = '<article class="agreement-print-sheet"></article>';
+    const sheet = doc.querySelector('.agreement-print-sheet') as HTMLElement;
+    Object.defineProperties(sheet, { scrollWidth: { value: 1000 }, clientWidth: { value: 794 } });
+    const popup = { document: doc, closed: false, focus: vi.fn(), print: vi.fn(), close: vi.fn() };
+    await component.preparePrintWindow(popup);
+    expect(popup.print).not.toHaveBeenCalled();
+    expect(doc.querySelector('[role="alert"]')?.textContent).toContain('printable width');
+    expect(Array.from(doc.querySelectorAll('button'), (button) => button.textContent))
+      .not.toContain('Print all pages');
+    fonts.mockRestore();
   });
 
 });

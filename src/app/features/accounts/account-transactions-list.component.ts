@@ -119,19 +119,21 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           <option value="cheque">Cheque</option>
           <option value="bank_transfer">Bank Transfer</option>
         </select>
-        <select
-          class="bm-input max-w-xs text-xs font-medium"
-          [ngModel]="chequeStatus"
-          (ngModelChange)="onChequeStatusChange($event)"
-          aria-label="Cheque status filter"
-        >
-          <option value="">All cheque statuses</option>
-          <option value="received">Received</option>
-          <option value="deposited">Deposited</option>
-          <option value="cleared">Cleared</option>
-          <option value="bounced">Bounced</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
+        @if (!paymentMode || paymentMode === 'cheque') {
+          <select
+            class="bm-input max-w-xs text-xs font-medium"
+            [ngModel]="chequeStatus"
+            (ngModelChange)="onChequeStatusChange($event)"
+            aria-label="Cheque status filter"
+          >
+            <option value="">All cheque statuses</option>
+            <option value="received">Received</option>
+            <option value="deposited">Deposited</option>
+            <option value="cleared">Cleared</option>
+            <option value="bounced">Bounced</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        }
         <select
           class="bm-input max-w-xs text-xs font-medium"
           [value]="selectedDocStatus()"
@@ -412,7 +414,9 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
       <form id="manual-voucher-form" (ngSubmit)="submitManualTransaction()" class="space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="manual-tx-date" class="block font-semibold text-slate-700 mb-1">Date</label>
+            <label for="manual-tx-date" class="block font-semibold text-slate-700 mb-1">
+              Date <span class="text-rose-600">*</span>
+            </label>
             <input
               id="manual-tx-date"
               type="date"
@@ -438,7 +442,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           </div>
           <div>
             <label for="manual-payment-mode" class="block font-semibold text-slate-700 mb-1">
-              Payment Mode
+              Payment Mode <span class="text-rose-600">*</span>
             </label>
             <select
               id="manual-payment-mode"
@@ -454,7 +458,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           </div>
           <div>
             <label for="manual-amount" class="block font-semibold text-slate-700 mb-1">
-              Amount (AED)
+              Amount (AED) <span class="text-rose-600">*</span>
             </label>
             <input
               id="manual-amount"
@@ -469,7 +473,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           </div>
           <div class="sm:col-span-2">
             <label for="manual-remarks" class="block font-semibold text-slate-700 mb-1">
-              Particulars / Remarks
+              Particulars / Remarks <span class="text-rose-600">*</span>
             </label>
             <textarea
               id="manual-remarks"
@@ -485,7 +489,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           @if (manualForm.payment_mode === 'cheque') {
             <div>
               <label for="manual-cheque-no" class="block font-semibold text-slate-700 mb-1">
-                Cheque Number
+                Cheque Number <span class="text-rose-600">*</span>
               </label>
               <input
                 id="manual-cheque-no"
@@ -498,7 +502,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
             </div>
             <div>
               <label for="manual-cheque-date" class="block font-semibold text-slate-700 mb-1">
-                Cheque Date
+                Cheque Date <span class="text-rose-600">*</span>
               </label>
               <input
                 id="manual-cheque-date"
@@ -509,7 +513,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
                 class="bm-input"
               />
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <label for="manual-cheque-bank" class="block font-semibold text-slate-700 mb-1">
                 Bank Name
               </label>
@@ -524,7 +528,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
           @if (manualForm.payment_mode === 'bank_transfer') {
             <div>
               <label for="manual-bank-ref" class="block font-semibold text-slate-700 mb-1">
-                Bank Reference
+                Bank Reference <span class="text-rose-600">*</span>
               </label>
               <input
                 id="manual-bank-ref"
@@ -537,7 +541,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
             </div>
             <div>
               <label for="manual-transfer-date" class="block font-semibold text-slate-700 mb-1">
-                Transfer Date
+                Transfer Date <span class="text-rose-600">*</span>
               </label>
               <input
                 id="manual-transfer-date"
@@ -548,7 +552,7 @@ type ManualTransactionForm = ManualAccountTransactionRequest & {
                 class="bm-input"
               />
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <label for="manual-transfer-bank" class="block font-semibold text-slate-700 mb-1">
                 Bank Name
               </label>

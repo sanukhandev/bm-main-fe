@@ -93,7 +93,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
           </div>
         }
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
           <div>
             <label for="pc-date" class="block text-xs font-semibold text-slate-700 mb-1">
               Date <span class="text-rose-600">*</span>
@@ -150,16 +150,24 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
               <p class="mt-1 text-[11px] font-medium text-rose-700">Particulars are required.</p>
             }
           </div>
+        </div>
 
-          <div class="sm:col-span-2 lg:col-span-1 lg:pt-6">
-            <button
-              type="submit"
-              class="bm-btn bm-btn-primary text-xs w-full"
-              [disabled]="saving()"
-            >
-              {{ saving() ? 'Saving…' : 'Add Entry' }}
-            </button>
-          </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            class="bm-btn bm-btn-secondary text-xs"
+            [disabled]="saving()"
+            (click)="toggleEntryForm()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="bm-btn bm-btn-primary text-xs"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Saving…' : 'Add Entry' }}
+          </button>
         </div>
       </form>
     }
@@ -316,7 +324,7 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                 </button>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <div
                     class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
@@ -325,21 +333,6 @@ import { formatUaeDate, uaeDateInput } from '../../shared/utils/uae-formatters';
                   </div>
                   <div class="font-mono font-semibold text-[#0F172A] tabular-nums">
                     {{ row.document_no || '—' }}
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1"
-                  >
-                    Direction
-                  </div>
-                  <div
-                    class="font-semibold"
-                    [class.text-emerald-700]="row.direction === 'inward'"
-                    [class.text-rose-700]="row.direction === 'outward'"
-                  >
-                    {{ row.direction === 'inward' ? 'Inward (Cash In)' : 'Outward (Cash Out)' }}
                   </div>
                 </div>
 

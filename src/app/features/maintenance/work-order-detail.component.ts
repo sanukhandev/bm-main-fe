@@ -47,24 +47,44 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
     BmSpinnerComponent,
   ],
   template: `
-    <div class="max-w-5xl mx-auto space-y-6">
+    <div
+      class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6"
+    >
       @if (isLoading()) {
         <bm-loading-state type="detail"></bm-loading-state>
       } @else if (error()) {
         <bm-error-state [message]="error()!" (retry)="load()"></bm-error-state>
       } @else if (order(); as item) {
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <a
-              routerLink="/app/maintenance/work-orders"
-              class="text-xs text-emerald-700 font-semibold hover:underline"
-              >← Back to Work Orders</a
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1.5">
+            <nav
+              aria-label="Breadcrumb"
+              class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 font-semibold uppercase tracking-[0.08em]"
             >
-            <h1 class="text-3xl font-bold text-slate-900 mt-2 tracking-tight">
-              {{ item.work_order_no }}
+              <a routerLink="/app/maintenance/work-orders" class="hover:text-emerald-700 transition">
+                Maintenance
+              </a>
+              <span class="text-slate-300" aria-hidden="true">/</span>
+              <a routerLink="/app/maintenance/work-orders" class="hover:text-emerald-700 transition">
+                Work Orders
+              </a>
+              <span class="text-slate-300" aria-hidden="true">/</span>
+              <span class="text-slate-900 font-mono">{{ item.work_order_no }}</span>
+            </nav>
+            <h1 class="text-2xl md:text-3xl font-semibold text-[#0F172A] tracking-tight leading-tight">
+              {{ item.title || item.work_order_no }}
             </h1>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-xs font-mono font-semibold text-slate-700 tabular-nums"
+              >
+                {{ item.work_order_no }}
+              </span>
+              <bm-status-badge [status]="item.status"></bm-status-badge>
+              <bm-status-badge [status]="item.priority"></bm-status-badge>
+            </div>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               class="bm-btn bm-btn-secondary text-xs"
@@ -85,47 +105,45 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
         @if (editError()) {
           <div
             role="alert"
-            class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
           >
             {{ editError() }}
           </div>
         }
 
         @if (editing()) {
-          <form [formGroup]="form" (ngSubmit)="save()" class="bm-card p-6 space-y-4">
-            <div>
-              <label for="wo-edit-title" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Title <span class="text-rose-600">*</span>
-              </label>
-              <input
-                id="wo-edit-title"
-                class="bm-input w-full text-sm"
-                formControlName="title"
-                placeholder="Work order title"
-              />
-            </div>
-
-            <div>
-              <label
-                for="wo-edit-description"
-                class="block text-xs font-semibold text-slate-800 mb-1.5"
+          <form [formGroup]="form" (ngSubmit)="save()" class="bm-card p-5 space-y-4">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Edit Work Order</h2>
+                <p class="text-xs text-slate-600">
+                  Update status, priority, vendor assignment, or service charge
+                </p>
+              </div>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-700"
               >
-                Description
-              </label>
-              <textarea
-                id="wo-edit-description"
-                class="bm-input w-full text-sm !h-auto p-3"
-                rows="4"
-                formControlName="description"
-                placeholder="Issue / request details"
-              ></textarea>
+                {{ item.work_order_no }}
+              </span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label for="wo-edit-title" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Title <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="wo-edit-title"
+                  class="bm-input w-full text-sm"
+                  formControlName="title"
+                  placeholder="Work order title"
+                />
+              </div>
+
               <div>
                 <label
                   for="wo-edit-priority"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Priority <span class="text-rose-600">*</span>
                 </label>
@@ -140,10 +158,24 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
                   <option value="urgent">Urgent</option>
                 </select>
               </div>
+
+              <div>
+                <label for="wo-edit-status" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Status <span class="text-rose-600">*</span>
+                </label>
+                <select id="wo-edit-status" class="bm-input w-full text-sm" formControlName="status">
+                  <option value="open">Open</option>
+                  <option value="assigned">Assigned</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
               <div>
                 <label
                   for="wo-edit-vendor"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Vendor
                 </label>
@@ -158,10 +190,11 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
                   }
                 </select>
               </div>
+
               <div>
                 <label
                   for="wo-edit-service-charge"
-                  class="block text-xs font-semibold text-slate-800 mb-1.5"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Service Charge (AED)
                 </label>
@@ -175,22 +208,25 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
                   placeholder="0.00"
                 />
               </div>
+
+              <div class="md:col-span-2">
+                <label
+                  for="wo-edit-description"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  Description
+                </label>
+                <textarea
+                  id="wo-edit-description"
+                  class="bm-input w-full text-sm !h-auto p-3"
+                  rows="3"
+                  formControlName="description"
+                  placeholder="Issue / request details"
+                ></textarea>
+              </div>
             </div>
 
-            <div>
-              <label for="wo-edit-status" class="block text-xs font-semibold text-slate-800 mb-1.5">
-                Status <span class="text-rose-600">*</span>
-              </label>
-              <select id="wo-edit-status" class="bm-input w-full text-sm" formControlName="status">
-                <option value="open">Open</option>
-                <option value="assigned">Assigned</option>
-                <option value="in_progress">In Progress</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-
-            <div class="flex justify-end gap-3 pt-2">
+            <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 class="bm-btn bm-btn-secondary text-xs"
@@ -212,47 +248,61 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
             </div>
           </form>
         } @else {
-          <div class="bm-card p-6 grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Property
+          <div class="bm-card p-5 space-y-4 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Property
+                </div>
+                <div class="font-semibold text-slate-900 mt-1">
+                  {{ item.property?.name || item.property?.property_code || '—' }}
+                </div>
               </div>
-              <div class="font-semibold text-slate-900 mt-1">
-                {{ item.property?.name || item.property?.property_code || '—' }}
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Vendor
+                </div>
+                <div class="font-semibold text-slate-900 mt-1">{{ item.vendor?.name || '—' }}</div>
               </div>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Vendor</div>
-              <div class="font-semibold text-slate-900 mt-1">{{ item.vendor?.name || '—' }}</div>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Title</div>
-              <div class="font-semibold text-slate-900 mt-1">{{ item.title }}</div>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</div>
-              <div class="mt-1"><bm-status-badge [status]="item.status"></bm-status-badge></div>
-            </div>
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Priority
+              <div>
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Service Charge
+                </div>
+                <div class="font-semibold text-slate-900 mt-1 tabular-nums">
+                  <bm-money [amount]="item.service_charge" />
+                </div>
               </div>
-              <div class="mt-1"><bm-status-badge [status]="item.priority"></bm-status-badge></div>
+              @if (item.opened_at) {
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Opened At
+                  </div>
+                  <div class="font-semibold text-slate-900 mt-1 tabular-nums">
+                    {{ formatDate(item.opened_at) }}
+                  </div>
+                </div>
+              }
+              @if (item.completed_at) {
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Completed At
+                  </div>
+                  <div class="font-semibold text-slate-900 mt-1 tabular-nums">
+                    {{ formatDate(item.completed_at) }}
+                  </div>
+                </div>
+              }
             </div>
-            <div>
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Service Charge
+            @if (item.description) {
+              <div class="pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Description
+                </div>
+                <p class="mt-1 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                  {{ item.description }}
+                </p>
               </div>
-              <div class="font-semibold text-slate-900 mt-1">
-                <bm-money [amount]="item.service_charge" />
-              </div>
-            </div>
-            <div class="md:col-span-2">
-              <div class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Description
-              </div>
-              <p class="mt-1 text-slate-700 whitespace-pre-wrap">{{ item.description || '—' }}</p>
-            </div>
+            }
           </div>
         }
 
@@ -352,7 +402,7 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
             <div class="p-5 space-y-3">
               @for (payment of payments(); track payment.id) {
                 <bm-record-card [compact]="true" [accent]="paymentStatusAccent(payment.status)">
-                  <div card-header class="space-y-1.5">
+                  <div card-header class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                       <span
                         class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px] font-semibold capitalize"
@@ -363,8 +413,13 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
                       <bm-status-badge [status]="payment.status"></bm-status-badge>
                     </div>
                     <div class="text-sm font-bold text-slate-900">
-                      {{ payment.transaction_reference || payment.particulars }}
+                      {{ payment.particulars || payment.transaction_reference }}
                     </div>
+                    @if (payment.transaction_reference && payment.particulars) {
+                      <div class="text-[11px] font-mono text-slate-500 break-all">
+                        {{ payment.transaction_reference }}
+                      </div>
+                    }
                   </div>
 
                   <div card-actions class="flex flex-wrap items-center gap-2">
@@ -408,23 +463,51 @@ import { BmToastService } from '../../shared/components/bm-toast/bm-toast.servic
                     </div>
                     <div>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Payment Mode &amp; Reference
+                        Payment Mode &amp; Instrument
                       </div>
-                      <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <bm-status-badge [status]="payment.payment_mode"></bm-status-badge>
-                        @if (payment.cheque_no || payment.bank_reference) {
-                          <span class="font-mono text-[11px] text-slate-700 truncate">
-                            {{ payment.cheque_no || payment.bank_reference }}
-                          </span>
+                      <div class="mt-0.5 space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <bm-status-badge [status]="payment.payment_mode"></bm-status-badge>
+                          @if (payment.cheque_no || payment.bank_reference) {
+                            <span class="font-mono text-[11px] text-slate-700 break-all">
+                              {{ payment.cheque_no || payment.bank_reference }}
+                            </span>
+                          }
+                        </div>
+                        @if (payment.bank_name || payment.cheque_date || payment.transfer_date) {
+                          <div class="text-[11px] text-slate-600 tabular-nums">
+                            @if (payment.bank_name) {
+                              <span>{{ payment.bank_name }}</span>
+                            }
+                            @if (payment.bank_name && (payment.cheque_date || payment.transfer_date)) {
+                              <span> · </span>
+                            }
+                            @if (payment.cheque_date) {
+                              <span>Cheque date: {{ formatDate(payment.cheque_date) }}</span>
+                            } @else if (payment.transfer_date) {
+                              <span>Transfer date: {{ formatDate(payment.transfer_date) }}</span>
+                            }
+                          </div>
                         }
                       </div>
                     </div>
                     <div>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Remarks / Terms
+                        Remarks &amp; Terms
                       </div>
-                      <div class="mt-0.5 text-slate-700">
-                        {{ payment.terms || '—' }}
+                      <div class="mt-0.5 space-y-1 text-slate-700">
+                        @if (payment.remarks) {
+                          <div class="break-words">{{ payment.remarks }}</div>
+                        }
+                        @if (payment.terms) {
+                          <div class="text-[11px] text-slate-600 break-words">
+                            <span class="font-semibold text-slate-700">Terms:</span>
+                            {{ payment.terms }}
+                          </div>
+                        }
+                        @if (!payment.remarks && !payment.terms) {
+                          <span>—</span>
+                        }
                       </div>
                     </div>
                   </div>

@@ -44,7 +44,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmRecordCardComponent,
   ],
   template: `
-    <div class="max-w-[1740px] mx-auto space-y-4 font-sans text-slate-900 pb-10">
+    <div class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-10 px-4 sm:px-6">
       @if (isLoading()) {
         <bm-loading-state type="detail"></bm-loading-state>
       } @else if (error()) {
@@ -232,14 +232,14 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 >
                   Featured Asset
                 </span>
-                <span class="text-xs text-slate-200 capitalize font-medium">
+                <span class="text-xs text-slate-200 font-medium">
                   {{ formatType(property()!.property_type) }}
                 </span>
               </div>
 
               <div>
                 <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Unit {{ property()!.unit_number }}
+                  {{ unitNumberTypeLabel(property()!.unit_number_type) }} {{ property()!.unit_number }}
                 </h2>
                 <p class="text-xs text-slate-200 font-medium mt-0.5">
                   {{ property()!.building_name || 'Individual Property / Complex' }} ·
@@ -274,24 +274,25 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
                 <div>
                   <div class="text-[11px] uppercase font-bold text-slate-300">Owner</div>
-                  <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                  <div class="text-xs font-extrabold text-white flex items-center gap-1.5 flex-wrap">
                     <span>{{ ownerName() }}</span>
-                    @if (ownerCustomer()) {
-                      <a
-                        [routerLink]="['/app/customers', ownerCustomer()!.id]"
-                        class="text-emerald-300 hover:text-emerald-200 underline text-xs"
-                      >
-                        Profile &rarr;
-                      </a>
+                    @if (ownerCustomer()?.customer_code) {
+                      <span class="font-mono text-[11px] font-semibold text-slate-300">
+                        ({{ ownerCustomer()!.customer_code }})
+                      </span>
                     }
                   </div>
                 </div>
               </div>
-              <span
-                class="text-xs font-mono font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-800/80 px-2 py-0.5 rounded"
-              >
-                {{ property()!.property_code }}
-              </span>
+              @if (ownerCustomer()) {
+                <a
+                  [routerLink]="['/app/customers', ownerCustomer()!.id]"
+                  class="inline-flex items-center gap-1 text-xs font-bold text-emerald-200 hover:text-white bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/70 px-2.5 py-1 rounded-lg transition"
+                >
+                  <span>Owner Profile</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              }
             </div>
           </div>
 
@@ -328,7 +329,11 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               <div>
                 <div class="text-xl font-black text-slate-900 tabular-nums">
                   {{ property()!.area || '—' }}
-                  <span class="text-xs font-semibold text-slate-600">sq ft</span>
+                  @if (property()!.area && formatAreaUnit(property()!.area_unit)) {
+                    <span class="text-xs font-semibold text-slate-600">{{
+                      formatAreaUnit(property()!.area_unit)
+                    }}</span>
+                  }
                 </div>
                 <div class="text-xs text-slate-600 font-medium">Floor Area</div>
               </div>
@@ -433,43 +438,24 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
         <!-- MAIN CONTENT: 3-COLUMN ASYMMETRIC BENTO GRID LAYOUT -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
-          <!-- ==================== COLUMN 1 (4 COLS): SPECS, ADDRESS & UTILITIES ==================== -->
+          <!-- ==================== COLUMN 1 (4 COLS): SPECS, ADDRESS & UNITS ==================== -->
           <div class="lg:col-span-4 space-y-3 sm:space-y-4">
-            <!-- CARD 1.1: ASSET SPECIFICATIONS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+            <!-- CARD 01: ASSET SPECIFICATIONS -->
+            <div class="bm-card p-5 space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
-                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h5m-5 0V11m0 0V9a2 2 0 012-2h2a2 2 0 012 2v2m-6 0h6"
-                    />
-                  </svg>
+                  01
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">Asset Specifications</h3>
               </div>
 
               <div class="grid grid-cols-2 gap-2 text-xs">
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">Property Code</div>
-                  <div class="font-extrabold text-slate-900 mt-0.5 font-mono text-xs">
-                    {{ property()!.property_code }}
+                  <div class="text-[11px] font-bold text-slate-600 uppercase">
+                    {{ unitNumberTypeLabel(property()!.unit_number_type) }}
                   </div>
-                </div>
-
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">{{ unitNumberTypeLabel(property()!.unit_number_type) }}</div>
                   <div class="font-extrabold text-slate-900 mt-0.5 text-xs tabular-nums">
                     {{ property()!.unit_number }}
                   </div>
@@ -484,8 +470,22 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <div class="text-[11px] font-bold text-slate-600 uppercase">Usage</div>
-                  <div class="font-extrabold text-slate-900 mt-0.5 text-xs capitalize">
+                  <div class="font-extrabold text-slate-900 mt-0.5 text-xs">
                     {{ formatType(property()!.usage || '') || '—' }}
+                  </div>
+                </div>
+
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-[11px] font-bold text-slate-600 uppercase">Gross Area Size</div>
+                  <div class="font-bold text-slate-900 mt-0.5 text-xs tabular-nums">
+                    {{
+                      property()!.area
+                        ? property()!.area +
+                          (formatAreaUnit(property()!.area_unit)
+                            ? ' ' + formatAreaUnit(property()!.area_unit)
+                            : '')
+                        : '—'
+                    }}
                   </div>
                 </div>
 
@@ -501,13 +501,6 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     Asset Status
                   </div>
                   <bm-status-badge [status]="property()!.status"></bm-status-badge>
-                </div>
-
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">Gross Area Size</div>
-                  <div class="font-bold text-slate-900 mt-0.5 text-xs tabular-nums">
-                    {{ property()!.area ? property()!.area + ' sq ft' : '—' }}
-                  </div>
                 </div>
 
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 col-span-2">
@@ -534,33 +527,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               }
             </div>
 
-            <!-- CARD 1.2: ADDRESS & LOCATION -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+            <!-- CARD 02: ADDRESS & LOCATION -->
+            <div class="bm-card p-5 space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
-                  class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
+                  02
                 </div>
                 <h3 class="text-sm font-extrabold text-slate-900">Address & Location</h3>
               </div>
@@ -606,30 +579,23 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </div>
             </div>
 
-            <!-- CARD 1.3: UNITS & PREMISE DETAILS -->
+            <!-- CARD 03: UNITS & PREMISE DETAILS -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
-                  <div
-                    class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      aria-hidden="true"
+              <div class="bm-card p-5 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M13 10V3L4 14h7v7l9-11h-7z"
-                      />
-                    </svg>
+                      03
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Units & Premise Details</h3>
                   </div>
-                  <h3 class="text-sm font-extrabold text-slate-900">Units & Premise Details</h3>
+                  <span
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums"
+                  >
+                    {{ property()?.rooms?.length || 0 }}
+                  </span>
                 </div>
 
                 <div class="space-y-2 text-xs">
@@ -666,89 +632,22 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             }
           </div>
 
-          <!-- ==================== COLUMN 2 (4 COLS): OWNER & MANAGEMENT AGREEMENTS ==================== -->
+          <!-- ==================== COLUMN 2 (4 COLS): OWNER MANAGEMENT AGREEMENTS ==================== -->
           <div class="lg:col-span-4 space-y-3 sm:space-y-4">
-            <!-- CARD 2.1: PROPERTY OWNER PROFILE -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
-              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
-                <div
-                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    />
-                  </svg>
-                </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Property Owner Profile</h3>
-              </div>
-
-              <div class="space-y-2.5 text-xs">
-                <div>
-                  <div class="text-[11px] font-bold text-slate-600 uppercase">Owner Name</div>
-                  <div class="font-extrabold text-slate-900 text-sm mt-0.5">{{ ownerName() }}</div>
-                </div>
-
-                @if (ownerCustomer()) {
-                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <div>
-                      <div class="text-[11px] font-bold text-slate-600 uppercase">
-                        Customer Code
-                      </div>
-                      <div class="font-bold text-slate-800 font-mono text-xs">
-                        {{ ownerCustomer()!.customer_code }}
-                      </div>
-                    </div>
-                    <a
-                      [routerLink]="['/app/customers', ownerCustomer()!.id]"
-                      class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60 transition"
-                    >
-                      <span>Profile</span>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-3.5 w-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M14 5l7 7m0 0l-7 7m7-7H3"
-                        />
-                      </svg>
-                    </a>
-                  </div>
-                }
-              </div>
-            </div>
-
-            <!-- CARD 2.2: OWNER MANAGEMENT AGREEMENTS -->
+            <!-- CARD 04: OWNER MANAGEMENT AGREEMENTS -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+              <div class="bm-card p-5 space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div class="flex items-center gap-2">
                     <div
                       class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                     >
-                      01
+                      04
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900">Owner Agreements</h3>
                   </div>
                   <span
-                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums"
                   >
                     {{ profile()?.owner_agreements?.length || 0 }}
                   </span>
@@ -806,20 +705,20 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
           <!-- ==================== COLUMN 3 (4 COLS): TENANT LEASES & MAINTENANCE ORDERS ==================== -->
           <div class="lg:col-span-4 space-y-3 sm:space-y-4">
-            <!-- CARD 3.1: TENANT LEASE AGREEMENTS -->
+            <!-- CARD 05: TENANT LEASE AGREEMENTS -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+              <div class="bm-card p-5 space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div class="flex items-center gap-2">
                     <div
-                      class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0"
+                      class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                     >
-                      02
+                      05
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900">Tenant Leases</h3>
                   </div>
                   <span
-                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200"
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 tabular-nums"
                   >
                     {{ profile()?.tenant_agreements?.length || 0 }}
                   </span>
@@ -874,20 +773,20 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               <div aria-hidden="true"></div>
             }
 
-            <!-- CARD 3.2: MAINTENANCE & WORK ORDERS -->
+            <!-- CARD 06: MAINTENANCE & WORK ORDERS -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-3">
+              <div class="bm-card p-5 space-y-3">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                   <div class="flex items-center gap-2">
                     <div
-                      class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0"
+                      class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                     >
-                      03
+                      06
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900">Maintenance Orders</h3>
                   </div>
                   <span
-                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
+                    class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 tabular-nums"
                   >
                     {{ profile()?.work_orders?.length || 0 }}
                   </span>
@@ -1104,8 +1003,19 @@ export class PropertyDetailComponent implements OnInit {
   }
 
   formatType(val: string): string {
+    if (!val) return '';
     if (val === 'residential_commercial') return 'Residential/Commercial';
-    return (val || '').replace(/_/g, ' ');
+    return val
+      .split('_')
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+      .join(' ');
+  }
+
+  formatAreaUnit(unit?: 'sqm' | 'sqft' | null): string {
+    if (unit === 'sqm') return 'sq m';
+    if (unit === 'sqft') return 'sq ft';
+    return '';
   }
 
   receiptRoute(direction: 'inward' | 'outward'): string {

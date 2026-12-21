@@ -135,7 +135,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 
           <!-- GRID ROW 1: IDENTITY & VALIDITY PERIOD (2 COLUMNS) -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-            <!-- CARD 1: IDENTITY & OWNER (6 COLS) -->
+            <!-- CARD 1: IDENTITY, PARTY & PURPOSE (6 COLS) -->
             <div class="lg:col-span-6 bm-card p-5 space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
@@ -213,106 +213,13 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     </div>
                   }
                 </div>
-              </div>
-            </div>
 
-            <!-- CARD 2: CONTRACT VALIDITY & TERM (6 COLS) -->
-            <div class="lg:col-span-6 bm-card p-5 space-y-3">
-              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
-                <div
-                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-                >
-                  02
-                </div>
-                <h2 class="text-sm font-extrabold text-slate-900">Contract Term & Validity</h2>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label
-                    for="ownerStartDate"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Commencement Date <span class="text-rose-600 ml-0.5">*</span>
-                  </label>
-                  <input
-                    id="ownerStartDate"
-                    type="date"
-                    formControlName="start_date"
-                    class="bm-input"
-                  />
-                  @if (isFieldInvalid('start_date')) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      Start date is required.
-                    </span>
-                  }
-                </div>
-
-                <div>
-                  <label
-                    for="ownerEndDate"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Expiration Date <span class="text-rose-600 ml-0.5">*</span>
-                  </label>
-                  <input
-                    id="ownerEndDate"
-                    type="date"
-                    formControlName="end_date"
-                    class="bm-input"
-                  />
-                  @if (isFieldInvalid('end_date')) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      End date is required.
-                    </span>
-                  } @else if (hasDateRangeError()) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      Expiration date must be on or after the commencement date.
-                    </span>
-                  }
-                </div>
-
-                <div>
-                  <label
-                    for="ownerUtilitiesPaidBy"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Utilities Paid By
-                  </label>
-                  <select
-                    id="ownerUtilitiesPaidBy"
-                    formControlName="utilities_paid_by"
-                    class="bm-input"
-                  >
-                    <option value="">Select payer</option>
-                    <option value="owner">Owner</option>
-                    <option value="tenant">Tenant</option>
-                  </select>
-                </div>
-
-                @for (field of sheetOptions; track field.key) {
-                  <div>
-                    <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
-                    <select [id]="'owner-' + field.key" [formControlName]="field.key" class="bm-input">
-                      <option value="">Not specified</option>
-                      @for (option of field.options; track option.value) {
-                        <option [value]="option.value">{{ option.label }}</option>
-                      }
-                    </select>
-                  </div>
-                }
-                @for (field of sheetInputs; track field.key) {
-                  <div>
-                    <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
-                    <input [id]="'owner-' + field.key" [formControlName]="field.key" maxlength="100" class="bm-input" />
-                  </div>
-                }
-                <div>
+                <div class="sm:col-span-2">
                   <label
                     for="ownerPurpose"
                     class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    Purpose
+                    Purpose of Use
                   </label>
                   <select
                     id="ownerPurpose"
@@ -329,45 +236,83 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     }
                   </select>
                 </div>
+              </div>
+            </div>
 
-                <div class="sm:col-span-2">
-                  <label for="owner-terms-text" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Additional terms</label>
-                  <textarea id="owner-terms-text" formControlName="terms_text" rows="3" class="bm-input resize-y"></textarea>
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label
-                    for="ownerFurnitureProvided"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Furniture Provided
-                  </label>
-                  <textarea
-                    id="ownerFurnitureProvided"
-                    formControlName="furniture_provided"
-                    rows="3"
-                    maxlength="5000"
-                    placeholder="List furniture, appliances, or fixtures included with the property..."
-                    class="bm-input resize-y"
-                  ></textarea>
-                </div>
-
-                <div class="sm:col-span-2 pt-1">
+            <!-- CARD 2: CONTRACT VALIDITY & TERM (6 COLS) -->
+            <div class="lg:col-span-6 bm-card p-5 flex flex-col justify-between space-y-3">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                   <div
-                    class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs"
+                    class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                   >
-                    <span class="text-slate-600 font-medium">Contract Scope Status:</span>
-                    <span
-                      class="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]"
+                    02
+                  </div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Contract Term & Validity</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label
+                      for="ownerStartDate"
+                      class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                     >
-                      {{
-                        isEditMode()
-                          ? 'Editing Existing Agreement'
-                          : 'New Management Agreement Draft'
-                      }}
-                    </span>
+                      Commencement Date <span class="text-rose-600 ml-0.5">*</span>
+                    </label>
+                    <input
+                      id="ownerStartDate"
+                      type="date"
+                      formControlName="start_date"
+                      class="bm-input"
+                    />
+                    @if (isFieldInvalid('start_date')) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        Start date is required.
+                      </span>
+                    }
+                  </div>
+
+                  <div>
+                    <label
+                      for="ownerEndDate"
+                      class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                    >
+                      Expiration Date <span class="text-rose-600 ml-0.5">*</span>
+                    </label>
+                    <input
+                      id="ownerEndDate"
+                      type="date"
+                      formControlName="end_date"
+                      class="bm-input"
+                    />
+                    @if (isFieldInvalid('end_date')) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        End date is required.
+                      </span>
+                    } @else if (hasDateRangeError()) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        Expiration date must be on or after the commencement date.
+                      </span>
+                    }
                   </div>
                 </div>
+              </div>
+
+              <div
+                class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2 text-xs"
+              >
+                <span class="text-slate-600 font-medium">Contract Duration</span>
+                <span
+                  class="font-bold px-2.5 py-0.5 rounded-lg border text-[11px] tabular-nums"
+                  [class.bg-emerald-50]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.text-emerald-800]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.border-emerald-200]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.bg-white]="contractDurationLabel() === 'Select start & end dates'"
+                  [class.text-slate-500]="contractDurationLabel() === 'Select start & end dates'"
+                  [class.border-slate-200]="contractDurationLabel() === 'Select start & end dates'"
+                >
+                  {{ contractDurationLabel() }}
+                </span>
               </div>
             </div>
           </div>
@@ -536,26 +481,99 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   </select>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div>
                   <label
-                    for="ownerNotes"
+                    for="owner-cheque_type"
                     class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    Notes & Special Conditions
+                    {{ chequeTypeOption.label }}
                   </label>
-                  <input
-                    id="ownerNotes"
-                    type="text"
-                    formControlName="notes"
-                    placeholder="Special clauses or agreement terms..."
+                  <select
+                    id="owner-cheque_type"
+                    formControlName="cheque_type"
                     class="bm-input"
-                  />
+                  >
+                    <option value="">Not specified</option>
+                    @for (option of chequeTypeOption.options; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- CARD 5: INSTALLMENT SCHEDULE PREVIEW (FULL WIDTH) -->
+          <!-- CARD 5: UTILITIES, FACILITIES & FURNISHING (FULL WIDTH) -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+              <div
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+              >
+                05
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900">Utilities, Facilities & Furnishing</h2>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label
+                  for="ownerUtilitiesPaidBy"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Utilities Paid By
+                </label>
+                <select
+                  id="ownerUtilitiesPaidBy"
+                  formControlName="utilities_paid_by"
+                  class="bm-input"
+                >
+                  <option value="">Select payer</option>
+                  <option value="owner">Owner</option>
+                  <option value="tenant">Tenant</option>
+                </select>
+              </div>
+
+              @for (field of utilitySheetOptions; track field.key) {
+                <div>
+                  <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                  <select [id]="'owner-' + field.key" [formControlName]="field.key" class="bm-input">
+                    <option value="">Not specified</option>
+                    @for (option of field.options; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              @for (field of sheetInputs; track field.key) {
+                <div>
+                  <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                  <input [id]="'owner-' + field.key" [formControlName]="field.key" maxlength="100" placeholder="Optional" class="bm-input" />
+                </div>
+              }
+
+              <div class="sm:col-span-2 lg:col-span-4 pt-1">
+                <label
+                  for="ownerFurnitureProvided"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Furniture Provided
+                </label>
+                <textarea
+                  id="ownerFurnitureProvided"
+                  formControlName="furniture_provided"
+                  rows="3"
+                  maxlength="5000"
+                  placeholder="List furniture, appliances, or fixtures included with the property..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 6: INSTALLMENT SCHEDULE PREVIEW (FULL WIDTH) -->
           @defer (on viewport) {
             <div class="bm-card p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
@@ -563,7 +581,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   <div
                     class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                   >
-                    05
+                    06
                   </div>
                   <div>
                     <h2 class="text-sm font-extrabold text-slate-900">
@@ -842,6 +860,52 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
             <div aria-hidden="true"></div>
           }
 
+          <!-- CARD 7: TERMS & INTERNAL NOTES (FULL WIDTH) -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+              <div
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+              >
+                07
+              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Additional Terms & Internal Notes</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label
+                  for="owner-terms-text"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Additional Terms (Printed on Agreement)
+                </label>
+                <textarea
+                  id="owner-terms-text"
+                  formControlName="terms_text"
+                  rows="3"
+                  placeholder="Contract clauses or special terms included on the printed sheet..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+
+              <div>
+                <label
+                  for="ownerNotes"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Internal Notes & Special Conditions
+                </label>
+                <textarea
+                  id="ownerNotes"
+                  formControlName="notes"
+                  rows="3"
+                  placeholder="Internal remarks or office reminders..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
           <!-- STICKY ACTION BAR -->
           <div
             class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex items-center justify-between mt-6"
@@ -900,6 +964,8 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   readonly unitNumberTypeLabel = unitNumberTypeLabel;
   readonly purposeGroups = AGREEMENT_PURPOSE_GROUPS;
   readonly sheetOptions = AGREEMENT_SHEET_OPTIONS;
+  readonly utilitySheetOptions = AGREEMENT_SHEET_OPTIONS.filter((f) => f.key !== 'cheque_type');
+  readonly chequeTypeOption = AGREEMENT_SHEET_OPTIONS.find((f) => f.key === 'cheque_type')!;
   readonly sheetInputs = AGREEMENT_SHEET_INPUTS;
   private fb = inject(FormBuilder);
   private api = inject(OwnerAgreementsApiService);
@@ -978,6 +1044,18 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   selectedOwnerId = computed(() => {
     this.formVersion();
     return Number(this.agreementForm.value.owner_customer_id) || 0;
+  });
+
+  contractDurationLabel = computed(() => {
+    this.formVersion();
+    const start = this.agreementForm.value.start_date;
+    const end = this.agreementForm.value.end_date;
+    if (!start || !end || end < start) return 'Select start & end dates';
+    const startDate = new Date(`${start}T00:00:00`);
+    const endDate = new Date(`${end}T00:00:00`);
+    const days = Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1;
+    const months = Math.round(days / 30.4375);
+    return months >= 1 ? `${months} mo (${days} days)` : `${days} days`;
   });
 
   ownerOptions = computed<ComboboxOption[]>(() => {

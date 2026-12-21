@@ -10,6 +10,7 @@ export interface BillingPayment {
   id: number;
   direction: 'inward' | 'outward';
   particulars: string;
+  transaction_reference?: string | null;
   amount: number | string;
   due_date?: string | null;
   payment_mode: 'cash' | 'cheque' | 'bank_transfer';
@@ -20,6 +21,7 @@ export interface BillingPayment {
   transfer_date?: string | null;
   status: string;
   terms?: string | null;
+  remarks?: string | null;
   receipt?: PaymentReceipt | null;
 }
 export interface Quotation {

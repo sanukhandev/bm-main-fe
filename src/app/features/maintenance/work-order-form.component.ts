@@ -44,7 +44,9 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
     BmSpinnerComponent,
   ],
   template: `
-    <div class="max-w-5xl w-full mx-auto pb-12">
+    <div
+      class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6"
+    >
       <bm-page-header
         title="Create Work Order"
         subtitle="Log a maintenance request, assign a vendor, and itemize service or inventory lines"
@@ -64,15 +66,15 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
       } @else if (loadError()) {
         <bm-error-state [message]="loadError()!" (retry)="loadInitialData()"></bm-error-state>
       } @else {
-        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6">
+        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
           @if (submitError()) {
             <div
               role="alert"
-              class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs"
+              class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-2.5 shadow-2xs"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 text-rose-600 shrink-0 mt-0.5"
+                class="h-4 w-4 text-rose-600 shrink-0 mt-0.5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -86,55 +88,34 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                 />
               </svg>
               <div>
-                <div class="font-semibold text-rose-900 mb-0.5">Submission Error</div>
+                <div class="font-bold text-rose-900">Submission Error</div>
                 <div>{{ submitError() }}</div>
               </div>
             </div>
           }
 
-          <!-- SECTION 1: Work Order Details -->
-          <div class="bm-card p-6 lg:p-7 space-y-5">
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+          <!-- SECTION 01: Work Order Details -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                aria-hidden="true"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
+                01
               </div>
               <div>
-                <h2 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Work Order Details
-                </h2>
+                <h2 class="text-sm font-bold text-slate-900">Work Order Details</h2>
                 <p class="text-xs text-slate-600">
                   Property assignment, vendor routing, and priority classification
                 </p>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
                   for="wo-property"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Property <span class="text-rose-600">*</span>
                 </label>
@@ -149,14 +130,14 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                   (searchChange)="searchProperties($event)"
                 ></bm-combobox>
                 @if (isFieldInvalid('property_id')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 block">
+                  <span class="text-xs font-medium text-rose-600 mt-1 block">
                     Property selection is required.
                   </span>
                 }
               </div>
 
               <div>
-                <label for="wo-vendor" class="block text-[13px] font-semibold text-slate-800 mb-2">
+                <label for="wo-vendor" class="block text-xs font-semibold text-slate-700 mb-1.5">
                   Vendor
                 </label>
                 <bm-combobox
@@ -170,8 +151,8 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                 ></bm-combobox>
               </div>
 
-              <div>
-                <label for="wo-title" class="block text-[13px] font-semibold text-slate-800 mb-2">
+              <div class="md:col-span-2">
+                <label for="wo-title" class="block text-xs font-semibold text-slate-700 mb-1.5">
                   Title <span class="text-rose-600">*</span>
                 </label>
                 <input
@@ -181,64 +162,62 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                   placeholder="e.g. AC Unit Cooling Failure - Flat 302"
                   [attr.aria-invalid]="isFieldInvalid('title')"
                   [class.border-rose-400]="isFieldInvalid('title')"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm"
                 />
                 @if (isFieldInvalid('title')) {
-                  <span class="text-xs font-medium text-rose-600 mt-1.5 block">
+                  <span class="text-xs font-medium text-rose-600 mt-1 block">
                     Work order title is required.
                   </span>
                 }
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    for="wo-priority"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Priority <span class="text-rose-600">*</span>
-                  </label>
-                  <select
-                    id="wo-priority"
-                    formControlName="priority"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  >
-                    <option value="low">Low</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </div>
+              <div>
+                <label
+                  for="wo-priority"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  Priority <span class="text-rose-600">*</span>
+                </label>
+                <select
+                  id="wo-priority"
+                  formControlName="priority"
+                  class="bm-input w-full text-sm"
+                >
+                  <option value="low">Low</option>
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
 
-                <div>
-                  <label
-                    for="wo-service-charge"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Service Charge (AED)
-                  </label>
-                  <input
-                    id="wo-service-charge"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    formControlName="service_charge"
-                    [attr.aria-invalid]="isFieldInvalid('service_charge')"
-                    [class.border-rose-400]="isFieldInvalid('service_charge')"
-                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                  />
-                  @if (isFieldInvalid('service_charge')) {
-                    <span class="text-xs font-medium text-rose-600 mt-1.5 block">
-                      Must be 0 or greater.
-                    </span>
-                  }
-                </div>
+              <div>
+                <label
+                  for="wo-service-charge"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
+                  Service Charge (AED)
+                </label>
+                <input
+                  id="wo-service-charge"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="service_charge"
+                  [attr.aria-invalid]="isFieldInvalid('service_charge')"
+                  [class.border-rose-400]="isFieldInvalid('service_charge')"
+                  class="bm-input w-full text-sm tabular-nums"
+                />
+                @if (isFieldInvalid('service_charge')) {
+                  <span class="text-xs font-medium text-rose-600 mt-1 block">
+                    Must be 0 or greater.
+                  </span>
+                }
               </div>
 
               <div class="md:col-span-2">
                 <label
                   for="wo-description"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Description
                 </label>
@@ -247,20 +226,28 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                   rows="3"
                   formControlName="description"
                   placeholder="Describe the reported issue, access instructions, or scope of work..."
-                  class="bm-input w-full !h-auto p-3.5 text-sm font-medium leading-relaxed"
+                  class="bm-input w-full !h-auto p-3 text-sm leading-relaxed"
                 ></textarea>
               </div>
             </div>
           </div>
 
-          <!-- SECTION 2: Line Items & Live Cost Breakdown -->
-          <div class="bm-card p-6 lg:p-7 space-y-4">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <h2 class="text-lg font-semibold text-slate-900 tracking-tight">Line Items</h2>
-                <p class="text-xs text-slate-600">
-                  Add service labor or inventory parts consumed for this work order
-                </p>
+          <!-- SECTION 02: Line Items -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                  aria-hidden="true"
+                >
+                  02
+                </div>
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Line Items</h2>
+                  <p class="text-xs text-slate-600">
+                    Add service labor or inventory parts consumed for this work order
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -428,53 +415,43 @@ import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
                 </div>
               }
             </div>
-
-            <!-- Live Totals Summary -->
-            <div
-              class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4 sm:gap-8 text-xs"
-            >
-              <div class="flex items-center justify-between sm:justify-start gap-2">
-                <span class="text-slate-600 font-medium">Lines Subtotal:</span>
-                <span class="font-bold text-slate-900">
-                  <bm-money [amount]="linesSubtotal()" size="0.85em" />
-                </span>
-              </div>
-              <div class="flex items-center justify-between sm:justify-start gap-2">
-                <span class="text-slate-600 font-medium">Service Charge:</span>
-                <span class="font-bold text-slate-900">
-                  <bm-money [amount]="serviceChargeTotal()" size="0.85em" />
-                </span>
-              </div>
-              <div class="flex items-center justify-between sm:justify-start gap-2 text-sm">
-                <span class="text-slate-800 font-bold">Grand Total:</span>
-                <span class="font-extrabold text-emerald-700">
-                  <bm-money [amount]="grandTotal()" size="0.9em" />
-                </span>
-              </div>
-            </div>
           </div>
 
           <!-- STICKY FOOTER -->
           <div
-            class="sticky bottom-4 z-10 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/90 shadow-lg flex items-center justify-between"
+            class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3"
           >
-            <div class="text-xs text-slate-600 font-medium hidden sm:block">
-              <span class="font-semibold">Grand Total:</span>
-              <span class="font-bold text-slate-900 ml-1.5">
-                <bm-money [amount]="grandTotal()" size="0.85em" />
-              </span>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+              <div class="flex items-center gap-1.5 text-slate-600">
+                <span class="font-medium">Lines:</span>
+                <span class="font-bold text-slate-900 tabular-nums">
+                  <bm-money [amount]="linesSubtotal()" size="0.85em" />
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 text-slate-600">
+                <span class="font-medium">Service:</span>
+                <span class="font-bold text-slate-900 tabular-nums">
+                  <bm-money [amount]="serviceChargeTotal()" size="0.85em" />
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-800">Grand Total:</span>
+                <span class="font-extrabold text-emerald-700 text-sm tabular-nums">
+                  <bm-money [amount]="grandTotal()" size="0.9em" />
+                </span>
+              </div>
             </div>
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <div class="flex items-center gap-2.5 ml-auto">
               <button
                 type="button"
-                class="bm-btn bm-btn-secondary text-sm"
+                class="bm-btn bm-btn-secondary text-xs"
                 (click)="back()"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                class="bm-btn bm-btn-primary text-sm flex items-center gap-2"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-2"
                 [disabled]="saving()"
               >
                 @if (saving()) {

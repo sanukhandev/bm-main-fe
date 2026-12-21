@@ -732,12 +732,16 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                   </div>
                   <div class="text-sm font-bold text-slate-900">
                     {{
-                      item.transaction_reference ||
-                        item.particulars ||
+                      item.particulars ||
                         item.notes ||
                         'Rent installment'
                     }}
                   </div>
+                  @if (item.transaction_reference) {
+                    <div class="text-[11px] font-mono text-slate-500 break-all">
+                      {{ item.transaction_reference }}
+                    </div>
+                  }
                 </div>
 
                 <div card-actions class="flex flex-wrap items-center gap-2">
@@ -1141,10 +1145,32 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
           <div aria-hidden="true"></div>
         }
 
+        <!-- CONTRACT SPECIFICATIONS & FACILITIES -->
+        @if (contractSpecificationItems().length > 0) {
+          <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs mb-6">
+            <h2 class="text-sm font-bold text-slate-900 tracking-tight mb-3">
+              Contract Specifications & Facilities
+            </h2>
+            <dl class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+              @for (spec of contractSpecificationItems(); track spec.label) {
+                <div class="rounded-xl bg-slate-50 border border-slate-200/60 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {{ spec.label }}
+                  </dt>
+                  <dd class="mt-0.5 font-semibold text-slate-900 capitalize">
+                    {{ spec.value }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+
         <!-- NOTES & DISPUTES LOWER SECTION -->
         @defer (on viewport) {
           @if (
             agreement()!.furniture_provided ||
+            agreement()!.terms_text ||
             agreement()!.notes ||
             (agreement()!.disputes || []).length > 0
           ) {
@@ -1160,12 +1186,23 @@ import { formatPaymentFrequency } from '../../shared/utils/installment-generator
                 </div>
               }
 
+              @if (agreement()!.terms_text) {
+                <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
+                  <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
+                    Additional Terms
+                  </h2>
+                  <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                    {{ agreement()!.terms_text }}
+                  </p>
+                </div>
+              }
+
               @if (agreement()!.notes) {
                 <div class="bg-white rounded-[22px] p-6 border border-slate-200/90 shadow-xs">
                   <h2 class="text-sm font-semibold text-slate-900 tracking-tight mb-2">
-                    Additional Terms & Notes
+                    Internal Notes & Special Conditions
                   </h2>
-                  <p class="text-xs text-slate-600 leading-relaxed italic">
+                  <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
                     {{ agreement()!.notes }}
                   </p>
                 </div>
@@ -1816,6 +1853,21 @@ export class OwnerAgreementDetailComponent implements OnInit {
   formatPurpose(value?: string | null): string {
     return formatAgreementPurpose(value);
   }
+
+  contractSpecificationItems = computed(() => {
+    const agr = this.agreement();
+    if (!agr) return [] as Array<{ label: string; value: string }>;
+    const items: Array<{ label: string; value?: string | null }> = [
+      { label: 'Electricity & Water Payer', value: agr.electricity_water_payer },
+      { label: 'Sewage Payer', value: agr.sewage_payer },
+      { label: 'Air Conditioning', value: agr.air_conditioning },
+      { label: 'Furniture Status', value: agr.furnishing_status },
+      { label: 'Cheque Type', value: agr.cheque_type },
+      { label: 'Electricity Account #', value: agr.electricity_account_no },
+      { label: 'Premise ID', value: agr.premise_id },
+    ];
+    return items.filter((item): item is { label: string; value: string } => Boolean(item.value));
+  });
 
   paymentLineOpen = signal(false);
   holdModalOpen = signal(false);

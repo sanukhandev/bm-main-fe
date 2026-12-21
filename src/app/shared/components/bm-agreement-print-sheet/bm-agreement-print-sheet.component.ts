@@ -303,42 +303,6 @@ const AGREEMENT_PRINT_STYLES = `
         </table>
       </section>
 
-      @if (hasUnitDetails) {
-        <section class="print-section">
-          <h2>UNITS / الوحدات</h2>
-          @for (group of unitGroups; track $index) {
-            <div class="unit-summary">
-              <p><strong>{{ group.label }}</strong> @if (!group.unavailable) { · {{ group.count }} unit(s) }</p>
-              @if (group.unavailable) {
-                <p>Selected unit details unavailable / تفاصيل الوحدات غير متوفرة</p>
-              } @else {
-
-                @if (group.sharedDetails) {
-                  <p class="unit-detail"><b>Details / التفاصيل:</b> {{ group.sharedDetails }}</p>
-                }
-                @if (group.sharedUtilities) {
-                  <p class="unit-detail"><b>Utilities / الخدمات:</b> {{ group.sharedUtilities }}</p>
-                }
-                @for (unit of group.units; track $index) {
-                  @if (unit.extraDetails || unit.extraUtilities) {
-                    <p class="unit-detail"><b>{{ unit.number }}:</b>
-                      @if (unit.extraDetails) { {{ unit.extraDetails }} }
-                      @if (unit.extraUtilities) { · {{ unit.extraUtilities }} }
-                    </p>
-                  }
-                }
-              }
-              @if (group.payer && group.payer !== effectiveElectricityPayer) {
-                <p><b>Utilities paid by / متحمل تكاليف الخدمات:</b> {{ formatStatus(group.payer) }}</p>
-              }
-              @if (group.notes && group.notes !== (agreement.notes || '').trim()) {
-                <p class="unit-detail"><b>Remarks / ملاحظات:</b> {{ group.notes }}</p>
-              }
-            </div>
-          }
-        </section>
-      }
-
       <section class="print-section">
         <h2>UTILITIES &amp; FURNISHING / الخدمات والأثاث</h2>
         <table class="print-table">

@@ -1,3 +1,4 @@
+import { AGREEMENT_SHEET_OPTIONS, AGREEMENT_SHEET_INPUTS } from '../../shared/models/agreement-sheet-fields';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -289,6 +290,23 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   </select>
                 </div>
 
+                @for (field of sheetOptions; track field.key) {
+                  <div>
+                    <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                    <select [id]="'owner-' + field.key" [formControlName]="field.key" class="bm-input">
+                      <option value="">Not specified</option>
+                      @for (option of field.options; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+                @for (field of sheetInputs; track field.key) {
+                  <div>
+                    <label [for]="'owner-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                    <input [id]="'owner-' + field.key" [formControlName]="field.key" maxlength="100" class="bm-input" />
+                  </div>
+                }
                 <div>
                   <label
                     for="ownerPurpose"
@@ -310,6 +328,11 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                       </optgroup>
                     }
                   </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="owner-terms-text" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Additional terms</label>
+                  <textarea id="owner-terms-text" formControlName="terms_text" rows="3" class="bm-input resize-y"></textarea>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -876,6 +899,8 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
   readonly unitNumberTypeLabel = unitNumberTypeLabel;
   readonly purposeGroups = AGREEMENT_PURPOSE_GROUPS;
+  readonly sheetOptions = AGREEMENT_SHEET_OPTIONS;
+  readonly sheetInputs = AGREEMENT_SHEET_INPUTS;
   private fb = inject(FormBuilder);
   private api = inject(OwnerAgreementsApiService);
   private customersApi = inject(CustomersApiService);
@@ -931,6 +956,14 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: ['', Validators.required],
       end_date: ['', Validators.required],
       utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
+      electricity_water_payer: ['' as 'owner' | 'tenant' | ''],
+      sewage_payer: ['' as 'owner' | 'tenant' | ''],
+      air_conditioning: ['' as 'included' | 'excluded' | ''],
+      furnishing_status: ['' as 'furnished' | 'unfurnished' | ''],
+      cheque_type: ['' as 'dated' | 'undated' | ''],
+      electricity_account_no: [''],
+      premise_id: [''],
+      terms_text: [''],
       purpose: ['' as AgreementPurpose | ''],
       furniture_provided: [''],
       total_amount: [0, [Validators.required, Validators.min(0.01)]],
@@ -1542,6 +1575,14 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
               start_date: agr.start_date,
               end_date: agr.end_date,
               utilities_paid_by: agr.utilities_paid_by || '',
+              electricity_water_payer: agr.electricity_water_payer || '',
+              sewage_payer: agr.sewage_payer || '',
+              air_conditioning: agr.air_conditioning || '',
+              furnishing_status: agr.furnishing_status || '',
+              cheque_type: agr.cheque_type || '',
+              electricity_account_no: agr.electricity_account_no || '',
+              premise_id: agr.premise_id || '',
+              terms_text: agr.terms_text || '',
               purpose: agr.purpose || '',
               furniture_provided: agr.furniture_provided || '',
               total_amount: Number(agr.total_amount),
@@ -1650,6 +1691,14 @@ export class OwnerAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: val.start_date!,
       end_date: val.end_date!,
       utilities_paid_by: val.utilities_paid_by || null,
+      electricity_water_payer: val.electricity_water_payer || null,
+      sewage_payer: val.sewage_payer || null,
+      air_conditioning: val.air_conditioning || null,
+      furnishing_status: val.furnishing_status || null,
+      cheque_type: val.cheque_type || null,
+      electricity_account_no: val.electricity_account_no?.trim() || null,
+      premise_id: val.premise_id?.trim() || null,
+      terms_text: val.terms_text?.trim() || null,
       purpose: (val.purpose || null) as AgreementPurpose | null,
       furniture_provided: val.furniture_provided?.trim() || null,
       total_amount: Number(val.total_amount),

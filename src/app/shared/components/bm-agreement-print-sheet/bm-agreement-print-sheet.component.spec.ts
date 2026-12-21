@@ -488,9 +488,48 @@ describe('BmAgreementPrintSheetComponent', () => {
 
     fixture.componentRef.setInput('agreement', { ...component.agreement, utilities_paid_by: 'tenant' });
     fixture.detectChanges();
-    expect(payerText()[0]).toContain('Tenant');
-    expect(payerText()[1]).toContain('Tenant');
+    expect(component.effectiveElectricityPayer).toBe('tenant');
+    expect(payerText()[0]).not.toContain('Utilities paid by');
+    expect(payerText()[1]).not.toContain('Utilities paid by');
     expect(text).toContain('UNITS / الوحدات');
+  });
+
+  it('prints selected units and agreement sheet fields for both agreement types', () => {
+    const component = fixture.componentInstance as any;
+    component.agreement = {
+      ...agreement,
+      electricity_water_payer: 'tenant',
+      sewage_payer: 'owner',
+      air_conditioning: 'included',
+      furnishing_status: 'furnished',
+      electricity_account_no: 'AC-123',
+      premise_id: 'P-456',
+      cheque_type: 'dated',
+    };
+    component.properties = [{
+      ...property,
+      area: 120,
+      area_unit: 'sqm',
+      rooms: [{ id: 1, room_number: '101' }, { id: 2, room_number: '102' }],
+      room_ids: [2],
+    }];
+    component.isOwnerAgreement = false;
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('.property-table tbody').textContent;
+    expect(row).toContain('102');
+    expect(row).not.toContain('101');
+    expect(row).toContain('120 SQM');
+    expect(fixture.nativeElement.textContent).toContain('AC-123');
+    expect(fixture.nativeElement.textContent).toContain('P-456');
+    expect(fixture.nativeElement.textContent).toContain('Included / شامل');
+    expect(fixture.nativeElement.textContent).toContain('Dated');
+
+    fixture.componentRef.setInput('isOwnerAgreement', true);
+    fixture.detectChanges();
+    const ownerRow = fixture.nativeElement.querySelector('.property-table tbody').textContent;
+    expect(ownerRow).toContain('101');
+    expect(ownerRow).toContain('102');
+    expect(fixture.nativeElement.textContent).toContain('Furnished / مفروش');
   });
 
   it('renders formatted purpose and furniture_provided when provided on the agreement', () => {

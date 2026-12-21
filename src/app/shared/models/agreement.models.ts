@@ -131,6 +131,13 @@ export interface OwnerAgreement {
   payment_frequency: string;
   payment_mode: PaymentMode;
   utilities_paid_by?: UtilitiesPaidBy | null;
+  electricity_water_payer?: 'owner' | 'tenant' | null;
+  sewage_payer?: 'owner' | 'tenant' | null;
+  air_conditioning?: 'included' | 'excluded' | null;
+  furnishing_status?: 'furnished' | 'unfurnished' | null;
+  cheque_type?: 'dated' | 'undated' | null;
+  electricity_account_no?: string | null;
+  premise_id?: string | null;
   purpose?: AgreementPurpose | null;
   furniture_provided?: string | null;
   terms_text?: string | null;
@@ -185,6 +192,13 @@ export interface TenantAgreement {
   payment_frequency: string;
   payment_mode: PaymentMode;
   utilities_paid_by?: UtilitiesPaidBy | null;
+  electricity_water_payer?: 'owner' | 'tenant' | null;
+  sewage_payer?: 'owner' | 'tenant' | null;
+  air_conditioning?: 'included' | 'excluded' | null;
+  furnishing_status?: 'furnished' | 'unfurnished' | null;
+  cheque_type?: 'dated' | 'undated' | null;
+  electricity_account_no?: string | null;
+  premise_id?: string | null;
   purpose?: AgreementPurpose | null;
   furniture_provided?: string | null;
   terms_text?: string | null;

@@ -347,13 +347,13 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 </select>
               </div>
 
-              <!-- Gross Area (sq ft) -->
+              <!-- Gross area -->
               <div>
                 <label
                   for="property-area"
                   class="block text-[13px] font-semibold text-slate-800 mb-2"
                 >
-                  Gross Area (sq ft)
+                  Gross Area
                 </label>
                 <input
                   id="property-area"
@@ -375,6 +375,14 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                     Area must be 0 or greater.
                   </span>
                 }
+              </div>
+              <div>
+                <label for="property-area-unit" class="block text-[13px] font-semibold text-slate-800 mb-2">Area unit</label>
+                <select id="property-area-unit" formControlName="area_unit" class="bm-input h-11 w-full">
+                  <option value="">Not specified</option>
+                  <option value="sqft">SQFT</option>
+                  <option value="sqm">SQM</option>
+                </select>
               </div>
             </div>
           </div>
@@ -829,6 +837,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     property_type: ['apartment' as PropertyType, Validators.required],
     building_name: ['', Validators.required],
     area: ['', [Validators.min(0)]],
+    area_unit: ['sqft' as 'sqft' | 'sqm' | ''],
     landmark: [''],
     address_line_1: [''],
     address_line_2: [''],
@@ -957,6 +966,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
             property_type: p.property_type,
             building_name: p.building_name || '',
             area: p.area !== null && p.area !== undefined ? String(p.area) : '',
+            area_unit: p.area_unit || '',
             landmark: p.landmark || '',
             address_line_1: p.address_line_1 || '',
             address_line_2: p.address_line_2 || '',
@@ -1010,6 +1020,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       property_type: val.property_type as PropertyType,
       building_name: val.building_name || null,
       area: areaVal !== null && !Number.isNaN(areaVal) ? areaVal : null,
+      area_unit: val.area_unit || null,
       landmark: val.landmark || null,
       address_line_1: val.address_line_1 || null,
       address_line_2: val.address_line_2 || null,

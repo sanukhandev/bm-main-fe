@@ -14,9 +14,12 @@ export const unitNumberTypeLabel = (type?: UnitNumberType | null): string =>
 
 export type PropertyStatus = 'active' | 'inactive' | 'archived';
 export type PropertyUsage = 'residential' | 'commercial' | 'residential_commercial' | 'others';
-export type PropertyUnitType = 'flat' | 'shop' | 'garage' | 'space' | 'others';
+export type PropertyUnitType = 'flat' | 'room' | 'land' | 'villa' | 'shop' | 'garage' | 'space' | 'others';
 export const PROPERTY_UNIT_TYPE_OPTIONS: { value: PropertyUnitType; label: string }[] = [
   { value: 'flat', label: 'Flat' },
+  { value: 'room', label: 'Room' },
+  { value: 'land', label: 'Land' },
+  { value: 'villa', label: 'Villa' },
   { value: 'shop', label: 'Shop' },
   { value: 'garage', label: 'Garage' },
   { value: 'space', label: 'Space' },

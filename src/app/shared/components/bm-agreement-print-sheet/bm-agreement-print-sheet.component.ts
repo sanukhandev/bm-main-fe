@@ -747,7 +747,16 @@ export class BmAgreementPrintSheetComponent {
   }
 
   premiseIds(): string {
-    return [this.agreement.premise_id, this.agreement.electricity_account_no]
+    const roomDetails = this.properties.flatMap((item) => {
+      const property = item.property || item;
+      const rooms = property.rooms || [];
+      const selectedIds = new Set((item.room_ids || []).map(Number));
+      return rooms
+        .filter((room) => this.isOwnerAgreement || (room.id != null && selectedIds.has(Number(room.id))))
+        .map((room) => room.details || '')
+        .filter(Boolean);
+    });
+    return [...roomDetails, this.agreement.premise_id || '', this.agreement.electricity_account_no || '']
       .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
       .flatMap(value => value.split(',').map(item => item.trim()).filter(Boolean))
       .filter((value, index, values) => values.indexOf(value) === index)

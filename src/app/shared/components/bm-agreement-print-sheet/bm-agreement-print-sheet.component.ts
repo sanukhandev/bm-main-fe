@@ -7,7 +7,7 @@ import {
   TenantAgreement,
   formatAgreementPurpose,
 } from '../../models/agreement.models';
-import { Property, unitNumberTypeLabel } from '../../models/property.models';
+import { Property } from '../../models/property.models';
 import { buildPrintableUnits, PrintableProperty } from './agreement-print-units';
 import { formatUaeDate, numberToWords } from '../../utils/uae-formatters';
 
@@ -257,14 +257,13 @@ const AGREEMENT_PRINT_STYLES = `
         <h2>LEASED PROPERTY / العقار المؤجر</h2>
         <table class="print-table property-table">
           <colgroup>
-            <col style="width: 12%" /><col style="width: 14%" /><col style="width: 8%" />
-            <col style="width: 9%" /><col style="width: 8%" /><col style="width: 8%" />
-            <col style="width: 9%" /><col style="width: 11%" /><col style="width: 21%" />
+            <col style="width: 15%" /><col style="width: 10%" />
+            <col style="width: 10%" /><col style="width: 10%" /><col style="width: 10%" />
+            <col style="width: 10%" /><col style="width: 11%" /><col style="width: 24%" />
           </colgroup>
           <thead>
             <tr>
               <th>Category</th>
-              <th>Unit No:</th>
               <th>Number of Units</th>
               <th>PLOT NO:</th>
               <th>{{ isOwnerAgreement ? 'File no' : 'FILE NO' }}</th>
@@ -275,18 +274,14 @@ const AGREEMENT_PRINT_STYLES = `
             </tr>
           </thead>
           <tbody>
-            @for (property of properties; track $index; let index = $index) {
+            @for (property of properties; track $index) {
               <tr>
                 <td class="capitalize-text">
                   {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
                 </td>
                 <td>
-                  {{ printableUnitNumbers(property, index) }}
-                  @if (propertyValue(property).unit_number) {
-                    <div class="room-subtext">{{ unitNumberTypeLabel(propertyValue(property).unit_number_type) }} · {{ propertyValue(property).unit_number }}</div>
-                  }
+                  {{ propertyUnitsCount(property) }}
                 </td>
-                <td>{{ propertyUnitsCount(property) }}</td>
                 <td>{{ getPropertyField(property, 'plot_number') }}</td>
                 <td>{{ display(agreement.file_no) }}</td>
                 <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
@@ -296,7 +291,7 @@ const AGREEMENT_PRINT_STYLES = `
               </tr>
             } @empty {
               <tr class="empty-row">
-                <td colspan="9">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
+                <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
               </tr>
             }
           </tbody>
@@ -466,7 +461,6 @@ const AGREEMENT_PRINT_STYLES = `
   styles: [AGREEMENT_PRINT_STYLES],
 })
 export class BmAgreementPrintSheetComponent {
-  readonly unitNumberTypeLabel = unitNumberTypeLabel;
   private readonly host = inject(ElementRef<HTMLElement>);
 
   @Input({ required: true }) agreement!: PrintableAgreement;
@@ -736,16 +730,6 @@ export class BmAgreementPrintSheetComponent {
     if (explicit) return explicit;
     const payers = [...new Set(this.unitGroups.map(group => group.payer).filter(Boolean))];
     return payers.length === 1 && this.unitGroups.every(group => group.payer === payers[0]) ? payers[0] : '';
-  }
-
-  get hasUnitDetails(): boolean {
-    return this.unitGroups.some(group => group.unavailable || group.sharedDetails || group.sharedUtilities ||
-      (group.payer && group.payer !== this.effectiveElectricityPayer) || group.notes || group.units.some(unit => unit.extraDetails || unit.extraUtilities));
-  }
-
-  printableUnitNumbers(property: PrintableProperty, index: number): string {
-    const group = this.unitGroups[index];
-    return group && !group.unavailable ? group.numbers : '—';
   }
 
   propertyArea(property: PrintableProperty): string {

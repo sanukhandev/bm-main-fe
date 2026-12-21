@@ -319,9 +319,7 @@ const AGREEMENT_PRINT_STYLES = `
             @if (agreement.electricity_account_no) {
               <tr><td colspan="4"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }}</td></tr>
             }
-            @if (agreement.premise_id || agreement.electricity_account_no) {
-              <tr><td colspan="4"><b>Premise ID / Account No / رقم الموقع والحساب:</b> {{ premiseIds() }}</td></tr>
-            }
+            <tr><td colspan="4"><b>Premise ID / Account No / رقم الموقع والحساب:</b> {{ premiseIds() }}</td></tr>
           </tbody>
         </table>
       </section>
@@ -753,7 +751,7 @@ export class BmAgreementPrintSheetComponent {
       .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
       .flatMap(value => value.split(',').map(item => item.trim()).filter(Boolean))
       .filter((value, index, values) => values.indexOf(value) === index)
-      .join(', ');
+      .join(', ') || '—';
   }
 
   furnishingLabel(value?: string | null): string {

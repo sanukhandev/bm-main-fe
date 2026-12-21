@@ -4,10 +4,18 @@ import { of } from 'rxjs';
 import { PropertyFormComponent } from './property-form.component';
 import { PropertiesApiService } from '../../core/api/properties-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
-import { Property } from '../../shared/models/property.models';
+import { Property, PROPERTY_UNIT_TYPE_OPTIONS, propertyUnitTypeLabel } from '../../shared/models/property.models';
 import { Customer } from '../../shared/models/customer.models';
 
 describe('PropertyFormComponent', () => {
+  it('offers and labels room, land and villa alongside existing unit types', () => {
+    const values = PROPERTY_UNIT_TYPE_OPTIONS.map((option) => option.value);
+    expect(values).toEqual(expect.arrayContaining(['flat', 'room', 'land', 'villa', 'shop', 'garage', 'space', 'others']));
+    expect(propertyUnitTypeLabel('room')).toBe('Room');
+    expect(propertyUnitTypeLabel('land')).toBe('Land');
+    expect(propertyUnitTypeLabel('villa')).toBe('Villa');
+  });
+
   const initialOwner: Customer = {
     id: 1,
     branch_id: 1,

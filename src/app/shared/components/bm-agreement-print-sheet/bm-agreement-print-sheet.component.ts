@@ -316,8 +316,11 @@ const AGREEMENT_PRINT_STYLES = `
               <td>{{ inclusionLabel(agreement.air_conditioning) }}</td>
               <td>{{ furnishingLabel(agreement.furnishing_status) }}</td>
             </tr>
-            @if (agreement.electricity_account_no || agreement.premise_id) {
-              <tr><td colspan="4"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }} · <b>Premise ID / رقم الموقع:</b> {{ display(agreement.premise_id) }}</td></tr>
+            @if (agreement.electricity_account_no) {
+              <tr><td colspan="4"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }}</td></tr>
+            }
+            @if (agreement.premise_id || agreement.electricity_account_no) {
+              <tr><td colspan="4"><b>Premise ID / Account No / رقم الموقع والحساب:</b> {{ premiseIds() }}</td></tr>
             }
           </tbody>
         </table>
@@ -743,6 +746,13 @@ export class BmAgreementPrintSheetComponent {
 
   inclusionLabel(value?: string | null): string {
     return value === 'included' ? 'Included / شامل' : value === 'excluded' ? 'Excluded / غير شامل' : '—';
+  }
+
+  premiseIds(): string {
+    return [this.agreement.premise_id || this.agreement.electricity_account_no]
+      .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
+      .flatMap(value => value.split(',').map(item => item.trim()).filter(Boolean))
+      .join(', ');
   }
 
   furnishingLabel(value?: string | null): string {

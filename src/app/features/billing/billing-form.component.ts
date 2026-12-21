@@ -16,6 +16,7 @@ import { BillingApiService } from '../../core/api/billing-api.service';
 import { MaintenanceApiService } from '../../core/api/maintenance-api.service';
 import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
 import { Invoice, Quotation } from '../../shared/models/billing.models';
+import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
 import {
   BmComboboxComponent,
@@ -33,50 +34,36 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
+    BmPageHeaderComponent,
     BmLoadingStateComponent,
     BmComboboxComponent,
     BmMoneyComponent,
   ],
   template: `
-    <div class="max-w-5xl mx-auto space-y-6 font-sans text-slate-900">
-      <!-- NAVIGATION & HEADER -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <a
-            [routerLink]="['/app/billing', type() === 'quotations' ? 'quotations' : 'invoices']"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition mb-2"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            <span>Back to {{ type() === 'quotations' ? 'Quotations' : 'Invoices' }}</span>
-          </a>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            {{ editingId() ? 'Edit' : 'Create' }}
-            {{ type() === 'quotations' ? 'Quotation' : 'Invoice' }}
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-            Fill in header details, work order reference, and line items with tax adjustments
-          </p>
-        </div>
-      </div>
+    <div
+      class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6"
+    >
+      <bm-page-header
+        [title]="(editingId() ? 'Edit ' : 'Create ') + (type() === 'quotations' ? 'Quotation' : 'Invoice')"
+        subtitle="Fill in header details, work order reference, and line items with tax adjustments"
+        [breadcrumbs]="[
+          { label: 'Billing', url: '/app/billing/' + type() },
+          { label: type() === 'quotations' ? 'Quotations' : 'Invoices', url: '/app/billing/' + type() },
+          { label: editingId() ? 'Edit' : 'New' },
+        ]"
+      >
+        <a
+          [routerLink]="['/app/billing', type() === 'quotations' ? 'quotations' : 'invoices']"
+          class="bm-btn bm-btn-secondary text-xs"
+        >
+          Cancel
+        </a>
+      </bm-page-header>
 
       @if (error()) {
         <div
           role="alert"
-          class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 font-medium"
+          class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 font-medium"
         >
           {{ error() }}
         </div>
@@ -85,30 +72,30 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
       @if (loadingRecord()) {
         <bm-loading-state type="form"></bm-loading-state>
       } @else {
-        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6">
-          <!-- 1. HEADER & BASIC DETAILS CARD -->
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-5">
-            <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+          <!-- 01. HEADER & BASIC DETAILS CARD -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 aria-hidden="true"
               >
                 01
               </div>
-              <h2 class="text-base font-extrabold text-slate-900">Document Information</h2>
+              <h2 class="text-sm font-bold text-slate-900">Document Information</h2>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="md:col-span-2">
                 <label
                   for="bf-title"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Title / Subject <span class="text-rose-600">*</span>
                 </label>
                 <input
                   id="bf-title"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition"
+                  class="bm-input w-full text-sm"
                   placeholder="e.g. Annual HVAC Maintenance Service"
                   formControlName="title"
                 />
@@ -120,7 +107,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="bf-work-order"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Work Order Reference
                 </label>
@@ -138,7 +125,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="bf-vendor"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Associated Vendor
                 </label>
@@ -156,7 +143,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="bf-primary-date"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   {{ type() === 'quotations' ? 'Quotation Date' : 'Invoice Date' }}
                   <span class="text-rose-600">*</span>
@@ -164,7 +151,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                 <input
                   id="bf-primary-date"
                   type="date"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition"
+                  class="bm-input w-full text-sm"
                   [formControlName]="type() === 'quotations' ? 'quotation_date' : 'invoice_date'"
                 />
                 @if (
@@ -178,14 +165,14 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="bf-secondary-date"
-                  class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                  class="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   {{ type() === 'quotations' ? 'Valid Until' : 'Due Date' }}
                 </label>
                 <input
                   id="bf-secondary-date"
                   type="date"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition"
+                  class="bm-input w-full text-sm"
                   [formControlName]="type() === 'quotations' ? 'valid_until' : 'due_date'"
                 />
               </div>
@@ -194,38 +181,38 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
             <div>
               <label
                 for="bf-description"
-                class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                class="block text-xs font-semibold text-slate-700 mb-1.5"
               >
                 Description / Notes
               </label>
               <textarea
                 id="bf-description"
                 rows="3"
-                class="w-full p-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition"
+                class="bm-input w-full !h-auto p-3 text-sm"
                 placeholder="Additional scope details, payment terms, or remarks..."
                 formControlName="description"
               ></textarea>
             </div>
           </div>
 
-          <!-- 2. LINE ITEMS CARD -->
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-5">
+          <!-- 02. LINE ITEMS CARD -->
+          <div class="bm-card p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2.5">
                 <div
-                  class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs"
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                   aria-hidden="true"
                 >
                   02
                 </div>
                 <div>
-                  <h2 class="text-base font-extrabold text-slate-900">Line Items &amp; Particulars</h2>
+                  <h2 class="text-sm font-bold text-slate-900">Line Items &amp; Particulars</h2>
                   <p class="text-xs text-slate-600">Specify items, quantity, and unit prices</p>
                 </div>
               </div>
               <button
                 type="button"
-                class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5 px-3.5 py-2"
+                class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5"
                 (click)="addLine()"
               >
                 <svg
@@ -249,7 +236,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
 
             <div formArrayName="lines" class="space-y-3">
               <div
-                class="hidden md:grid grid-cols-[1fr_120px_140px_140px_40px] gap-3 text-xs font-bold text-slate-600 uppercase tracking-wider px-2"
+                class="hidden md:grid grid-cols-[1fr_120px_140px_140px_40px] gap-3 text-[11px] font-semibold text-slate-600 uppercase tracking-wider px-2"
               >
                 <div>Particulars / Service</div>
                 <div class="text-right">Qty</div>
@@ -266,14 +253,14 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                   <div>
                     <label
                       [for]="'line-particulars-' + $index"
-                      class="block md:hidden text-[10px] font-bold text-slate-600 uppercase mb-1"
+                      class="block md:hidden text-[10px] font-semibold text-slate-600 uppercase mb-1"
                     >
                       Particulars
                     </label>
                     <input
                       [id]="'line-particulars-' + $index"
                       [attr.aria-label]="'Line ' + ($index + 1) + ' particulars'"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
+                      class="bm-input h-10 w-full text-xs"
                       placeholder="Item description or service scope..."
                       formControlName="particulars"
                     />
@@ -285,7 +272,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                   <div>
                     <label
                       [for]="'line-qty-' + $index"
-                      class="block md:hidden text-[10px] font-bold text-slate-600 uppercase mb-1"
+                      class="block md:hidden text-[10px] font-semibold text-slate-600 uppercase mb-1"
                     >
                       Quantity
                     </label>
@@ -295,7 +282,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                       type="number"
                       min="0.01"
                       step="0.01"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs text-right tabular-nums focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
+                      class="bm-input h-10 w-full text-xs text-right tabular-nums"
                       placeholder="1"
                       formControlName="quantity"
                     />
@@ -307,7 +294,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                   <div>
                     <label
                       [for]="'line-price-' + $index"
-                      class="block md:hidden text-[10px] font-bold text-slate-600 uppercase mb-1"
+                      class="block md:hidden text-[10px] font-semibold text-slate-600 uppercase mb-1"
                     >
                       Unit Price
                     </label>
@@ -317,7 +304,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                       type="number"
                       min="0"
                       step="0.01"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs text-right tabular-nums focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10"
+                      class="bm-input h-10 w-full text-xs text-right tabular-nums"
                       placeholder="0.00"
                       formControlName="unit_price"
                     />
@@ -364,25 +351,25 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- 3. FINANCIAL SUMMARY & GRAND TOTAL CARD -->
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-            <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+          <!-- 03. FINANCIAL SUMMARY & GRAND TOTAL CARD -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 aria-hidden="true"
               >
                 03
               </div>
-              <h2 class="text-base font-extrabold text-slate-900">Financial Calculation Summary</h2>
+              <h2 class="text-sm font-bold text-slate-900">Financial Calculation Summary</h2>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
               <!-- Left Side: Tax Amount Input + 5% UAE VAT helper -->
               <div class="md:col-span-6 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <label
                     for="bf-tax-amount"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider"
+                    class="block text-xs font-semibold text-slate-700"
                   >
                     Tax Amount (VAT / Fees)
                   </label>
@@ -399,7 +386,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                   type="number"
                   min="0"
                   step="0.01"
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition"
+                  class="bm-input w-full text-sm tabular-nums"
                   placeholder="0.00"
                   formControlName="tax_amount"
                 />
@@ -414,7 +401,7 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
 
               <!-- Right Side: Subtotal, Tax, Grand Total Box -->
               <div
-                class="md:col-span-6 rounded-2xl bg-slate-50 p-4 border border-slate-200/80 space-y-3"
+                class="md:col-span-6 rounded-xl bg-slate-50 p-4 border border-slate-200/80 space-y-2.5"
               >
                 <div class="flex justify-between items-center text-xs font-semibold text-slate-600">
                   <span>Items Subtotal</span>
@@ -430,11 +417,11 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
                   </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-200/80 flex justify-between items-center">
+                <div class="pt-2.5 border-t border-slate-200/80 flex justify-between items-center">
                   <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
                     Grand Total
                   </span>
-                  <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">
+                  <div class="text-xl font-extrabold text-emerald-700 tabular-nums">
                     <bm-money
                       [amount]="calculatedGrandTotal()"
                       size="0.85em"
@@ -446,63 +433,59 @@ import { uaeDateInput } from '../../shared/utils/uae-formatters';
             </div>
           </div>
 
-          <!-- FORM ACTION BAR -->
-          <div class="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              class="bm-btn bm-btn-secondary px-5 py-2.5 text-xs font-bold"
-              (click)="back()"
-            >
-              Cancel
-            </button>
+          <!-- STICKY FORM ACTION BAR -->
+          <div
+            class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex flex-wrap items-center justify-between gap-3"
+          >
+            <div class="text-xs text-slate-600 font-medium hidden sm:flex items-center gap-2">
+              <span class="font-semibold">Grand Total:</span>
+              <span class="font-extrabold text-emerald-700 text-sm tabular-nums">
+                <bm-money [amount]="calculatedGrandTotal()" size="0.9em" />
+              </span>
+            </div>
 
-            <button
-              type="submit"
-              class="bm-btn bm-btn-primary px-6 py-2.5 text-xs font-bold flex items-center gap-2 shadow-md hover:shadow-lg transition"
-              [disabled]="saving()"
-            >
-              @if (saving()) {
-                <svg
-                  class="animate-spin h-4 w-4 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  ></circle>
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <span>Saving Document...</span>
-              } @else {
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>Save {{ type() === 'quotations' ? 'Quotation' : 'Invoice' }}</span>
-              }
-            </button>
+            <div class="flex items-center gap-2.5 ml-auto">
+              <button
+                type="button"
+                class="bm-btn bm-btn-secondary text-xs"
+                (click)="back()"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-2"
+                [disabled]="saving()"
+              >
+                @if (saving()) {
+                  <svg
+                    class="animate-spin h-4 w-4 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      class="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      stroke-width="4"
+                    ></circle>
+                    <path
+                      class="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
+                  </svg>
+                  <span>Saving...</span>
+                } @else {
+                  <span>Save {{ type() === 'quotations' ? 'Quotation' : 'Invoice' }}</span>
+                }
+              </button>
+            </div>
           </div>
         </form>
       }

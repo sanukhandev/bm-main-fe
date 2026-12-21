@@ -39,7 +39,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmRecordCardComponent,
   ],
   template: `
-    <div class="max-w-[1740px] mx-auto space-y-6 font-sans text-[#0F172A]">
+    <div class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6">
       @if (isLoading()) {
         <bm-loading-state type="detail"></bm-loading-state>
       } @else if (error()) {
@@ -217,7 +217,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                     />
                   </svg>
-                  <span>{{ phone.number }} · {{ phone.type }}</span>
+                  <span>{{ phone.number }} · {{ formatPhoneType(phone.type) }}</span>
                 </a>
               }
               @if (customer()!.email) {
@@ -330,19 +330,19 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
         </div>
 
         <!-- MAIN BENTO GRID CONTENT (2 Columns) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- LEFT COLUMN (Col 8): Linked Properties, Agreements & Financial Ledger -->
-          <div class="lg:col-span-8 space-y-6">
+          <div class="lg:col-span-8 space-y-4">
             <!-- BENTO CARD 1: LINKED PROPERTIES -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+            <div class="bm-card p-5 space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
                   <div
-                    class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                    class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
-                      class="h-5 w-5"
+                      class="h-4 w-4"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -357,10 +357,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-base font-bold text-slate-900">
+                    <h3 class="text-sm font-bold text-slate-900">
                       {{ isOwner() ? 'Owned Properties' : 'Leased Properties' }}
                     </h3>
-                    <p class="text-xs text-slate-600">
+                    <p class="text-[11px] text-slate-500">
                       Real estate assets associated with this profile
                     </p>
                   </div>
@@ -376,34 +376,38 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div class="space-y-3">
                   @for (property of profile()!.properties; track property.id) {
                     <bm-record-card [compact]="true" [accent]="propertyAccent(property.status)">
-                      <div card-header class="flex flex-wrap items-center gap-2">
-                        <span
-                          class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-mono text-xs font-bold"
-                        >
-                          {{ property.property_code }}
-                        </span>
-                        <a
-                          [routerLink]="['/app/properties', property.id]"
-                          class="text-sm font-bold text-emerald-800 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>{{ property.name || property.building_name || property.property_code }}</span>
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-3.5 w-3.5 opacity-60"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            aria-hidden="true"
+                      <div card-header class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <a
+                            [routerLink]="['/app/properties', property.id]"
+                            class="text-sm font-bold text-slate-900 hover:text-emerald-800 hover:underline inline-flex items-center gap-1"
                           >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                            />
-                          </svg>
-                        </a>
-                        <bm-status-badge [status]="property.status || 'active'"></bm-status-badge>
+                            <span>{{
+                              property.name || property.building_name || property.property_code
+                            }}</span>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              class="h-3.5 w-3.5 text-emerald-700 opacity-70"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                              />
+                            </svg>
+                          </a>
+                          <bm-status-badge [status]="property.status || 'active'"></bm-status-badge>
+                        </div>
+                        @if (property.property_code) {
+                          <div class="font-mono text-[11px] font-medium text-slate-500">
+                            {{ property.property_code }}
+                          </div>
+                        }
                       </div>
 
                       <div card-actions>
@@ -418,10 +422,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
                           <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                            Building / Name
+                            Building
                           </div>
                           <div class="mt-0.5 font-semibold text-slate-900">
-                            {{ property.name || property.building_name || '—' }}
+                            {{ property.building_name || property.name || '—' }}
                           </div>
                         </div>
                         <div>
@@ -448,15 +452,15 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             <!-- BENTO CARD 2: CONTRACTS & AGREEMENTS -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+            <div class="bm-card p-5 space-y-4">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
                   <div
-                    class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
+                    class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
-                      class="h-5 w-5"
+                      class="h-4 w-4"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -471,8 +475,8 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-base font-bold text-slate-900">Agreements & Contracts</h3>
-                    <p class="text-xs text-slate-600">Legal lease and management contracts</p>
+                    <h3 class="text-sm font-bold text-slate-900">Agreements & Contracts</h3>
+                    <p class="text-[11px] text-slate-500">Legal lease and management contracts</p>
                   </div>
                 </div>
                 <span
@@ -664,15 +668,15 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
             <!-- BENTO CARD 3: FINANCIAL TRANSACTIONS LEDGER -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+              <div class="bm-card p-5 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-2.5">
                     <div
-                      class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
+                      class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
+                        class="h-4 w-4"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -687,8 +691,8 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       </svg>
                     </div>
                     <div>
-                      <h3 class="text-base font-bold text-slate-900">Transaction History</h3>
-                      <p class="text-xs text-slate-600">Financial receipts and payment audit log</p>
+                      <h3 class="text-sm font-bold text-slate-900">Transaction History</h3>
+                      <p class="text-[11px] text-slate-500">Financial receipts and payment audit log</p>
                     </div>
                   </div>
                 </div>
@@ -785,37 +789,69 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
           </div>
 
           <!-- RIGHT COLUMN (Col 4): Master Identity & Contact Information -->
-          <div class="lg:col-span-4 space-y-6">
+          <div class="lg:col-span-4 space-y-4">
             <!-- MASTER IDENTITY CARD -->
-            <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-              <h3
-                class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center justify-between"
-              >
-                <span>Master Record Info</span>
-                <span class="text-xs text-slate-600 font-mono font-normal"
-                  >ID: #{{ customer()!.id }}</span
-                >
-              </h3>
+            <div class="bm-card p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                  <div
+                    class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 012-2h2a2 2 0 012 2v1m-6 0h6"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Master Record Info</h3>
+                    <p class="text-[11px] text-slate-500">Identity and tax classification</p>
+                  </div>
+                </div>
+                <span class="text-[11px] text-slate-500 font-mono font-semibold">
+                  #{{ customer()!.id }}
+                </span>
+              </div>
 
               <div class="space-y-3.5 text-xs">
                 <div>
-                  <span class="text-slate-600 font-medium block">Customer Type</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Customer Type
+                  </span>
                   <div class="mt-1">
                     <bm-status-badge [status]="customer()!.customer_type"></bm-status-badge>
                   </div>
                 </div>
 
                 <div>
-                  <span class="text-slate-600 font-medium block">Official Legal Name</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Official Legal Name
+                  </span>
                   <span class="font-semibold text-slate-900 mt-1 block">
                     {{ customer()!.legal_name || customer()!.display_name }}
                   </span>
                 </div>
 
                 <div>
-                  <span class="text-slate-600 font-medium block">Identity / Registration No</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    {{
+                      customer()!.customer_type === 'organization'
+                        ? 'Trade Licence Number'
+                        : 'Emirates ID / National ID'
+                    }}
+                  </span>
                   <span class="font-bold text-slate-900 mt-1 block font-mono">
-                    {{ customer()!.identity_no || customer()!.company_registration_no || '—' }}
+                    {{ customer()!.identity_no || '—' }}
                     @if (customer()!.identity_verified && customer()!.identity_no) {
                       <span
                         class="ml-1 text-emerald-600"
@@ -827,15 +863,35 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </span>
                 </div>
 
+                @if (
+                  customer()!.company_registration_no ||
+                  customer()!.customer_type === 'organization'
+                ) {
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Company Registration No.
+                    </span>
+                    <span class="font-semibold text-slate-900 mt-1 block font-mono">
+                      {{ customer()!.company_registration_no || '—' }}
+                    </span>
+                  </div>
+                }
+
                 <div>
-                  <span class="text-slate-600 font-medium block">TRN Tax Registration</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    TRN Tax Registration
+                  </span>
                   <span class="font-semibold text-slate-900 mt-1 block font-mono">
                     {{ customer()!.tax_registration_no || '—' }}
                   </span>
                 </div>
 
-                <div class="pt-2 border-t border-slate-100">
-                  <span class="text-slate-600 font-medium block mb-1.5">Assigned Roles</span>
+                <div class="pt-2.5 border-t border-slate-100">
+                  <span
+                    class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5"
+                  >
+                    Assigned Roles
+                  </span>
                   <div class="flex gap-1.5 flex-wrap">
                     @for (r of customer()!.roles || []; track r) {
                       <bm-status-badge [status]="r"></bm-status-badge>
@@ -846,38 +902,89 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             </div>
 
             @if (isOwner() && customer()!.representative) {
-              <div
-                class="rounded-2xl border border-blue-200/90 bg-blue-50/40 p-6 shadow-2xs space-y-3"
-              >
-                <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-blue-100">
-                  Owner Representative
-                </h3>
-                <div class="text-xs space-y-2">
+              <div class="bm-card p-5 space-y-4 border-blue-200/90 bg-blue-50/30">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-blue-100">
+                  <div
+                    class="w-8 h-8 rounded-lg bg-blue-100/80 text-blue-700 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </div>
                   <div>
-                    <span class="text-slate-600 font-medium block">Name</span>
-                    <span class="font-semibold text-slate-900">{{
+                    <h3 class="text-sm font-bold text-slate-900">Owner Representative</h3>
+                    <p class="text-[11px] text-slate-500">Authorised signatory or contact</p>
+                  </div>
+                </div>
+
+                <div class="text-xs space-y-3">
+                  @if (customer()!.representative!.type) {
+                    <div>
+                      <span
+                        class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                      >
+                        Representative Type
+                      </span>
+                      <span class="font-semibold text-slate-900 mt-0.5 block">
+                        {{ formatTitleCase(customer()!.representative!.type) }}
+                      </span>
+                    </div>
+                  }
+                  <div>
+                    <span
+                      class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                    >
+                      Name
+                    </span>
+                    <span class="font-semibold text-slate-900 mt-0.5 block">{{
                       customer()!.representative!.name
                     }}</span>
                   </div>
                   <div>
-                    <span class="text-slate-600 font-medium block">Relationship</span>
-                    <span class="font-semibold text-slate-900">{{
-                      customer()!.representative!.relationship || '—'
+                    <span
+                      class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                    >
+                      Relationship
+                    </span>
+                    <span class="font-semibold text-slate-900 mt-0.5 block">{{
+                      formatTitleCase(customer()!.representative!.relationship)
                     }}</span>
                   </div>
                   <div>
-                    <span class="text-slate-600 font-medium block">
-                      {{ customer()!.representative!.type === 'organization' ? 'Trade Licence' : 'Emirates ID' }}
+                    <span
+                      class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                    >
+                      {{
+                        customer()!.representative!.type === 'organization'
+                          ? 'Trade Licence'
+                          : 'Emirates ID'
+                      }}
                     </span>
-                    <span class="font-semibold text-slate-900 font-mono">{{
-                      customer()!.representative!.identity_no
+                    <span class="font-semibold text-slate-900 font-mono mt-0.5 block">{{
+                      customer()!.representative!.identity_no || '—'
                     }}</span>
                   </div>
                   @if (customer()!.representative!.phone) {
                     <div>
-                      <span class="text-slate-600 font-medium block">Phone</span>
+                      <span
+                        class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                      >
+                        Phone
+                      </span>
                       <a
-                        class="font-semibold text-blue-700 hover:underline"
+                        class="font-semibold text-blue-700 hover:underline mt-0.5 inline-block tabular-nums"
                         [href]="'tel:' + customer()!.representative!.phone"
                       >
                         {{ customer()!.representative!.phone }}
@@ -886,9 +993,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   }
                   @if (customer()!.representative!.email) {
                     <div>
-                      <span class="text-slate-600 font-medium block">Email</span>
+                      <span
+                        class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block"
+                      >
+                        Email
+                      </span>
                       <a
-                        class="font-semibold text-blue-700 hover:underline"
+                        class="font-semibold text-blue-700 hover:underline mt-0.5 inline-block"
                         [href]="'mailto:' + customer()!.representative!.email"
                       >
                         {{ customer()!.representative!.email }}
@@ -901,10 +1012,38 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
             <!-- ADDRESS & LOCATION CARD -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-                <h3 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
-                  Address & Location
-                </h3>
+              <div class="bm-card p-5 space-y-4">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                  <div
+                    class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Address & Location</h3>
+                    <p class="text-[11px] text-slate-500">Registered correspondence address</p>
+                  </div>
+                </div>
 
                 <div class="text-xs space-y-2 text-slate-700 font-medium leading-relaxed">
                   <div class="text-slate-900 font-semibold">
@@ -914,7 +1053,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     <div>{{ customer()!.address_line_2 }}</div>
                   }
                   <div
-                    class="pt-2 border-t border-slate-100 flex items-center gap-2 text-slate-600 font-semibold"
+                    class="pt-2.5 border-t border-slate-100 flex items-center gap-2 text-slate-600 font-semibold"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -945,12 +1084,34 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
             <!-- NOTES CARD -->
             @defer (on viewport) {
-              <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-3">
-                <h3 class="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-                  Internal Notes
-                </h3>
+              <div class="bm-card p-5 space-y-4">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                  <div
+                    class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Internal Notes</h3>
+                    <p class="text-[11px] text-slate-500">Operational remarks and references</p>
+                  </div>
+                </div>
                 <p
-                  class="text-xs text-slate-600 leading-relaxed italic bg-slate-50 p-3.5 rounded-xl border border-slate-100"
+                  class="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-100"
                 >
                   {{ customer()!.notes || 'No additional notes recorded.' }}
                 </p>
@@ -1088,6 +1249,20 @@ export class CustomerDetailComponent implements OnInit {
       return (parts[0][0] + parts[1][0]).toUpperCase();
     }
     return name.slice(0, 2).toUpperCase();
+  }
+
+  formatTitleCase(value?: string | null): string {
+    if (!value || value.trim() === '') return '—';
+    return value
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+
+  formatPhoneType(type?: string | null): string {
+    const normalized = (type || '').trim().toLowerCase();
+    if (normalized === 'whatsapp') return 'WhatsApp';
+    if (!normalized) return 'Contact';
+    return this.formatTitleCase(normalized);
   }
 
   agreementRoute(type: 'owner' | 'tenant', id: number): string[] {

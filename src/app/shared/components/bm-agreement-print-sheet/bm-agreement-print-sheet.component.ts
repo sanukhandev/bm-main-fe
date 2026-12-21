@@ -100,14 +100,6 @@ const AGREEMENT_PRINT_STYLES = `
   .room-subtext { font-size: 6.8pt; font-weight: 400; }
   .party-table th, .party-table td { width: 25%; }
   .owner-party-table th, .owner-party-table td { width: 20%; }
-  .property-table th:nth-child(1), .property-table td:nth-child(1) { width: 19%; }
-  .property-table th:nth-child(2), .property-table td:nth-child(2) { width: 9%; }
-  .property-table th:nth-child(3), .property-table td:nth-child(3) { width: 12%; }
-  .property-table th:nth-child(4), .property-table td:nth-child(4) { width: 9%; }
-  .property-table th:nth-child(5), .property-table td:nth-child(5) { width: 10%; }
-  .property-table th:nth-child(6), .property-table td:nth-child(6) { width: 11%; }
-  .property-table th:nth-child(7), .property-table td:nth-child(7) { width: 10%; }
-  .property-table th:nth-child(8), .property-table td:nth-child(8) { width: 20%; }
   .property-table .empty-row td { text-align: center; }
   .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 23%; }
   .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 44%; }
@@ -264,6 +256,11 @@ const AGREEMENT_PRINT_STYLES = `
       <section class="print-section">
         <h2>LEASED PROPERTY / العقار المؤجر</h2>
         <table class="print-table property-table">
+          <colgroup>
+            <col style="width: 12%" /><col style="width: 14%" /><col style="width: 8%" />
+            <col style="width: 9%" /><col style="width: 8%" /><col style="width: 8%" />
+            <col style="width: 9%" /><col style="width: 11%" /><col style="width: 21%" />
+          </colgroup>
           <thead>
             <tr>
               <th>Category</th>
@@ -274,72 +271,62 @@ const AGREEMENT_PRINT_STYLES = `
               <th>Usage</th>
               <th>LAND MARK</th>
               <th>Area / المساحة</th>
+              <th>Address / العنوان</th>
             </tr>
           </thead>
           <tbody>
-            @for (property of properties; track $index) {
+            @for (property of properties; track $index; let index = $index) {
               <tr>
                 <td class="capitalize-text">
                   {{ formatPropertyType(getPropertyField(property, 'property_type')) }}
                 </td>
                 <td>
-                  {{ getPropertyField(property, 'unit_number') }}
-                  <div class="room-subtext">{{ unitNumberTypeLabel(propertyValue(property).unit_number_type) }}</div>
+                  {{ printableUnitNumbers(property, index) }}
+                  @if (propertyValue(property).unit_number) {
+                    <div class="room-subtext">{{ unitNumberTypeLabel(propertyValue(property).unit_number_type) }} · {{ propertyValue(property).unit_number }}</div>
+                  }
                 </td>
                 <td>{{ propertyUnitsCount(property) }}</td>
                 <td>{{ getPropertyField(property, 'plot_number') }}</td>
                 <td>{{ display(agreement.file_no) }}</td>
                 <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
                 <td>{{ getPropertyField(property, 'landmark') }}</td>
-                <td>{{ getPropertyField(property, 'area') }}</td>
+                <td>{{ propertyArea(property) }}</td>
+                <td>{{ propertyAddress(property) }}</td>
               </tr>
-              @if (propertyAddress(property) !== '—') {
-                <tr><td colspan="8"><b>Address / العنوان:</b> {{ propertyAddress(property) }}</td></tr>
-              }
             } @empty {
               <tr class="empty-row">
-                <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
+                <td colspan="9">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
               </tr>
             }
           </tbody>
         </table>
       </section>
 
-      @if (unitGroups.length) {
-        <section class="print-section">
-          <h2>UNITS / الوحدات</h2>
-          @for (group of unitGroups; track $index) {
-            <div class="unit-summary">
-              <p><strong>{{ group.label }}</strong> @if (!group.unavailable) { · {{ group.count }} unit(s) }</p>
-              @if (group.unavailable) {
-                <p>Selected unit details unavailable / تفاصيل الوحدات غير متوفرة</p>
-              } @else {
-                <p><b>Units / الوحدات:</b> <bdi dir="ltr">{{ group.numbers }}</bdi></p>
-                @if (group.sharedDetails) {
-                  <p class="unit-detail"><b>Details / التفاصيل:</b> {{ group.sharedDetails }}</p>
-                }
-                @if (group.sharedUtilities) {
-                  <p class="unit-detail"><b>Utilities / الخدمات:</b> {{ group.sharedUtilities }}</p>
-                }
-                @for (unit of group.units; track $index) {
-                  @if (unit.extraDetails || unit.extraUtilities) {
-                    <p class="unit-detail"><b>{{ unit.number }}:</b>
-                      @if (unit.extraDetails) { {{ unit.extraDetails }} }
-                      @if (unit.extraUtilities) { · {{ unit.extraUtilities }} }
-                    </p>
-                  }
-                }
-              }
-              @if (group.payer) {
-                <p><b>Utilities paid by / متحمل تكاليف الخدمات:</b> {{ formatStatus(group.payer) }}</p>
-              }
-              @if (group.notes && group.notes !== (agreement.notes || '').trim()) {
-                <p class="unit-detail"><b>Remarks / ملاحظات:</b> {{ group.notes }}</p>
-              }
-            </div>
-          }
-        </section>
-      }
+      <section class="print-section">
+        <h2>UTILITIES &amp; FURNISHING / الخدمات والأثاث</h2>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>Electricity &amp; Water / الكهرباء والمياه</th>
+              <th>Sewage / الصرف الصحي</th>
+              <th>Air Conditioning / التكييف</th>
+              <th>Furniture / الأثاث</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ payerLabel(effectiveElectricityPayer) }}</td>
+              <td>{{ payerLabel(agreement.sewage_payer) }}</td>
+              <td>{{ inclusionLabel(agreement.air_conditioning) }}</td>
+              <td>{{ furnishingLabel(agreement.furnishing_status) }}</td>
+            </tr>
+            @if (agreement.electricity_account_no || agreement.premise_id) {
+              <tr><td colspan="4"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }} · <b>Premise ID / رقم الموقع:</b> {{ display(agreement.premise_id) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
 
       <section class="print-section">
         <h2>LEASE PERIOD / فترة الإيجار</h2>
@@ -405,7 +392,7 @@ const AGREEMENT_PRINT_STYLES = `
             <tr>
               <td>{{ money(agreement.total_amount) }}</td>
               <td>{{ amountInWords(agreement.total_amount) }}</td>
-              <td>{{ formatPaymentMode(agreement.payment_mode) }}</td>
+              <td>{{ formatPaymentMode(agreement.payment_mode) }} @if (agreement.payment_mode === 'cheque' && agreement.cheque_type) { · {{ formatStatus(agreement.cheque_type) }} }</td>
               <td>{{ paymentCountFrequency }}</td>
               <td>{{ depositDisplay }}</td>
             </tr>
@@ -741,7 +728,41 @@ export class BmAgreementPrintSheetComponent {
   }
 
   get unitGroups() {
-    return buildPrintableUnits(this.properties, this.isOwnerAgreement, this.agreement?.utilities_paid_by);
+    return buildPrintableUnits(this.properties, this.isOwnerAgreement, this.agreement?.electricity_water_payer || this.agreement?.utilities_paid_by);
+  }
+
+  get effectiveElectricityPayer(): string {
+    const explicit = this.agreement.electricity_water_payer || this.agreement.utilities_paid_by;
+    if (explicit) return explicit;
+    const payers = [...new Set(this.unitGroups.map(group => group.payer).filter(Boolean))];
+    return payers.length === 1 && this.unitGroups.every(group => group.payer === payers[0]) ? payers[0] : '';
+  }
+
+  get hasUnitDetails(): boolean {
+    return this.unitGroups.some(group => group.unavailable || group.sharedDetails || group.sharedUtilities ||
+      (group.payer && group.payer !== this.effectiveElectricityPayer) || group.notes || group.units.some(unit => unit.extraDetails || unit.extraUtilities));
+  }
+
+  printableUnitNumbers(property: PrintableProperty, index: number): string {
+    const group = this.unitGroups[index];
+    return group && !group.unavailable ? group.numbers : '—';
+  }
+
+  propertyArea(property: PrintableProperty): string {
+    const value = this.propertyValue(property);
+    return value.area == null || value.area === '' ? '—' : [value.area, value.area_unit?.toUpperCase()].filter(Boolean).join(' ');
+  }
+
+  payerLabel(value?: string | null): string {
+    return value === 'owner' ? 'Lessor / المؤجر' : value === 'tenant' ? 'Tenant / المستأجر' : '—';
+  }
+
+  inclusionLabel(value?: string | null): string {
+    return value === 'included' ? 'Included / شامل' : value === 'excluded' ? 'Excluded / غير شامل' : '—';
+  }
+
+  furnishingLabel(value?: string | null): string {
+    return value === 'furnished' ? 'Furnished / مفروش' : value === 'unfurnished' ? 'Unfurnished / غير مفروش' : '—';
   }
 
   get paymentCountFrequency(): string {

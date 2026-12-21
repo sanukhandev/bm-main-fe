@@ -13,6 +13,7 @@ import { Observable, Subject, catchError, combineLatest, of, startWith, switchMa
 import { ApiResponse } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { BillingPayment, Invoice, Quotation } from '../../shared/models/billing.models';
+import { BmPageHeaderComponent } from '../../shared/components/bm-page-header/bm-page-header.component';
 import { BmStatusBadgeComponent } from '../../shared/components/bm-status-badge/bm-status-badge.component';
 import { BmMoneyComponent } from '../../shared/components/bm-money/bm-money.component';
 import { BmLoadingStateComponent } from '../../shared/components/bm-loading-state/bm-loading-state.component';
@@ -33,6 +34,7 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     CommonModule,
     RouterLink,
     FormsModule,
+    BmPageHeaderComponent,
     BmStatusBadgeComponent,
     BmMoneyComponent,
     BmLoadingStateComponent,
@@ -40,52 +42,28 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
     BmRecordCardComponent,
   ],
   template: `
-    <div class="max-w-6xl mx-auto space-y-6 font-sans text-slate-900">
+    <div
+      class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6"
+    >
       @if (loading()) {
         <bm-loading-state type="detail"></bm-loading-state>
       } @else if (error() && !record()) {
         <bm-error-state [message]="error()!" (retry)="reload()"></bm-error-state>
-      } @else if (record()) {
+      } @else if (record(); as item) {
         <!-- TOP NAVIGATION & ACTION BAR -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <a
-              [routerLink]="['/app/billing', type()]"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition mb-2 print:hidden"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                />
-              </svg>
-              <span>Back to {{ type() === 'quotations' ? 'Quotations' : 'Invoices' }}</span>
-            </a>
-            <div class="flex flex-wrap items-center gap-3">
-              <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                {{ number(record()!) }}
-              </h1>
-              <bm-status-badge [status]="record()!.status"></bm-status-badge>
-            </div>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1">
-              {{ record()!.title }}
-            </p>
-          </div>
-
+        <bm-page-header
+          [title]="item.title || number(item)"
+          [breadcrumbs]="[
+            { label: 'Billing', url: '/app/billing/' + type() },
+            { label: type() === 'quotations' ? 'Quotations' : 'Invoices', url: '/app/billing/' + type() },
+            { label: number(item) },
+          ]"
+        >
           <div class="flex items-center gap-2 flex-wrap print:hidden">
             <button
               type="button"
               (click)="printDocument()"
-              class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5 px-4 py-2"
+              class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -105,10 +83,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               <span>Print / Export PDF</span>
             </button>
 
-            @if (record()!.status === 'draft') {
+            @if (item.status === 'draft') {
               <a
-                [routerLink]="['/app/billing', type(), record()!.id, 'edit']"
-                class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5 px-4 py-2"
+                [routerLink]="['/app/billing', type(), item.id, 'edit']"
+                class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -129,10 +107,10 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </a>
             }
 
-            @if (type() === 'quotations' && record()!.status !== 'converted') {
+            @if (type() === 'quotations' && item.status !== 'converted') {
               <button
                 type="button"
-                class="bm-btn bm-btn-primary text-xs flex items-center gap-1.5 px-4 py-2 shadow-md hover:shadow-lg transition"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-1.5"
                 [disabled]="converting()"
                 (click)="convert()"
               >
@@ -155,128 +133,159 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
               </button>
             }
           </div>
+        </bm-page-header>
+
+        <div class="flex flex-wrap items-center gap-2 -mt-2">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-xs font-mono font-semibold text-slate-700 tabular-nums"
+          >
+            {{ number(item) }}
+          </span>
+          <bm-status-badge [status]="item.status"></bm-status-badge>
+          @if (sourceQuotation(item); as srcQuotation) {
+            <a
+              [routerLink]="['/app/billing/quotations', srcQuotation.id]"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-xs font-semibold text-emerald-800 transition"
+            >
+              <span>From Quotation</span>
+              <span class="font-mono">{{ srcQuotation.quotation_no || ('#' + srcQuotation.id) }}</span>
+            </a>
+          }
         </div>
 
         <!-- FINANCIAL METRICS CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+          <div class="bm-card p-5">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
               Subtotal
             </span>
             <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">
-              <bm-money [amount]="record()!.subtotal" size="0.85em" />
+              <bm-money [amount]="item.subtotal" size="0.85em" />
             </div>
             <p class="text-xs text-slate-600 mt-1">Sum of line items before tax</p>
           </div>
 
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
-            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+          <div class="bm-card p-5">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
               Tax / VAT
             </span>
             <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">
-              <bm-money [amount]="record()!.tax_amount" size="0.85em" />
+              <bm-money [amount]="item.tax_amount" size="0.85em" />
             </div>
             <p class="text-xs text-slate-600 mt-1">Applicable tax adjustments</p>
           </div>
 
           <div
-            class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-emerald-50/60 to-white p-5 shadow-2xs"
+            class="bm-card p-5 !border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-emerald-50/60 to-white"
           >
-            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider block">
+            <span class="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">
               Grand Total
             </span>
             <div class="text-2xl font-extrabold text-emerald-800 tabular-nums mt-1">
-              <bm-money [amount]="record()!.total_amount" size="0.85em" symbolClass="text-emerald-600" />
+              <bm-money [amount]="item.total_amount" size="0.85em" symbolClass="text-emerald-600" />
             </div>
             <p class="text-xs text-emerald-700 font-medium mt-1">Total document amount</p>
           </div>
         </div>
 
         <!-- DOCUMENT METADATA CARD -->
-        <div
-          class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs relative overflow-hidden"
-        >
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bm-card p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                 {{ type() === 'quotations' ? 'Quotation Date' : 'Invoice Date' }}
               </span>
-              <span class="text-sm font-bold text-slate-900 mt-1 block tabular-nums">
-                {{ formatDate(date(record()!)) }}
+              <span class="text-sm font-semibold text-slate-900 mt-1 block tabular-nums">
+                {{ formatDate(date(item)) }}
               </span>
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                 {{ type() === 'quotations' ? 'Valid Until' : 'Due Date' }}
               </span>
-              <span class="text-sm font-bold text-slate-900 mt-1 block tabular-nums">
-                {{ formatDate(secondaryDate(record()!)) }}
+              <span class="text-sm font-semibold text-slate-900 mt-1 block tabular-nums">
+                {{ formatDate(secondaryDate(item)) }}
               </span>
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                 Work Order
               </span>
-              <span class="text-sm font-bold text-slate-900 mt-1 block">
-                @if (record()!.work_order?.work_order_no) {
-                  <span
-                    class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60 font-mono text-xs text-slate-800"
+              <div class="mt-1">
+                @if (item.work_order_id || item.work_order?.id) {
+                  <a
+                    [routerLink]="['/app/maintenance/work-orders', item.work_order_id || item.work_order?.id]"
+                    class="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline transition"
                   >
-                    {{ record()!.work_order?.work_order_no }}
-                  </span>
+                    <span
+                      class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200/70 font-mono text-[11px] text-emerald-800"
+                    >
+                      {{ item.work_order?.work_order_no || ('WO #' + item.work_order_id) }}
+                    </span>
+                    @if (item.work_order?.title) {
+                      <span class="text-slate-800">{{ item.work_order?.title }}</span>
+                    }
+                  </a>
                 } @else {
-                  <span class="text-slate-600 font-normal">None</span>
+                  <span class="text-sm text-slate-500">None</span>
                 }
-              </span>
+              </div>
             </div>
 
             <div>
-              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                 Vendor
               </span>
-              <span class="text-sm font-bold text-slate-900 mt-1 block">
-                {{ record()!.vendor?.name || '—' }}
+              <span class="text-sm font-semibold text-slate-900 mt-1 block">
+                {{ item.vendor?.name || '—' }}
               </span>
             </div>
           </div>
 
-          @if (record()!.description) {
-            <div class="mt-5 pt-4 border-t border-slate-100">
-              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">
+          @if (item.description) {
+            <div class="pt-3 border-t border-slate-100">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
                 Description / Scope Notes
               </span>
               <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                {{ record()!.description }}
+                {{ item.description }}
               </p>
             </div>
           }
         </div>
 
         <!-- LINE ITEMS CARD LIST -->
-        <div class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
-          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-base font-extrabold text-slate-900">Line Particulars</h2>
+        <div class="bm-card p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">Line Particulars</h2>
             <span
-              class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
+              class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700"
             >
-              {{ record()!.lines?.length || 0 }} Items
+              {{ item.lines?.length || 0 }} Items
             </span>
           </div>
 
-          <div class="p-5 space-y-3">
-            @for (line of record()!.lines || []; track line.id ?? $index) {
+          <div class="space-y-3">
+            @for (line of item.lines || []; track line.id ?? $index) {
               <bm-record-card [compact]="true" accent="slate">
-                <div card-header class="flex flex-wrap items-center gap-2">
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
-                  >
-                    #{{ $index + 1 }}
-                  </span>
-                  <span class="text-sm font-bold text-slate-900">
-                    {{ line.transaction_reference || line.particulars }}
-                  </span>
+                <div card-header class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
+                    >
+                      #{{ $index + 1 }}
+                    </span>
+                    <span class="text-sm font-bold text-slate-900">
+                      {{ line.particulars || line.transaction_reference }}
+                    </span>
+                  </div>
+                  @if (line.transaction_reference && line.particulars) {
+                    <div class="text-[11px] font-mono text-slate-500 break-all">
+                      {{ line.transaction_reference }}
+                    </div>
+                  }
                 </div>
 
                 <div card-actions class="flex items-center gap-2">
@@ -285,31 +294,19 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Quantity &times; Unit Price
-                    </div>
-                    <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
-                      {{ line.quantity }} &times;
-                      <bm-money [amount]="line.unit_price" size="0.85em" />
-                    </div>
+                <div class="text-xs">
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Quantity &times; Unit Price
                   </div>
-                  @if (line.transaction_reference && line.particulars && line.transaction_reference !== line.particulars) {
-                    <div>
-                      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Particulars
-                      </div>
-                      <div class="mt-0.5 font-semibold text-slate-700">
-                        {{ line.particulars }}
-                      </div>
-                    </div>
-                  }
+                  <div class="mt-0.5 font-semibold text-slate-800 tabular-nums">
+                    {{ line.quantity }} &times;
+                    <bm-money [amount]="line.unit_price" size="0.85em" />
+                  </div>
                 </div>
               </bm-record-card>
             } @empty {
               <div
-                class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+                class="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
               >
                 No line items attached to this document.
               </div>
@@ -319,19 +316,19 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
         <!-- PAYMENT LINES & SETTLEMENT SECTION -->
         @defer (on viewport; on idle) {
-          <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+          <div class="bm-card p-5 space-y-4">
             <div
               class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100"
             >
               <div>
-                <h2 class="text-base font-extrabold text-slate-900">Payment &amp; Settlement Lines</h2>
+                <h2 class="text-sm font-bold text-slate-900">Payment &amp; Settlement Lines</h2>
                 <p class="text-xs text-slate-600 mt-0.5">
                   Posted payment lines generate Accounts inward/outward receipts or vouchers.
                 </p>
               </div>
               <button
                 type="button"
-                class="bm-btn bm-btn-secondary text-xs font-bold flex items-center gap-1.5 px-3.5 py-2 print:hidden"
+                class="bm-btn bm-btn-secondary text-xs flex items-center gap-1.5 print:hidden"
                 (click)="togglePaymentForm()"
               >
                 <svg
@@ -357,12 +354,12 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
             @if (showPaymentForm()) {
               <form
                 (ngSubmit)="addPayment()"
-                class="grid grid-cols-1 md:grid-cols-3 gap-3 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs print:hidden"
+                class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start p-4 rounded-xl bg-slate-50 border border-slate-200/80 print:hidden"
               >
                 @if (paymentValidationError()) {
                   <div
                     role="alert"
-                    class="md:col-span-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800"
+                    class="md:col-span-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
                   >
                     {{ paymentValidationError() }}
                   </div>
@@ -371,13 +368,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div>
                   <label
                     for="bp-direction"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
-                    Direction
+                    Direction <span class="text-rose-600">*</span>
                   </label>
                   <select
                     id="bp-direction"
-                    class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
+                    class="bm-input h-10 w-full text-xs"
                     [(ngModel)]="payment.direction"
                     name="direction"
                   >
@@ -389,33 +386,33 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div>
                   <label
                     for="bp-particulars"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
                     Particulars <span class="text-rose-600">*</span>
                   </label>
                   <input
                     id="bp-particulars"
-                    class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
+                    class="bm-input h-10 w-full text-xs"
                     [(ngModel)]="payment.particulars"
                     name="particulars"
                     placeholder="e.g. Initial Deposit Payment"
                     required
                   />
-                  <div class="mt-1 text-[10px] text-slate-600">
-                    Transaction reference: {{ generatedPaymentReference() }}
+                  <div class="mt-1 text-[10px] font-mono text-slate-500 break-all">
+                    Ref: {{ generatedPaymentReference() }}
                   </div>
                 </div>
 
                 <div>
                   <label
                     for="bp-amount"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
                     Amount (AED) <span class="text-rose-600">*</span>
                   </label>
                   <input
                     id="bp-amount"
-                    class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs text-right tabular-nums"
+                    class="bm-input h-10 w-full text-xs text-right tabular-nums"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -429,29 +426,29 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 <div>
                   <label
                     for="bp-due-date"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
                     Due Date
                   </label>
                   <input
                     id="bp-due-date"
-                    class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
+                    class="bm-input h-10 w-full text-xs"
                     type="date"
                     [(ngModel)]="payment.due_date"
                     name="due_date"
                   />
                 </div>
 
-                <div>
+                <div class="md:col-span-2">
                   <label
                     for="bp-payment-mode"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
-                    Payment Mode
+                    Payment Mode <span class="text-rose-600">*</span>
                   </label>
                   <select
                     id="bp-payment-mode"
-                    class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
+                    class="bm-input h-10 w-full text-xs"
                     [(ngModel)]="payment.payment_mode"
                     name="payment_mode"
                     (ngModelChange)="onPaymentModeChange()"
@@ -463,115 +460,119 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                 </div>
 
                 @if (payment.payment_mode === 'cheque') {
-                  <div>
-                    <label
-                      for="bp-cheque-no"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Cheque Number <span class="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id="bp-cheque-no"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      [(ngModel)]="payment.cheque_no"
-                      name="cheque_no"
-                      placeholder="Cheque No"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      for="bp-cheque-date"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Cheque Date <span class="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id="bp-cheque-date"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      type="date"
-                      [(ngModel)]="payment.cheque_date"
-                      name="cheque_date"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      for="bp-cheque-bank"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Drawn Bank Name
-                    </label>
-                    <input
-                      id="bp-cheque-bank"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      [(ngModel)]="payment.bank_name"
-                      name="bank_name"
-                      placeholder="Bank Name"
-                    />
+                  <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+                    <div>
+                      <label
+                        for="bp-cheque-no"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Cheque Number <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="bp-cheque-no"
+                        class="bm-input h-10 w-full text-xs"
+                        [(ngModel)]="payment.cheque_no"
+                        name="cheque_no"
+                        placeholder="Cheque No"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="bp-cheque-date"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Cheque Date <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="bp-cheque-date"
+                        class="bm-input h-10 w-full text-xs"
+                        type="date"
+                        [(ngModel)]="payment.cheque_date"
+                        name="cheque_date"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="bp-cheque-bank"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Drawn Bank Name
+                      </label>
+                      <input
+                        id="bp-cheque-bank"
+                        class="bm-input h-10 w-full text-xs"
+                        [(ngModel)]="payment.bank_name"
+                        name="bank_name"
+                        placeholder="Bank Name"
+                      />
+                    </div>
                   </div>
                 }
 
                 @if (payment.payment_mode === 'bank_transfer') {
-                  <div>
-                    <label
-                      for="bp-bank-ref"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Bank Reference <span class="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id="bp-bank-ref"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      [(ngModel)]="payment.bank_reference"
-                      name="bank_reference"
-                      placeholder="Ref No"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      for="bp-transfer-date"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Transfer Date <span class="text-rose-600">*</span>
-                    </label>
-                    <input
-                      id="bp-transfer-date"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      type="date"
-                      [(ngModel)]="payment.transfer_date"
-                      name="transfer_date"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label
-                      for="bp-transfer-bank"
-                      class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
-                    >
-                      Bank Name
-                    </label>
-                    <input
-                      id="bp-transfer-bank"
-                      class="w-full h-10 px-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
-                      [(ngModel)]="payment.bank_name"
-                      name="bank_name"
-                      placeholder="Bank Name"
-                    />
+                  <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+                    <div>
+                      <label
+                        for="bp-bank-ref"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Bank Reference <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="bp-bank-ref"
+                        class="bm-input h-10 w-full text-xs"
+                        [(ngModel)]="payment.bank_reference"
+                        name="bank_reference"
+                        placeholder="Ref No"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="bp-transfer-date"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Transfer Date <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="bp-transfer-date"
+                        class="bm-input h-10 w-full text-xs"
+                        type="date"
+                        [(ngModel)]="payment.transfer_date"
+                        name="transfer_date"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        for="bp-transfer-bank"
+                        class="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Bank Name
+                      </label>
+                      <input
+                        id="bp-transfer-bank"
+                        class="bm-input h-10 w-full text-xs"
+                        [(ngModel)]="payment.bank_name"
+                        name="bank_name"
+                        placeholder="Bank Name"
+                      />
+                    </div>
                   </div>
                 }
 
                 <div class="md:col-span-3">
                   <label
                     for="bp-remarks"
-                    class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1"
+                    class="block text-xs font-semibold text-slate-700 mb-1"
                   >
                     Remarks
                   </label>
                   <textarea
                     id="bp-remarks"
-                    class="w-full p-3 rounded-lg border border-slate-300/90 bg-white text-slate-900 text-xs font-semibold shadow-2xs"
+                    class="bm-input w-full !h-auto p-3 text-xs"
                     rows="2"
                     [(ngModel)]="payment.remarks"
                     name="remarks"
@@ -579,11 +580,19 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                   ></textarea>
                 </div>
 
-                <div class="md:col-span-3 flex justify-end">
+                <div class="md:col-span-3 flex justify-end gap-2 pt-2 border-t border-slate-200/70">
+                  <button
+                    type="button"
+                    class="bm-btn bm-btn-secondary text-xs"
+                    [disabled]="savingPayment()"
+                    (click)="togglePaymentForm()"
+                  >
+                    Cancel
+                  </button>
                   <button
                     type="submit"
                     [disabled]="savingPayment()"
-                    class="bm-btn bm-btn-primary text-xs px-5 py-2.5 font-bold shadow-md hover:shadow-lg transition"
+                    class="bm-btn bm-btn-primary text-xs"
                   >
                     {{ savingPayment() ? 'Saving…' : 'Save Payment Line' }}
                   </button>
@@ -593,9 +602,9 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
 
             <!-- PAYMENT LINES CARD LIST -->
             <div class="space-y-3">
-              @for (line of record()!.payments || []; track line.id) {
+              @for (line of item.payments || []; track line.id) {
                 <bm-record-card [compact]="true" [accent]="paymentStatusAccent(line.status)">
-                  <div card-header class="space-y-1.5">
+                  <div card-header class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                       <span
                         class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-xs tabular-nums"
@@ -606,8 +615,13 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                       <bm-status-badge [status]="line.status"></bm-status-badge>
                     </div>
                     <div class="text-sm font-bold text-slate-900">
-                      {{ line.particulars }}
+                      {{ line.particulars || line.transaction_reference }}
                     </div>
+                    @if (line.transaction_reference && line.particulars) {
+                      <div class="text-[11px] font-mono text-slate-500 break-all">
+                        {{ line.transaction_reference }}
+                      </div>
+                    }
                   </div>
 
                   <div card-actions class="flex flex-wrap items-center gap-2">
@@ -653,30 +667,58 @@ import { formatUaeDate } from '../../shared/utils/uae-formatters';
                     </div>
                     <div>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Mode &amp; Reference
+                        Mode &amp; Instrument
                       </div>
-                      <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <bm-status-badge [status]="line.payment_mode"></bm-status-badge>
-                        @if (line.cheque_no || line.bank_reference) {
-                          <span class="font-mono text-[11px] text-slate-700 truncate">
-                            {{ line.cheque_no || line.bank_reference }}
-                          </span>
+                      <div class="mt-0.5 space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <bm-status-badge [status]="line.payment_mode"></bm-status-badge>
+                          @if (line.cheque_no || line.bank_reference) {
+                            <span class="font-mono text-[11px] text-slate-700 break-all">
+                              {{ line.cheque_no || line.bank_reference }}
+                            </span>
+                          }
+                        </div>
+                        @if (line.bank_name || line.cheque_date || line.transfer_date) {
+                          <div class="text-[11px] text-slate-600 tabular-nums">
+                            @if (line.bank_name) {
+                              <span>{{ line.bank_name }}</span>
+                            }
+                            @if (line.bank_name && (line.cheque_date || line.transfer_date)) {
+                              <span> · </span>
+                            }
+                            @if (line.cheque_date) {
+                              <span>Cheque date: {{ formatDate(line.cheque_date) }}</span>
+                            } @else if (line.transfer_date) {
+                              <span>Transfer date: {{ formatDate(line.transfer_date) }}</span>
+                            }
+                          </div>
                         }
                       </div>
                     </div>
                     <div>
                       <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Remarks / Terms
+                        Remarks &amp; Terms
                       </div>
-                      <div class="mt-0.5 text-slate-700">
-                        {{ line.terms || '—' }}
+                      <div class="mt-0.5 space-y-1 text-slate-700">
+                        @if (line.remarks) {
+                          <div class="break-words">{{ line.remarks }}</div>
+                        }
+                        @if (line.terms) {
+                          <div class="text-[11px] text-slate-600 break-words">
+                            <span class="font-semibold text-slate-700">Terms:</span>
+                            {{ line.terms }}
+                          </div>
+                        }
+                        @if (!line.remarks && !line.terms) {
+                          <span>—</span>
+                        }
                       </div>
                     </div>
                   </div>
                 </bm-record-card>
               } @empty {
                 <div
-                  class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
+                  class="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-600 font-medium"
                 >
                   No payment settlement lines attached. Click "+ Add Payment Line" to record payments.
                 </div>
@@ -791,6 +833,16 @@ export class BillingDetailComponent {
       return row.valid_until || '';
     }
     return (row as Invoice).due_date || '';
+  }
+
+  sourceQuotation(row: Quotation | Invoice): { id: number; quotation_no?: string } | null {
+    if (!('invoice_no' in row) || !row.quotation_id) {
+      return null;
+    }
+    return {
+      id: row.quotation_id,
+      quotation_no: row.quotation?.quotation_no,
+    };
   }
 
   async convert(): Promise<void> {

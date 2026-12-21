@@ -55,6 +55,7 @@ export interface WorkOrderPayment {
   transfer_date?: string | null;
   status: string;
   terms?: string | null;
+  remarks?: string | null;
   receipt?: PaymentReceipt | null;
 }
 import type { PaymentReceipt } from './payment.models';

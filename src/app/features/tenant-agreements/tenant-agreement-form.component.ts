@@ -1,3 +1,4 @@
+import { AGREEMENT_SHEET_OPTIONS, AGREEMENT_SHEET_INPUTS } from '../../shared/models/agreement-sheet-fields';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -138,7 +139,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
 
           <!-- GRID ROW 1: IDENTITY & LEASE PERIOD -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-            <!-- SECTION 1: Agreement Identity & Tenant Selection -->
+            <!-- SECTION 1: Agreement Identity, Tenant & Purpose -->
             <div class="lg:col-span-6 bm-card p-5 space-y-3">
               <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
                 <div
@@ -215,91 +216,18 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     </div>
                   }
                 </div>
-              </div>
-            </div>
 
-            <!-- SECTION 2: Lease Period -->
-            <div class="lg:col-span-6 bm-card p-5 space-y-3">
-              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
-                <div
-                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
-                >
-                  02
-                </div>
-                <h2 class="text-sm font-extrabold text-slate-900">Lease Term & Period</h2>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label
-                    for="tenantStartDate"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Lease Start Date <span class="text-rose-600 ml-0.5">*</span>
-                  </label>
-                  <input
-                    id="tenantStartDate"
-                    type="date"
-                    formControlName="start_date"
-                    (change)="onDateChange()"
-                    class="bm-input"
-                  />
-                  @if (isFieldInvalid('start_date')) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      Lease start date is required.
-                    </span>
-                  }
-                </div>
-
-                <div>
-                  <label
-                    for="tenantEndDate"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Lease End Date <span class="text-rose-600 ml-0.5">*</span>
-                  </label>
-                  <input
-                    id="tenantEndDate"
-                    type="date"
-                    formControlName="end_date"
-                    (change)="onDateChange()"
-                    class="bm-input"
-                  />
-                  @if (isFieldInvalid('end_date')) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      Lease end date is required.
-                    </span>
-                  } @else if (hasDateRangeError()) {
-                    <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
-                      Lease end date must be on or after the start date.
-                    </span>
-                  }
-                </div>
-
-                <div>
-                  <label
-                    for="tenantUtilitiesPaidBy"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
-                  >
-                    Utilities Paid By
-                  </label>
-                  <select
-                    id="tenantUtilitiesPaidBy"
-                    formControlName="utilities_paid_by"
-                    class="bm-input"
-                  >
-                    <option value="">Select payer</option>
-                    <option value="owner">Owner</option>
-                    <option value="tenant">Tenant</option>
-                  </select>
-                </div>
-
-                <div>
+                <div class="sm:col-span-2">
                   <label
                     for="tenantPurpose"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1 flex items-center justify-between gap-2"
                   >
-                    Purpose
+                    <span>Purpose of Use</span>
+                    @if (purposeInheritedFromOwner()) {
+                      <span class="text-[10px] font-semibold normal-case text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                        Inherited from owner agreement
+                      </span>
+                    }
                   </label>
                   <select
                     id="tenantPurpose"
@@ -317,40 +245,85 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                     }
                   </select>
                 </div>
+              </div>
+            </div>
 
-                <div class="sm:col-span-2">
-                  <label
-                    for="tenantFurnitureProvided"
-                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+            <!-- SECTION 2: Lease Period -->
+            <div class="lg:col-span-6 bm-card p-5 flex flex-col justify-between space-y-3">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <div
+                    class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                   >
-                    Furniture Provided
-                  </label>
-                  <textarea
-                    id="tenantFurnitureProvided"
-                    formControlName="furniture_provided"
-                    rows="3"
-                    maxlength="5000"
-                    placeholder="List furniture, appliances, or fixtures included with the property..."
-                    class="bm-input resize-y"
-                  ></textarea>
+                    02
+                  </div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Lease Term & Period</h2>
                 </div>
 
-                <div class="sm:col-span-2 pt-1">
-                  <div
-                    class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs"
-                  >
-                    <span class="text-slate-600 font-medium">Contract Scope Status:</span>
-                    <span
-                      class="font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]"
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label
+                      for="tenantStartDate"
+                      class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                     >
-                      {{
-                        isEditMode()
-                          ? 'Editing Existing Tenant Lease'
-                          : 'New Tenant Lease Draft'
-                      }}
-                    </span>
+                      Lease Start Date <span class="text-rose-600 ml-0.5">*</span>
+                    </label>
+                    <input
+                      id="tenantStartDate"
+                      type="date"
+                      formControlName="start_date"
+                      (change)="onDateChange()"
+                      class="bm-input"
+                    />
+                    @if (isFieldInvalid('start_date')) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        Lease start date is required.
+                      </span>
+                    }
+                  </div>
+
+                  <div>
+                    <label
+                      for="tenantEndDate"
+                      class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                    >
+                      Lease End Date <span class="text-rose-600 ml-0.5">*</span>
+                    </label>
+                    <input
+                      id="tenantEndDate"
+                      type="date"
+                      formControlName="end_date"
+                      (change)="onDateChange()"
+                      class="bm-input"
+                    />
+                    @if (isFieldInvalid('end_date')) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        Lease end date is required.
+                      </span>
+                    } @else if (hasDateRangeError()) {
+                      <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
+                        Lease end date must be on or after the start date.
+                      </span>
+                    }
                   </div>
                 </div>
+              </div>
+
+              <div
+                class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2 text-xs"
+              >
+                <span class="text-slate-600 font-medium">Lease Duration</span>
+                <span
+                  class="font-bold px-2.5 py-0.5 rounded-lg border text-[11px] tabular-nums"
+                  [class.bg-emerald-50]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.text-emerald-800]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.border-emerald-200]="contractDurationLabel() !== 'Select start & end dates'"
+                  [class.bg-white]="contractDurationLabel() === 'Select start & end dates'"
+                  [class.text-slate-500]="contractDurationLabel() === 'Select start & end dates'"
+                  [class.border-slate-200]="contractDurationLabel() === 'Select start & end dates'"
+                >
+                  {{ contractDurationLabel() }}
+                </span>
               </div>
             </div>
           </div>
@@ -679,25 +652,96 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                 </select>
               </div>
 
-              <div class="md:col-span-2">
+              <div>
                 <label
-                  for="tenantNotes"
+                  for="tenant-cheque_type"
                   class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
-                  Notes & Special Conditions
+                  {{ chequeTypeOption.label }}
                 </label>
-                <input
-                  id="tenantNotes"
-                  type="text"
-                  formControlName="notes"
-                  placeholder="Additional lease clauses or special conditions..."
+                <select
+                  id="tenant-cheque_type"
+                  formControlName="cheque_type"
                   class="bm-input"
-                />
+                >
+                  <option value="">Not specified</option>
+                  @for (option of chequeTypeOption.options; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
               </div>
             </div>
           </div>
 
-          <!-- SECTION 5: Rent Schedule Preview -->
+          <!-- SECTION 5: Utilities, Facilities & Furnishing -->
+          <div class="bm-card p-5 space-y-4">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+              <div
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+              >
+                05
+              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Utilities, Facilities & Furnishing</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label
+                  for="tenantUtilitiesPaidBy"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Utilities Paid By
+                </label>
+                <select
+                  id="tenantUtilitiesPaidBy"
+                  formControlName="utilities_paid_by"
+                  class="bm-input"
+                >
+                  <option value="">Select payer</option>
+                  <option value="owner">Owner</option>
+                  <option value="tenant">Tenant</option>
+                </select>
+              </div>
+
+              @for (field of utilitySheetOptions; track field.key) {
+                <div>
+                  <label [for]="'tenant-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                  <select [id]="'tenant-' + field.key" [formControlName]="field.key" class="bm-input">
+                    <option value="">Not specified</option>
+                    @for (option of field.options; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              @for (field of sheetInputs; track field.key) {
+                <div>
+                  <label [for]="'tenant-' + field.key" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">{{ field.label }}</label>
+                  <input [id]="'tenant-' + field.key" [formControlName]="field.key" maxlength="100" placeholder="Optional" class="bm-input" />
+                </div>
+              }
+
+              <div class="sm:col-span-2 lg:col-span-4 pt-1">
+                <label
+                  for="tenantFurnitureProvided"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Furniture Provided
+                </label>
+                <textarea
+                  id="tenantFurnitureProvided"
+                  formControlName="furniture_provided"
+                  rows="3"
+                  maxlength="5000"
+                  placeholder="List furniture, appliances, or fixtures included with the property..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 6: Rent Schedule Preview -->
           @defer (on viewport) {
             <div class="bm-card p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
@@ -705,7 +749,7 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
                   <div
                     class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                   >
-                    05
+                    06
                   </div>
                   <h2 class="text-sm font-extrabold text-slate-900">
                     Rent Installment Schedule Preview
@@ -981,6 +1025,52 @@ const dateRangeValidator: ValidatorFn = (control: AbstractControl): ValidationEr
             <div aria-hidden="true"></div>
           }
 
+          <!-- SECTION 7: Additional Terms & Internal Notes -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+              <div
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+              >
+                07
+              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Additional Terms & Internal Notes</h2>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label
+                  for="tenant-terms-text"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Additional Terms (Printed on Agreement)
+                </label>
+                <textarea
+                  id="tenant-terms-text"
+                  formControlName="terms_text"
+                  rows="3"
+                  placeholder="Contract clauses or special terms included on the printed sheet..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+
+              <div>
+                <label
+                  for="tenantNotes"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Internal Notes & Special Conditions
+                </label>
+                <textarea
+                  id="tenantNotes"
+                  formControlName="notes"
+                  rows="3"
+                  placeholder="Internal remarks or office reminders..."
+                  class="bm-input resize-y"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
           <!-- STICKY ACTION BAR -->
           <div
             class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex items-center justify-between mt-6"
@@ -1039,6 +1129,10 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   formatDate = formatUaeDate;
   readonly unitNumberTypeLabel = unitNumberTypeLabel;
   readonly purposeGroups = AGREEMENT_PURPOSE_GROUPS;
+  readonly sheetOptions = AGREEMENT_SHEET_OPTIONS;
+  readonly utilitySheetOptions = AGREEMENT_SHEET_OPTIONS.filter((f) => f.key !== 'cheque_type');
+  readonly chequeTypeOption = AGREEMENT_SHEET_OPTIONS.find((f) => f.key === 'cheque_type')!;
+  readonly sheetInputs = AGREEMENT_SHEET_INPUTS;
   private fb = inject(FormBuilder);
   private api = inject(TenantAgreementsApiService);
   private ownerAgreementsApi = inject(OwnerAgreementsApiService);
@@ -1105,6 +1199,14 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: ['', Validators.required],
       end_date: ['', Validators.required],
       utilities_paid_by: ['' as 'owner' | 'tenant' | ''],
+      electricity_water_payer: ['' as 'owner' | 'tenant' | ''],
+      sewage_payer: ['' as 'owner' | 'tenant' | ''],
+      air_conditioning: ['' as 'included' | 'excluded' | ''],
+      furnishing_status: ['' as 'furnished' | 'unfurnished' | ''],
+      cheque_type: ['' as 'dated' | 'undated' | ''],
+      electricity_account_no: [''],
+      premise_id: [''],
+      terms_text: [''],
       purpose: ['' as AgreementPurpose | ''],
       furniture_provided: [''],
       total_amount: [0, [Validators.required, Validators.min(0.01)]],
@@ -1124,6 +1226,25 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
   selectedSourceOwnerAgreementId = computed(() => {
     this.formVersion();
     return Number(this.agreementForm.value.source_owner_agreement_id) || 0;
+  });
+
+  contractDurationLabel = computed(() => {
+    this.formVersion();
+    const start = this.agreementForm.value.start_date;
+    const end = this.agreementForm.value.end_date;
+    if (!start || !end || end < start) return 'Select start & end dates';
+    const startDate = new Date(`${start}T00:00:00`);
+    const endDate = new Date(`${end}T00:00:00`);
+    const days = Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1;
+    const months = Math.round(days / 30.4375);
+    return months >= 1 ? `${months} mo (${days} days)` : `${days} days`;
+  });
+
+  purposeInheritedFromOwner = computed(() => {
+    this.formVersion();
+    if (this.isEditMode() || this.purposeManuallyEdited) return false;
+    const ownerPurpose = this.selectedOwnerAgreement()?.purpose;
+    return Boolean(ownerPurpose && this.agreementForm.value.purpose === ownerPurpose);
   });
 
   filteredAvailableProperties = computed(() => {
@@ -1900,6 +2021,14 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
               start_date: agr.start_date,
               end_date: agr.end_date,
               utilities_paid_by: agr.utilities_paid_by || '',
+              electricity_water_payer: agr.electricity_water_payer || '',
+              sewage_payer: agr.sewage_payer || '',
+              air_conditioning: agr.air_conditioning || '',
+              furnishing_status: agr.furnishing_status || '',
+              cheque_type: agr.cheque_type || '',
+              electricity_account_no: agr.electricity_account_no || '',
+              premise_id: agr.premise_id || '',
+              terms_text: agr.terms_text || '',
               purpose: agr.purpose || '',
               furniture_provided: agr.furniture_provided || '',
               total_amount: Number(agr.total_amount),
@@ -1950,6 +2079,7 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
 
   onPurposeChange(): void {
     this.purposeManuallyEdited = true;
+    this.formVersion.update((v) => v + 1);
   }
 
   private inheritPurposeFromOwnerAgreement(oa?: OwnerAgreement | null): void {
@@ -2072,6 +2202,14 @@ export class TenantAgreementFormComponent implements OnInit, HasUnsavedChanges {
       start_date: val.start_date!,
       end_date: val.end_date!,
       utilities_paid_by: val.utilities_paid_by || null,
+      electricity_water_payer: val.electricity_water_payer || null,
+      sewage_payer: val.sewage_payer || null,
+      air_conditioning: val.air_conditioning || null,
+      furnishing_status: val.furnishing_status || null,
+      cheque_type: val.cheque_type || null,
+      electricity_account_no: val.electricity_account_no?.trim() || null,
+      premise_id: val.premise_id?.trim() || null,
+      terms_text: val.terms_text?.trim() || null,
       purpose: (val.purpose || null) as AgreementPurpose | null,
       furniture_provided: val.furniture_provided?.trim() || null,
       total_amount: Number(val.total_amount),

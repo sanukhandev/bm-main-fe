@@ -46,7 +46,7 @@ import {
     BmModalComponent,
   ],
   template: `
-    <div class="max-w-[1240px] w-full mx-auto pb-12">
+    <div class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6">
       <!-- Page Header -->
       <bm-page-header [title]="pageTitle()" [subtitle]="pageSubtitle()">
         @if (!isEditMode() && workflowRole()) {
@@ -94,7 +94,7 @@ import {
       } @else if (error()) {
         <bm-error-state [message]="error()!" (retry)="loadCustomer()"></bm-error-state>
       } @else {
-        <form [formGroup]="customerForm" (ngSubmit)="onSubmit()" class="space-y-6">
+        <form [formGroup]="customerForm" (ngSubmit)="onSubmit()" class="space-y-4">
           <!-- Top Server Error Alert -->
           @if (serverError()) {
             <div
@@ -132,51 +132,37 @@ import {
             </div>
           }
 
-          <!-- SECTION 1: General Information -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 01: General Information -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
+                01
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                <h3 class="text-sm font-bold text-slate-900 tracking-tight">
                   General Information
                 </h3>
-                <p class="text-xs text-slate-600 font-normal">
+                <p class="text-[11px] text-slate-500">
                   Basic identity and customer classification
                 </p>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <!-- Customer Type -->
               <div>
                 <label
                   for="customer-type"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Customer Type <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
                 <select
                   id="customer-type"
                   formControlName="customer_type"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 >
                   <option value="individual">Individual</option>
                   <option value="organization">Organization</option>
@@ -187,7 +173,7 @@ import {
               <div>
                 <label
                   for="customer-display-name"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Display Name <span class="text-rose-600 font-bold ml-0.5">*</span>
                 </label>
@@ -203,12 +189,12 @@ import {
                   [attr.aria-invalid]="isFieldInvalid('display_name')"
                   aria-describedby="display_name-error"
                   [class.border-rose-400]="isFieldInvalid('display_name')"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 />
                 @if (isFieldInvalid('display_name')) {
                   <span
                     id="display_name-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                    class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
                   >
                     Display name is required.
                   </span>
@@ -219,7 +205,7 @@ import {
               <div>
                 <label
                   for="customer-legal-name"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Legal Name
                 </label>
@@ -228,7 +214,7 @@ import {
                   type="text"
                   formControlName="legal_name"
                   placeholder="Official registered legal name"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 />
               </div>
 
@@ -236,10 +222,12 @@ import {
               <div>
                 <label
                   for="customer-code"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
+                  class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center justify-between"
                 >
                   <span>Customer Code</span>
-                  <span class="text-[11px] text-slate-600 font-normal">System generated</span>
+                  <span class="text-[10px] font-medium normal-case tracking-normal text-slate-500">
+                    System generated
+                  </span>
                 </label>
                 <input
                   id="customer-code"
@@ -247,7 +235,7 @@ import {
                   [value]="isEditMode() ? customerCode() || 'N/A' : ''"
                   [placeholder]="isEditMode() ? '' : 'Generated automatically after saving'"
                   disabled
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-500 placeholder:font-normal"
+                  class="bm-input w-full bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-400 placeholder:font-normal"
                 />
               </div>
 
@@ -255,47 +243,49 @@ import {
               @if (!workflowRole()) {
                 <div class="md:col-span-2 pt-1">
                   <fieldset>
-                    <legend class="block text-[13px] font-semibold text-slate-800 mb-2">
+                    <legend
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2"
+                    >
                       Business Roles <span class="text-rose-600 font-bold ml-0.5">*</span>
                     </legend>
-                    <div class="flex flex-wrap items-center gap-6 pt-1">
+                    <div class="flex flex-wrap items-center gap-5 pt-0.5">
                       <label
                         for="role-owner"
-                        class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none"
+                        class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer select-none"
                       >
                         <input
                           id="role-owner"
                           type="checkbox"
                           [checked]="hasRole('owner')"
                           (change)="toggleRole('owner', $event)"
-                          class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
+                          class="rounded text-emerald-700 focus:ring-emerald-600 h-4 w-4 border-slate-300"
                         />
                         <span>Property Owner</span>
                       </label>
 
                       <label
                         for="role-tenant"
-                        class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none"
+                        class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer select-none"
                       >
                         <input
                           id="role-tenant"
                           type="checkbox"
                           [checked]="hasRole('tenant')"
                           (change)="toggleRole('tenant', $event)"
-                          class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
+                          class="rounded text-emerald-700 focus:ring-emerald-600 h-4 w-4 border-slate-300"
                         />
                         <span>Leasing Tenant</span>
                       </label>
                       <label
                         for="role-vendor"
-                        class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none"
+                        class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer select-none"
                       >
                         <input
                           id="role-vendor"
                           type="checkbox"
                           [checked]="hasRole('vendor')"
                           (change)="toggleRole('vendor', $event)"
-                          class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
+                          class="rounded text-emerald-700 focus:ring-emerald-600 h-4 w-4 border-slate-300"
                         />
                         <span>Maintenance Vendor</span>
                       </label>
@@ -306,546 +296,534 @@ import {
             </div>
           </div>
 
-          <!-- SECTION 2: Contact & Identification -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 02: Contact & Identification -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 012-2h2a2 2 0 012 2v1m-6 0h6"
-                  />
-                </svg>
+                02
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                <h3 class="text-sm font-bold text-slate-900 tracking-tight">
                   Contact & Identification
                 </h3>
-                <p class="text-xs text-slate-600 font-normal">
+                <p class="text-[11px] text-slate-500">
                   Contact channels and legal identification documents
                 </p>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-              <!-- Primary Phone -->
-              <div>
-                <label
-                  for="customer-phone"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Primary Phone Number
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr] gap-2">
-                  <select
-                    formControlName="phone_type"
-                    aria-label="Primary phone type"
-                    class="bm-input w-full h-11 text-sm font-medium"
+            <div class="space-y-4">
+              <!-- Row 1: Primary Phone & Email -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Primary Phone -->
+                <div>
+                  <label
+                    for="customer-phone"
+                    class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                   >
-                    <option value="contact">Contact</option>
-                    <option value="whatsapp">WhatsApp</option>
-                    <option value="landline">Landline</option>
-                    <option value="other">Other</option>
-                  </select>
-                  <input
-                    id="customer-phone"
-                    type="text"
-                    formControlName="phone"
-                    placeholder="+971 50 000 0000"
-                    (input)="onPhoneInput($event)"
-                    (focus)="onPhoneFocus()"
-                    [attr.aria-invalid]="isFieldInvalid('phone')"
-                    aria-describedby="phone-error"
-                    [class.border-rose-400]="isFieldInvalid('phone')"
-                    class="bm-input min-w-0 w-full h-11 text-sm font-medium tabular-nums"
-                  />
-                </div>
-                @if (isFieldInvalid('phone')) {
-                  <span
-                    id="phone-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                  >
-                    Please enter a valid UAE phone number (e.g. +971 50 123 4567).
-                  </span>
-                }
-              </div>
-
-              <!-- Email -->
-              <div>
-                <label
-                  for="customer-email"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Email Address
-                </label>
-                <input
-                  id="customer-email"
-                  type="email"
-                  formControlName="email"
-                  placeholder="customer@example.com"
-                  [attr.aria-invalid]="isFieldInvalid('email')"
-                  aria-describedby="email-error"
-                  [class.border-rose-400]="isFieldInvalid('email')"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-                @if (isFieldInvalid('email')) {
-                  <span
-                    id="email-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                  >
-                    Please enter a valid email address.
-                  </span>
-                }
-              </div>
-
-              <!-- Dynamic ID Field -->
-              <div>
-                <label
-                  for="customer-identity-no"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center gap-2"
-                >
-                  {{
-                    customerType() === 'organization'
-                      ? 'Trade Licence Number'
-                      : 'Emirates ID / National ID'
-                  }}
-                  @if (identityVerified()) {
-                    <span
-                      class="inline-flex items-center gap-1 text-emerald-700 text-[11px] font-bold"
-                      title="Verified Emirates ID"
+                    Primary Phone Number
+                  </label>
+                  <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr] gap-2">
+                    <select
+                      formControlName="phone_type"
+                      aria-label="Primary phone type"
+                      class="bm-input w-full text-sm font-medium"
                     >
-                      <span
-                        class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-100"
-                        aria-hidden="true"
-                        >✓</span
-                      >
-                      Verified
-                    </span>
-                  }
-                </label>
-                <input
-                  id="customer-identity-no"
-                  type="text"
-                  formControlName="identity_no"
-                  [placeholder]="
-                    customerType() === 'organization' ? 'e.g. 1234567' : '784-1990-1234567-1'
-                  "
-                  (input)="onIdentityInput($event)"
-                  [readonly]="identityVerified()"
-                  [class.bg-slate-100]="identityVerified()"
-                  [class.cursor-not-allowed]="identityVerified()"
-                  [class.border-rose-400]="isFieldInvalid('identity_no')"
-                  [attr.aria-invalid]="isFieldInvalid('identity_no')"
-                  aria-describedby="identity_no-error"
-                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                />
-                @if (isFieldInvalid('identity_no')) {
-                  <span
-                    id="identity_no-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                  >
-                    {{
-                      customerType() === 'organization'
-                        ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
-                        : 'Emirates ID must match format 784-YYYY-XXXXXXX-X.'
-                    }}
-                  </span>
-                }
-              </div>
-
-              <!-- Additional Phones -->
-              <div class="md:col-span-2">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="block text-[13px] font-semibold text-slate-800">
-                    Additional Phone Numbers
-                  </span>
-                  <button
-                    type="button"
-                    class="text-xs font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
-                    (click)="addPhoneNumber()"
-                  >
-                    + Add number
-                  </button>
-                </div>
-                <div formArrayName="additional_phone_numbers" class="space-y-2.5">
-                  @for (phone of additionalPhoneNumbers.controls; track phone; let i = $index) {
-                    <div [formGroupName]="i" class="space-y-1">
-                      <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr_auto] gap-2 items-start">
-                        <select
-                          formControlName="type"
-                          [attr.aria-label]="'Additional phone ' + (i + 1) + ' type'"
-                          class="bm-input w-full h-10 text-xs font-medium"
-                        >
-                          <option value="contact">Contact</option>
-                          <option value="whatsapp">WhatsApp</option>
-                          <option value="landline">Landline</option>
-                          <option value="other">Other</option>
-                        </select>
-                        <input
-                          type="text"
-                          formControlName="number"
-                          placeholder="+971 50 000 0000"
-                          [attr.aria-label]="'Additional phone ' + (i + 1) + ' number'"
-                          [attr.aria-invalid]="isAdditionalPhoneInvalid(i)"
-                          [class.border-rose-400]="isAdditionalPhoneInvalid(i)"
-                          (input)="onAdditionalPhoneInput(i, $event)"
-                          class="bm-input min-w-0 w-full h-10 text-sm font-medium tabular-nums"
-                        />
-                        <button
-                          type="button"
-                          [attr.aria-label]="'Remove additional phone ' + (i + 1)"
-                          class="h-10 px-3 rounded-xl border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-50 cursor-pointer justify-self-start sm:justify-self-auto"
-                          (click)="removePhoneNumber(i)"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      @if (isAdditionalPhoneInvalid(i)) {
-                        <span class="text-xs font-medium text-rose-600 block">
-                          Please enter a valid UAE phone number (e.g. +971 50 123 4567).
-                        </span>
-                      }
-                    </div>
-                  }
-                </div>
-                <p class="text-[11px] text-slate-600 mt-2">
-                  Use this for WhatsApp, landline, or other contact numbers.
-                </p>
-              </div>
-
-              @if (customerType() === 'organization') {
-                <div>
-                  <label
-                    for="customer-company-reg"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Company Registration No.
-                  </label>
-                  <input
-                    id="customer-company-reg"
-                    type="text"
-                    formControlName="company_registration_no"
-                    placeholder="CN-1234567"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  />
-                </div>
-              }
-
-              <!-- Tax Registration No (TRN) -->
-              <div>
-                <label
-                  for="customer-trn"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
-                >
-                  <span>Tax Registration No (TRN)</span>
-                  <span class="text-[11px] text-slate-600 font-normal">Optional</span>
-                </label>
-                <input
-                  id="customer-trn"
-                  type="text"
-                  formControlName="tax_registration_no"
-                  placeholder="100xxxxxxxxxxxx"
-                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                />
-              </div>
-            </div>
-          </div>
-
-          @if (selectedRoles().includes('owner')) {
-            <div class="bm-card p-5">
-              <label
-                for="toggle-representative"
-                class="inline-flex items-center gap-3 text-sm font-semibold text-slate-800 cursor-pointer select-none"
-              >
-                <input
-                  id="toggle-representative"
-                  type="checkbox"
-                  [checked]="representativeEnabled()"
-                  (change)="toggleRepresentative($event)"
-                  class="rounded-md text-emerald-700 focus:ring-emerald-600 h-4.5 w-4.5 border-slate-300"
-                />
-                <span>Add owner representative</span>
-              </label>
-              <p class="text-xs text-slate-600 mt-1 ml-7">
-                Use this when an owner is represented by a son, family member, or authorised
-                representative.
-              </p>
-            </div>
-          }
-
-          @if (selectedRoles().includes('owner') && representativeEnabled()) {
-            <input
-              #representativeIdentityDocument
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              capture="environment"
-              class="hidden"
-              (change)="onRepresentativeDocumentSelected($event)"
-            />
-            <!-- OPTIONAL OWNER REPRESENTATIVE -->
-            <div class="bm-card p-6 lg:p-7">
-              <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-                <div
-                  class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                    Owner Representative
-                  </h3>
-                  <p class="text-xs text-slate-600 font-normal">
-                    Optional family member, authorised representative, or property management firm
-                  </p>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                <div>
-                  <label for="rep-type" class="block text-[13px] font-semibold text-slate-800 mb-2">
-                    Representative Type
-                  </label>
-                  <select
-                    id="rep-type"
-                    formControlName="representative_type"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  >
-                    <option value="individual">Individual</option>
-                    <option value="organization">Organization</option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    for="rep-name"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    {{ representativeType() === 'organization' ? 'Representative / Firm Name' : 'Representative Name' }}
-                  </label>
-                  <input
-                    id="rep-name"
-                    type="text"
-                    formControlName="representative_name"
-                    [placeholder]="representativeType() === 'organization' ? 'Company name' : 'Full name'"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  />
-                </div>
-                <div>
-                  <label
-                    for="rep-relationship"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Relationship
-                  </label>
-                  <select
-                    id="rep-relationship"
-                    formControlName="representative_relationship"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  >
-                    @if (representativeType() === 'organization') {
-                      <option value="Property Management Firm">Property Management Firm</option>
-                    } @else {
-                      <option value="">Select relationship</option>
-                      <option value="son">Son</option>
-                      <option value="daughter">Daughter</option>
-                      <option value="spouse">Spouse</option>
-                      <option value="family_member">Family member</option>
-                      <option value="authorised_representative">Authorised representative</option>
+                      <option value="contact">Contact</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="landline">Landline</option>
                       <option value="other">Other</option>
-                    }
-                  </select>
-                </div>
-                <div>
-                  <label
-                    for="rep-phone"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
-                  >
-                    Representative Phone
-                  </label>
-                  <input
-                    id="rep-phone"
-                    type="text"
-                    formControlName="representative_phone"
-                    placeholder="+971 50 000 0000"
-                    (input)="onRepresentativePhoneInput($event)"
-                    [attr.aria-invalid]="isFieldInvalid('representative_phone')"
-                    aria-describedby="rep-phone-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_phone')"
-                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                  />
-                  @if (isFieldInvalid('representative_phone')) {
+                    </select>
+                    <input
+                      id="customer-phone"
+                      type="text"
+                      formControlName="phone"
+                      placeholder="+971 50 000 0000"
+                      (input)="onPhoneInput($event)"
+                      (focus)="onPhoneFocus()"
+                      [attr.aria-invalid]="isFieldInvalid('phone')"
+                      aria-describedby="phone-error"
+                      [class.border-rose-400]="isFieldInvalid('phone')"
+                      class="bm-input min-w-0 w-full text-sm font-medium tabular-nums"
+                    />
+                  </div>
+                  @if (isFieldInvalid('phone')) {
                     <span
-                      id="rep-phone-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                      id="phone-error"
+                      class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
                     >
                       Please enter a valid UAE phone number (e.g. +971 50 123 4567).
                     </span>
                   }
                 </div>
+
+                <!-- Email -->
                 <div>
                   <label
-                    for="rep-email"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                    for="customer-email"
+                    class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                   >
-                    Representative Email
+                    Email Address
                   </label>
                   <input
-                    id="rep-email"
+                    id="customer-email"
                     type="email"
-                    formControlName="representative_email"
-                    placeholder="name@example.com"
-                    [attr.aria-invalid]="isFieldInvalid('representative_email')"
-                    aria-describedby="rep-email-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_email')"
-                    class="bm-input h-11 w-full text-sm font-medium"
+                    formControlName="email"
+                    placeholder="customer@example.com"
+                    [attr.aria-invalid]="isFieldInvalid('email')"
+                    aria-describedby="email-error"
+                    [class.border-rose-400]="isFieldInvalid('email')"
+                    class="bm-input w-full text-sm font-medium"
                   />
-                  @if (isFieldInvalid('representative_email')) {
+                  @if (isFieldInvalid('email')) {
                     <span
-                      id="rep-email-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                      id="email-error"
+                      class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
                     >
-                      Enter a valid email address.
+                      Please enter a valid email address.
                     </span>
                   }
                 </div>
+              </div>
+
+              <!-- Row 2: Additional Phone Numbers -->
+              <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Additional Phone Numbers
+                    </span>
+                    <p class="text-[11px] text-slate-500">
+                      WhatsApp, landline, or alternate contact numbers
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="bm-btn bm-btn-secondary text-xs py-1.5 px-3"
+                    (click)="addPhoneNumber()"
+                  >
+                    + Add Number
+                  </button>
+                </div>
+                @if (additionalPhoneNumbers.controls.length) {
+                  <div formArrayName="additional_phone_numbers" class="space-y-2 pt-1">
+                    @for (phone of additionalPhoneNumbers.controls; track phone; let i = $index) {
+                      <div [formGroupName]="i" class="space-y-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-[8.5rem_1fr_auto] gap-2 items-start">
+                          <select
+                            formControlName="type"
+                            [attr.aria-label]="'Additional phone ' + (i + 1) + ' type'"
+                            class="bm-input w-full text-xs font-medium"
+                          >
+                            <option value="contact">Contact</option>
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="landline">Landline</option>
+                            <option value="other">Other</option>
+                          </select>
+                          <input
+                            type="text"
+                            formControlName="number"
+                            placeholder="+971 50 000 0000"
+                            [attr.aria-label]="'Additional phone ' + (i + 1) + ' number'"
+                            [attr.aria-invalid]="isAdditionalPhoneInvalid(i)"
+                            [class.border-rose-400]="isAdditionalPhoneInvalid(i)"
+                            (input)="onAdditionalPhoneInput(i, $event)"
+                            class="bm-input min-w-0 w-full text-sm font-medium tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            [attr.aria-label]="'Remove additional phone ' + (i + 1)"
+                            class="h-10 px-3 rounded-xl border border-rose-200 bg-white text-rose-700 text-xs font-semibold hover:bg-rose-50 cursor-pointer justify-self-start sm:justify-self-auto transition"
+                            (click)="removePhoneNumber(i)"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        @if (isAdditionalPhoneInvalid(i)) {
+                          <span class="text-xs font-medium text-rose-600 block">
+                            Please enter a valid UAE phone number (e.g. +971 50 123 4567).
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Row 3: Identification & Tax Registration (2 cols for individual, 3 cols for organization) -->
+              <div
+                class="grid grid-cols-1 gap-4"
+                [class.md:grid-cols-3]="customerType() === 'organization'"
+                [class.md:grid-cols-2]="customerType() !== 'organization'"
+              >
+                <!-- Dynamic ID Field -->
                 <div>
                   <label
-                    for="rep-identity"
-                    class="block text-[13px] font-semibold text-slate-800 mb-2"
+                    for="customer-identity-no"
+                    class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-2"
                   >
-                    {{
-                      representativeType() === 'organization'
-                        ? 'Representative Trade Licence Number'
-                        : 'Representative Emirates ID'
-                    }}
+                    <span>
+                      {{
+                        customerType() === 'organization'
+                          ? 'Trade Licence Number'
+                          : 'Emirates ID / National ID'
+                      }}
+                    </span>
+                    @if (identityVerified()) {
+                      <span
+                        class="inline-flex items-center gap-1 text-emerald-700 text-[10px] font-bold normal-case tracking-normal"
+                        title="Verified Emirates ID"
+                      >
+                        <span
+                          class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-100"
+                          aria-hidden="true"
+                          >✓</span
+                        >
+                        Verified
+                      </span>
+                    }
                   </label>
                   <input
-                    id="rep-identity"
+                    id="customer-identity-no"
                     type="text"
-                    formControlName="representative_identity_no"
+                    formControlName="identity_no"
                     [placeholder]="
-                      representativeType() === 'organization'
-                        ? 'e.g. ABC12345'
-                        : '784-1990-1234567-1'
+                      customerType() === 'organization' ? 'e.g. 1234567' : '784-1990-1234567-1'
                     "
-                    (input)="onRepresentativeIdentityInput($event)"
-                    [attr.aria-invalid]="isFieldInvalid('representative_identity_no')"
-                    aria-describedby="rep-identity-error"
-                    [class.border-rose-400]="isFieldInvalid('representative_identity_no')"
-                    class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                    (input)="onIdentityInput($event)"
+                    [readonly]="identityVerified()"
+                    [class.bg-slate-100]="identityVerified()"
+                    [class.cursor-not-allowed]="identityVerified()"
+                    [class.border-rose-400]="isFieldInvalid('identity_no')"
+                    [attr.aria-invalid]="isFieldInvalid('identity_no')"
+                    aria-describedby="identity_no-error"
+                    class="bm-input w-full text-sm font-medium tabular-nums"
                   />
-                  @if (isFieldInvalid('representative_identity_no')) {
+                  @if (isFieldInvalid('identity_no')) {
                     <span
-                      id="rep-identity-error"
-                      class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                      id="identity_no-error"
+                      class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
                     >
                       {{
-                        representativeType() === 'organization'
+                        customerType() === 'organization'
                           ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
-                          : 'Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.'
+                          : 'Emirates ID must match format 784-YYYY-XXXXXXX-X.'
                       }}
                     </span>
                   }
                 </div>
+
+                @if (customerType() === 'organization') {
+                  <div>
+                    <label
+                      for="customer-company-reg"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      Company Registration No.
+                    </label>
+                    <input
+                      id="customer-company-reg"
+                      type="text"
+                      formControlName="company_registration_no"
+                      placeholder="CN-1234567"
+                      class="bm-input w-full text-sm font-medium"
+                    />
+                  </div>
+                }
+
+                <!-- Tax Registration No (TRN) -->
+                <div>
+                  <label
+                    for="customer-trn"
+                    class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center justify-between"
+                  >
+                    <span>Tax Registration No (TRN)</span>
+                    <span class="text-[10px] font-medium normal-case tracking-normal text-slate-500">
+                      Optional
+                    </span>
+                  </label>
+                  <input
+                    id="customer-trn"
+                    type="text"
+                    formControlName="tax_registration_no"
+                    placeholder="100xxxxxxxxxxxx"
+                    class="bm-input w-full text-sm font-medium tabular-nums"
+                  />
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 mt-5">
-                <button
-                  type="button"
-                  class="bm-btn bm-btn-secondary text-xs"
-                  [disabled]="isExtractingIdentity()"
-                  (click)="openIdentityCamera(representativeIdentityDocument, 'representative')"
+            </div>
+          </div>
+
+          <!-- SECTION 03 (Owners Only): Owner Representative -->
+          @if (selectedRoles().includes('owner')) {
+            <div class="bm-card p-5 space-y-3">
+              <div
+                class="flex flex-wrap items-center justify-between gap-3"
+                [class.pb-3]="representativeEnabled()"
+                [class.border-b]="representativeEnabled()"
+                [class.border-slate-100]="representativeEnabled()"
+              >
+                <div class="flex items-center gap-2.5">
+                  <div
+                    class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                  >
+                    03
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 tracking-tight">
+                      Owner Representative
+                    </h3>
+                    <p class="text-[11px] text-slate-500">
+                      Optional family member, authorised representative, or property management firm
+                    </p>
+                  </div>
+                </div>
+
+                <label
+                  for="toggle-representative"
+                  class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/80 text-xs font-semibold text-slate-800 cursor-pointer select-none transition"
                 >
-                  {{
-                    isExtractingIdentity()
-                      ? 'Reading document…'
-                      : representativeType() === 'organization'
-                        ? 'Scan Representative Trade Licence'
-                        : 'Scan Representative ID'
-                  }}
-                </button>
-                <button
-                  type="button"
-                  class="bm-btn bm-btn-secondary text-xs"
-                  [disabled]="isExtractingIdentity()"
-                  (click)="representativeIdentityDocument.click()"
-                >
-                  {{ representativeType() === 'organization' ? 'Upload Representative Trade Licence' : 'Upload Representative ID' }}
-                </button>
+                  <input
+                    id="toggle-representative"
+                    type="checkbox"
+                    [checked]="representativeEnabled()"
+                    (change)="toggleRepresentative($event)"
+                    class="rounded text-emerald-700 focus:ring-emerald-600 h-4 w-4 border-slate-300"
+                  />
+                  <span>Add owner representative</span>
+                </label>
               </div>
-              <p class="text-[11px] text-slate-600 mt-4">
-                If any representative detail is entered, the representative
-                {{ representativeType() === 'organization' ? 'Trade Licence' : 'Emirates ID' }} is required.
-              </p>
+
+              @if (representativeEnabled()) {
+                <input
+                  #representativeIdentityDocument
+                  type="file"
+                  accept="image/jpeg,image/png,application/pdf"
+                  capture="environment"
+                  class="hidden"
+                  (change)="onRepresentativeDocumentSelected($event)"
+                />
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      for="rep-type"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      Representative Type
+                    </label>
+                    <select
+                      id="rep-type"
+                      formControlName="representative_type"
+                      class="bm-input w-full text-sm font-medium"
+                    >
+                      <option value="individual">Individual</option>
+                      <option value="organization">Organization</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      for="rep-name"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      {{
+                        representativeType() === 'organization'
+                          ? 'Representative / Firm Name'
+                          : 'Representative Name'
+                      }}
+                    </label>
+                    <input
+                      id="rep-name"
+                      type="text"
+                      formControlName="representative_name"
+                      [placeholder]="
+                        representativeType() === 'organization' ? 'Company name' : 'Full name'
+                      "
+                      class="bm-input w-full text-sm font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      for="rep-relationship"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      Relationship
+                    </label>
+                    <select
+                      id="rep-relationship"
+                      formControlName="representative_relationship"
+                      class="bm-input w-full text-sm font-medium"
+                    >
+                      @if (representativeType() === 'organization') {
+                        <option value="Property Management Firm">Property Management Firm</option>
+                      } @else {
+                        <option value="">Select relationship</option>
+                        <option value="son">Son</option>
+                        <option value="daughter">Daughter</option>
+                        <option value="spouse">Spouse</option>
+                        <option value="family_member">Family member</option>
+                        <option value="authorised_representative">Authorised representative</option>
+                        <option value="other">Other</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      for="rep-phone"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      Representative Phone
+                    </label>
+                    <input
+                      id="rep-phone"
+                      type="text"
+                      formControlName="representative_phone"
+                      placeholder="+971 50 000 0000"
+                      (input)="onRepresentativePhoneInput($event)"
+                      [attr.aria-invalid]="isFieldInvalid('representative_phone')"
+                      aria-describedby="rep-phone-error"
+                      [class.border-rose-400]="isFieldInvalid('representative_phone')"
+                      class="bm-input w-full text-sm font-medium tabular-nums"
+                    />
+                    @if (isFieldInvalid('representative_phone')) {
+                      <span
+                        id="rep-phone-error"
+                        class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
+                      >
+                        Please enter a valid UAE phone number (e.g. +971 50 123 4567).
+                      </span>
+                    }
+                  </div>
+                  <div>
+                    <label
+                      for="rep-email"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      Representative Email
+                    </label>
+                    <input
+                      id="rep-email"
+                      type="email"
+                      formControlName="representative_email"
+                      placeholder="name@example.com"
+                      [attr.aria-invalid]="isFieldInvalid('representative_email')"
+                      aria-describedby="rep-email-error"
+                      [class.border-rose-400]="isFieldInvalid('representative_email')"
+                      class="bm-input w-full text-sm font-medium"
+                    />
+                    @if (isFieldInvalid('representative_email')) {
+                      <span
+                        id="rep-email-error"
+                        class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
+                      >
+                        Enter a valid email address.
+                      </span>
+                    }
+                  </div>
+                  <div>
+                    <label
+                      for="rep-identity"
+                      class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                    >
+                      {{
+                        representativeType() === 'organization'
+                          ? 'Representative Trade Licence Number'
+                          : 'Representative Emirates ID'
+                      }}
+                    </label>
+                    <input
+                      id="rep-identity"
+                      type="text"
+                      formControlName="representative_identity_no"
+                      [placeholder]="
+                        representativeType() === 'organization'
+                          ? 'e.g. ABC12345'
+                          : '784-1990-1234567-1'
+                      "
+                      (input)="onRepresentativeIdentityInput($event)"
+                      [attr.aria-invalid]="isFieldInvalid('representative_identity_no')"
+                      aria-describedby="rep-identity-error"
+                      [class.border-rose-400]="isFieldInvalid('representative_identity_no')"
+                      class="bm-input w-full text-sm font-medium tabular-nums"
+                    />
+                    @if (isFieldInvalid('representative_identity_no')) {
+                      <span
+                        id="rep-identity-error"
+                        class="text-xs font-medium text-rose-600 mt-1 flex items-center gap-1"
+                      >
+                        {{
+                          representativeType() === 'organization'
+                            ? 'Trade Licence number must be 5-50 letters, numbers, / or -.'
+                            : 'Enter a valid Emirates ID: 784-YYYY-XXXXXXX-X.'
+                        }}
+                      </span>
+                    }
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      class="bm-btn bm-btn-secondary text-xs"
+                      [disabled]="isExtractingIdentity()"
+                      (click)="openIdentityCamera(representativeIdentityDocument, 'representative')"
+                    >
+                      {{
+                        isExtractingIdentity()
+                          ? 'Reading document…'
+                          : representativeType() === 'organization'
+                            ? 'Scan Representative Trade Licence'
+                            : 'Scan Representative ID'
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      class="bm-btn bm-btn-secondary text-xs"
+                      [disabled]="isExtractingIdentity()"
+                      (click)="representativeIdentityDocument.click()"
+                    >
+                      {{
+                        representativeType() === 'organization'
+                          ? 'Upload Representative Trade Licence'
+                          : 'Upload Representative ID'
+                      }}
+                    </button>
+                  </div>
+                  <p class="text-[11px] text-slate-500">
+                    If any representative detail is entered, the representative
+                    {{ representativeType() === 'organization' ? 'Trade Licence' : 'Emirates ID' }}
+                    is required.
+                  </p>
+                </div>
+              }
             </div>
           }
 
-          <!-- SECTION 3: Address & Location -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 03 / 04: Address & Location -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
+                {{ selectedRoles().includes('owner') ? '04' : '03' }}
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                <h3 class="text-sm font-bold text-slate-900 tracking-tight">
                   Address & Location
                 </h3>
-                <p class="text-xs text-slate-600 font-normal">
+                <p class="text-[11px] text-slate-500">
                   Official correspondence and location details
                 </p>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <!-- Address Line 1 -->
               <div class="md:col-span-3">
                 <label
                   for="customer-address-1"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Address Line 1
                 </label>
@@ -854,7 +832,7 @@ import {
                   type="text"
                   formControlName="address_line_1"
                   placeholder="Building name, street, office or flat number"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 />
               </div>
 
@@ -862,7 +840,7 @@ import {
               <div class="md:col-span-3">
                 <label
                   for="customer-address-2"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Address Line 2
                 </label>
@@ -871,7 +849,7 @@ import {
                   type="text"
                   formControlName="address_line_2"
                   placeholder="Area, landmark, or PO Box (optional)"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 />
               </div>
 
@@ -879,7 +857,7 @@ import {
               <div>
                 <label
                   for="customer-city"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   City
                 </label>
@@ -888,7 +866,7 @@ import {
                   type="text"
                   formControlName="city"
                   placeholder="Dubai"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 />
               </div>
 
@@ -896,14 +874,14 @@ import {
               <div>
                 <label
                   for="customer-emirate"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
                   Emirate
                 </label>
                 <select
                   id="customer-emirate"
                   formControlName="state_or_emirate"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input w-full text-sm font-medium"
                 >
                   <option value="">Select emirate</option>
                   @for (emirate of emirates; track emirate) {
@@ -916,10 +894,12 @@ import {
               <div>
                 <label
                   for="customer-country"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
+                  class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center justify-between"
                 >
                   <span>Country</span>
-                  <span class="text-[11px] text-slate-600 font-normal">Fixed (UAE)</span>
+                  <span class="text-[10px] font-medium normal-case tracking-normal text-slate-500">
+                    Fixed (UAE)
+                  </span>
                 </label>
                 <input
                   id="customer-country"
@@ -927,73 +907,63 @@ import {
                   formControlName="country_code"
                   placeholder="AE"
                   readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
+                  class="bm-input w-full bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <!-- SECTION 4: Notes & Metadata -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 04 / 05: Notes & Metadata -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
+                {{ selectedRoles().includes('owner') ? '05' : '04' }}
               </div>
               <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
+                <h3 class="text-sm font-bold text-slate-900 tracking-tight">
                   Notes & Administrative Remarks
                 </h3>
-                <p class="text-xs text-slate-600 font-normal">
+                <p class="text-[11px] text-slate-500">
                   Internal comments and reference details
                 </p>
               </div>
             </div>
 
             <div>
-              <label for="customer-notes" class="sr-only">Notes & Administrative Remarks</label>
+              <label
+                for="customer-notes"
+                class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+              >
+                Internal Notes
+              </label>
               <textarea
                 id="customer-notes"
                 formControlName="notes"
-                aria-label="Notes and administrative remarks"
                 rows="3"
                 placeholder="Add any internal operational notes, reference numbers, or background context..."
-                class="bm-input w-full p-3.5 text-sm font-medium leading-relaxed"
+                class="bm-input w-full p-3 text-sm font-medium leading-relaxed resize-y"
               ></textarea>
             </div>
           </div>
 
           <!-- STICKY ACTION BAR -->
           <div
-            class="sticky bottom-4 z-10 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/90 shadow-lg flex items-center justify-between mt-8"
+            class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex items-center justify-between"
           >
-            <div class="text-xs text-slate-600 font-medium hidden sm:block">
-              <span class="text-slate-600 font-semibold">Status:</span>
+            <div class="text-xs text-slate-600 font-medium hidden sm:block pl-1">
+              <span class="text-slate-700 font-semibold">Status:</span>
               {{ isEditMode() ? 'Editing existing master record' : 'Drafting new master record' }}
             </div>
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-              <a [routerLink]="cancelRoute()" class="bm-btn bm-btn-secondary text-sm">
+            <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <a [routerLink]="cancelRoute()" class="bm-btn bm-btn-secondary text-xs">
                 Cancel
               </a>
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
-                class="bm-btn bm-btn-primary text-sm flex items-center gap-2"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-2"
               >
                 @if (isSubmitting()) {
                   <svg

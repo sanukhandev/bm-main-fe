@@ -50,7 +50,9 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
     BmComboboxComponent,
   ],
   template: `
-    <div class="max-w-[1240px] w-full mx-auto pb-12">
+    <div
+      class="max-w-[1400px] w-full mx-auto space-y-4 font-sans text-slate-900 pb-12 px-4 sm:px-6"
+    >
       <!-- Page Header -->
       <bm-page-header
         [title]="isEditMode() ? 'Edit Property' : 'Add Property Asset'"
@@ -60,7 +62,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
             : 'Register a new property in the current branch'
         "
       >
-        <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-xs font-semibold">
+        <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-xs">
           Cancel
         </a>
       </bm-page-header>
@@ -70,16 +72,16 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
       } @else if (error()) {
         <bm-error-state [message]="error()!" (retry)="loadProperty()"></bm-error-state>
       } @else {
-        <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()" class="space-y-6">
+        <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()" class="space-y-4">
           <!-- Top Server Error Alert -->
           @if (serverError()) {
             <div
               role="alert"
-              class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-3 shadow-xs"
+              class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-800 flex items-start gap-2.5 shadow-2xs"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 text-rose-600 shrink-0 mt-0.5"
+                class="h-4 w-4 text-rose-600 shrink-0 mt-0.5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -93,328 +95,293 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                 />
               </svg>
               <div>
-                <div class="font-semibold text-rose-900 mb-0.5">Submission Error</div>
+                <div class="font-bold text-rose-900">Submission Error</div>
                 <div>{{ serverError() }}</div>
               </div>
             </div>
           }
 
-          <!-- SECTION 1: Property Owner Assignment -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
+          <!-- GRID ROW 1: OWNER & IDENTITY + CLASSIFICATION & AREA -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+            <!-- SECTION 01: Owner & Asset Identity -->
+            <div class="lg:col-span-6 bm-card p-5 space-y-3">
+              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Property Owner Assignment
-                </h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Assign master property owner for asset isolation and contract routing
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label
-                for="property-owner"
-                class="block text-[13px] font-semibold text-slate-800 mb-2"
-              >
-                Property Owner <span class="text-rose-600 font-bold ml-0.5">*</span>
-              </label>
-              <bm-combobox
-                inputId="property-owner"
-                ariaLabel="Property Owner"
-                formControlName="owner_customer_id"
-                [options]="ownerOptions()"
-                [locked]="ownerPrefilled()"
-                placeholder="Search or select property owner..."
-                searchPlaceholder="Search owner by name, code, phone..."
-                [invalid]="isFieldInvalid('owner_customer_id')"
-                (searchChange)="loadOwners($event)"
-              ></bm-combobox>
-              @if (isFieldInvalid('owner_customer_id')) {
-                <span
-                  id="owner_customer_id-error"
-                  class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
-                >
-                  Property owner selection is required.
-                </span>
-              }
-            </div>
-          </div>
-
-          <!-- SECTION 2: Asset Details & Classification -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Asset Details & Classification
-                </h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Property identification and classification
-                </p>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-              <!-- Property Code -->
-              <div>
-                <label
-                  for="property-code"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
-                >
-                  <span>Generated Property Code</span>
-                  <span class="text-[11px] text-slate-600 font-normal">System generated</span>
-                </label>
-                <input
-                  id="property-code"
-                  type="text"
-                  formControlName="property_code"
-                  placeholder="Generated from branch, emirate, building, unit, and type"
-                  readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none placeholder:text-slate-500 placeholder:font-normal focus:outline-none"
-                />
+                  01
+                </div>
+                <h2 class="text-sm font-extrabold text-slate-900">Owner & Asset Identity</h2>
               </div>
 
-              <!-- Unit Number -->
-              <div>
-                <label
-                  for="property-unit-number"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Unit No <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_15rem] gap-2">
-                  <input
-                    id="property-unit-number"
-                    type="text"
-                    formControlName="unit_number"
-                    placeholder="e.g. 101 or Villa 12"
-                    [attr.aria-invalid]="isFieldInvalid('unit_number')"
-                    aria-describedby="unit_number-error"
-                    [class.border-rose-400]="isFieldInvalid('unit_number')"
-                    class="bm-input h-11 w-full text-sm font-medium"
-                  />
-                  <select
-                    id="property-unit-number-type"
-                    formControlName="unit_number_type"
-                    aria-label="Unit number type"
-                    class="bm-input h-11 w-full text-sm font-medium"
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <!-- Property Owner -->
+                <div class="sm:col-span-2">
+                  <label
+                    for="property-owner"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    @for (option of unitNumberTypeOptions; track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
-                    }
+                    Property Owner <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <bm-combobox
+                    inputId="property-owner"
+                    ariaLabel="Property Owner"
+                    formControlName="owner_customer_id"
+                    [options]="ownerOptions()"
+                    [locked]="ownerPrefilled()"
+                    placeholder="Search or select property owner..."
+                    searchPlaceholder="Search owner by name, code, phone..."
+                    [invalid]="isFieldInvalid('owner_customer_id')"
+                    (searchChange)="loadOwners($event)"
+                  ></bm-combobox>
+                  @if (isFieldInvalid('owner_customer_id')) {
+                    <span
+                      id="owner_customer_id-error"
+                      class="text-[11px] font-semibold text-rose-600 mt-1 block"
+                    >
+                      Property owner selection is required.
+                    </span>
+                  }
+                </div>
+
+                <!-- Property Code -->
+                <div>
+                  <label
+                    for="property-code"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1 flex items-center justify-between"
+                  >
+                    <span>Property Code</span>
+                    <span class="text-[10px] text-slate-500 font-normal normal-case">Auto</span>
+                  </label>
+                  <input
+                    id="property-code"
+                    type="text"
+                    formControlName="property_code"
+                    placeholder="Auto-generated on save"
+                    readonly
+                    class="bm-input bg-slate-50 text-slate-600 font-semibold tabular-nums cursor-not-allowed select-none"
+                  />
+                </div>
+
+                <!-- Building / Complex Name -->
+                <div>
+                  <label
+                    for="property-building-name"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Building / Complex Name <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <input
+                    id="property-building-name"
+                    type="text"
+                    formControlName="building_name"
+                    placeholder="Building A / Al Madeena Tower"
+                    [attr.aria-invalid]="isFieldInvalid('building_name')"
+                    aria-describedby="building_name-error"
+                    [class.border-rose-400]="isFieldInvalid('building_name')"
+                    class="bm-input"
+                  />
+                  @if (isFieldInvalid('building_name')) {
+                    <span
+                      id="building_name-error"
+                      class="text-[11px] font-semibold text-rose-600 mt-1 block"
+                    >
+                      Building name is required.
+                    </span>
+                  }
+                </div>
+
+                <!-- Unit Number -->
+                <div class="sm:col-span-2">
+                  <label
+                    for="property-unit-number"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Unit No <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_13rem] gap-2">
+                    <input
+                      id="property-unit-number"
+                      type="text"
+                      formControlName="unit_number"
+                      placeholder="e.g. 101 or Villa 12"
+                      [attr.aria-invalid]="isFieldInvalid('unit_number')"
+                      aria-describedby="unit_number-error"
+                      [class.border-rose-400]="isFieldInvalid('unit_number')"
+                      class="bm-input"
+                    />
+                    <select
+                      id="property-unit-number-type"
+                      formControlName="unit_number_type"
+                      aria-label="Unit number type"
+                      class="bm-input"
+                    >
+                      @for (option of unitNumberTypeOptions; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (isFieldInvalid('unit_number')) {
+                    <span
+                      id="unit_number-error"
+                      class="text-[11px] font-semibold text-rose-600 mt-1 block"
+                    >
+                      Unit number is required.
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 02: Classification & Specifications -->
+            <div class="lg:col-span-6 bm-card p-5 space-y-3">
+              <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
+                >
+                  02
+                </div>
+                <h2 class="text-sm font-extrabold text-slate-900">Classification & Specifications</h2>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <!-- Property Type -->
+                <div>
+                  <label
+                    for="property-type"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Property Type <span class="text-rose-600 ml-0.5">*</span>
+                  </label>
+                  <select id="property-type" formControlName="property_type" class="bm-input">
+                    <option value="apartment">Apartment</option>
+                    <option value="building">Building</option>
+                    <option value="flats">Flats</option>
+                    <option value="villa">Villa</option>
+                    <option value="shop">Shop</option>
+                    <option value="store">Store</option>
+                    <option value="office">Office</option>
+                    <option value="bedspace">Bedspace</option>
+                    <option value="labor_camp">Labor Camp</option>
+                    <option value="warehouse">Warehouse</option>
+                    <option value="workshop">Workshop</option>
+                    <option value="land">Land</option>
+                    <option value="garage">Garage</option>
                   </select>
                 </div>
-                @if (isFieldInvalid('unit_number')) {
-                  <span
-                    id="unit_number-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+
+                <!-- Usage -->
+                <div>
+                  <label
+                    for="property-usage"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    Unit number is required.
-                  </span>
-                }
-              </div>
+                    Usage
+                  </label>
+                  <select id="property-usage" formControlName="usage" class="bm-input">
+                    <option value="">Select usage</option>
+                    <option value="residential">Residential</option>
+                    <option value="commercial">Commercial</option>
+                    <option value="residential_commercial">Residential/Commercial</option>
+                    <option value="others">Others</option>
+                  </select>
+                </div>
 
-              <!-- Building / Complex Name -->
-              <div>
-                <label
-                  for="property-building-name"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Building / Complex Name <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <input
-                  id="property-building-name"
-                  type="text"
-                  formControlName="building_name"
-                  placeholder="Building A / Al Madeena Tower"
-                  [attr.aria-invalid]="isFieldInvalid('building_name')"
-                  aria-describedby="building_name-error"
-                  [class.border-rose-400]="isFieldInvalid('building_name')"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-                @if (isFieldInvalid('building_name')) {
-                  <span
-                    id="building_name-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                <!-- Plot Number -->
+                <div class="sm:col-span-2">
+                  <label
+                    for="property-plot-number"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    Building name is required.
-                  </span>
-                }
-              </div>
+                    Plot Number
+                  </label>
+                  <input
+                    id="property-plot-number"
+                    type="text"
+                    formControlName="plot_number"
+                    placeholder="e.g. 42"
+                    class="bm-input"
+                  />
+                </div>
 
-              <!-- Plot Number -->
-              <div>
-                <label
-                  for="property-plot-number"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Plot Number
-                </label>
-                <input
-                  id="property-plot-number"
-                  type="text"
-                  formControlName="plot_number"
-                  placeholder="e.g. 42"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                />
-              </div>
-
-              <!-- Property Type -->
-              <div>
-                <label
-                  for="property-type"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Property Type <span class="text-rose-600 font-bold ml-0.5">*</span>
-                </label>
-                <select
-                  id="property-type"
-                  formControlName="property_type"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                >
-                  <option value="apartment">Apartment</option>
-                  <option value="building">Building</option>
-                  <option value="flats">Flats</option>
-                  <option value="villa">Villa</option>
-                  <option value="shop">Shop</option>
-                  <option value="store">Store</option>
-                  <option value="office">Office</option>
-                  <option value="bedspace">Bedspace</option>
-                  <option value="labor_camp">Labor Camp</option>
-                  <option value="warehouse">Warehouse</option>
-                  <option value="workshop">Workshop</option>
-                  <option value="land">Land</option>
-                  <option value="garage">Garage</option>
-                </select>
-              </div>
-
-              <!-- Usage -->
-              <div>
-                <label
-                  for="property-usage"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Usage
-                </label>
-                <select
-                  id="property-usage"
-                  formControlName="usage"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                >
-                  <option value="">Select usage</option>
-                  <option value="residential">Residential</option>
-                  <option value="commercial">Commercial</option>
-                  <option value="residential_commercial">Residential/Commercial</option>
-                  <option value="others">Others</option>
-                </select>
-              </div>
-
-              <!-- Gross Area (sq ft) -->
-              <div>
-                <label
-                  for="property-area"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
-                >
-                  Gross Area (sq ft)
-                </label>
-                <input
-                  id="property-area"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  formControlName="area"
-                  placeholder="e.g. 1250"
-                  [attr.aria-invalid]="isFieldInvalid('area')"
-                  aria-describedby="property-area-error"
-                  [class.border-rose-400]="isFieldInvalid('area')"
-                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
-                />
-                @if (isFieldInvalid('area')) {
-                  <span
-                    id="property-area-error"
-                    class="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1"
+                <!-- Gross Area -->
+                <div>
+                  <label
+                    for="property-area"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                   >
-                    Area must be 0 or greater.
-                  </span>
-                }
+                    Gross Area
+                  </label>
+                  <input
+                    id="property-area"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    formControlName="area"
+                    placeholder="e.g. 1250"
+                    [attr.aria-invalid]="isFieldInvalid('area')"
+                    aria-describedby="property-area-error"
+                    [class.border-rose-400]="isFieldInvalid('area')"
+                    class="bm-input tabular-nums"
+                  />
+                  @if (isFieldInvalid('area')) {
+                    <span
+                      id="property-area-error"
+                      class="text-[11px] font-semibold text-rose-600 mt-1 block"
+                    >
+                      Area must be 0 or greater.
+                    </span>
+                  }
+                </div>
+
+                <!-- Area Unit -->
+                <div>
+                  <label
+                    for="property-area-unit"
+                    class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Area Unit
+                  </label>
+                  <select id="property-area-unit" formControlName="area_unit" class="bm-input">
+                    <option value="">Not specified</option>
+                    <option value="sqft">SQFT</option>
+                    <option value="sqm">SQM</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- SECTION 3: Units -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
-              <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
+          <!-- SECTION 03: Units -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <div
+                  class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
                 >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                  />
-                </svg>
+                  03
+                </div>
+                <div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Units</h2>
+                  <p class="text-[11px] text-slate-600">
+                    Add at least one unit, then enter its number and Premise ID / Account No.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">Units</h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Add at least one unit, then enter its number and Premise ID / Account No.
-                </p>
-              </div>
+              <span
+                class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums"
+              >
+                {{ roomRows().length }}
+              </span>
             </div>
-            <div class="flex flex-wrap items-end gap-3">
+
+            <div class="flex flex-wrap items-end gap-3 text-xs">
               <div class="w-full max-w-[180px]">
                 <label
                   for="property-unit-count"
-                  class="block text-xs font-semibold text-slate-700 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
-                  Number of units
+                  Number of Units
                 </label>
                 <input
                   id="property-unit-count"
@@ -423,34 +390,35 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   max="500"
                   formControlName="room_count"
                   (change)="syncRoomCount()"
-                  class="bm-input h-11 w-full text-sm font-medium tabular-nums"
+                  class="bm-input tabular-nums"
                 />
               </div>
               <button
                 type="button"
                 (click)="addRoom()"
-                class="h-11 shrink-0 px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm font-semibold hover:bg-emerald-100 transition cursor-pointer"
+                class="bm-btn bm-btn-secondary text-xs border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 shrink-0"
               >
-                + Add unit
+                + Add Unit
               </button>
             </div>
             @if (isFieldInvalid('room_count')) {
-              <p class="mt-2 text-xs font-medium text-rose-600" role="alert">
+              <p class="text-[11px] font-semibold text-rose-600" role="alert">
                 Add at least one unit to create this property.
               </p>
             }
+
             @if (roomRows().length > 0) {
-              <div formArrayName="rooms" class="mt-5 space-y-3">
+              <div formArrayName="rooms" class="space-y-2.5 pt-1">
                 @for (unit of roomRows().controls; track unit; let i = $index) {
                   <div
                     [formGroupName]="i"
-                    class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 sm:p-4 hover:border-emerald-300/70 transition space-y-3"
+                    class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3.5 hover:border-emerald-300/70 transition space-y-2.5"
                   >
                     <div
-                      class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70"
+                      class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70"
                     >
                       <span
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold tabular-nums"
+                        class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold tabular-nums"
                       >
                         Unit #{{ i + 1 }}
                       </span>
@@ -459,7 +427,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                         (click)="removeRoom(i)"
                         title="Remove unit"
                         [attr.aria-label]="'Remove unit ' + (i + 1)"
-                        class="min-h-9 px-2.5 text-rose-700 bg-rose-50 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold transition cursor-pointer"
+                        class="min-h-8 px-2.5 text-rose-700 bg-rose-50 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/60 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -480,11 +448,11 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                       </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-start">
                       <div>
                         <label
                           [for]="'unit-type-' + i"
-                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                          class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                         >
                           Unit Type
                         </label>
@@ -492,30 +460,32 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                           [id]="'unit-type-' + i"
                           formControlName="unit_type"
                           [attr.aria-label]="'Unit ' + (i + 1) + ' type'"
-                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                          class="bm-input bg-white"
                         >
                           @for (option of unitTypeOptions; track option.value) {
                             <option [value]="option.value">{{ option.label }}</option>
                           }
                         </select>
                       </div>
+
                       <div>
                         <label
                           [for]="'unit-number-' + i"
-                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                          class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                         >
-                          Unit No. <span class="text-rose-600 font-bold ml-0.5">*</span>
+                          Unit No. <span class="text-rose-600 ml-0.5">*</span>
                         </label>
                         <input
                           [id]="'unit-number-' + i"
+                          type="text"
                           formControlName="room_number"
                           [attr.aria-label]="'Unit ' + (i + 1) + ' number'"
                           [attr.aria-invalid]="isRoomFieldInvalid(i, 'room_number')"
                           [class.border-rose-400]="isRoomFieldInvalid(i, 'room_number')"
-                          class="bm-input h-10 w-full bg-white text-sm font-medium"
+                          class="bm-input bg-white"
                         />
                         @if (isRoomFieldInvalid(i, 'room_number')) {
-                          <span class="text-xs font-medium text-rose-600 mt-1 block">
+                          <span class="text-[11px] font-semibold text-rose-600 mt-1 block">
                             Unit number is required.
                           </span>
                         }
@@ -524,18 +494,18 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                       <div class="sm:col-span-2">
                         <label
                           [for]="'unit-details-' + i"
-                          class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                          class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                         >
                           Premise ID / Account No
                         </label>
-                        <textarea
+                        <input
                           [id]="'unit-details-' + i"
+                          type="text"
                           formControlName="details"
                           [attr.aria-label]="'Unit ' + (i + 1) + ' premise ID or account number'"
-                          rows="2"
                           placeholder="Enter the premise ID or account number"
-                          class="bm-input w-full bg-white text-sm font-medium"
-                        ></textarea>
+                          class="bm-input bg-white"
+                        />
                       </div>
                     </div>
                   </div>
@@ -544,50 +514,23 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
             }
           </div>
 
-          <!-- SECTION 4: Location & Address -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 04: Location & Address -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
+                04
               </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Location & Address
-                </h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Physical location, street address, and emirate
-                </p>
-              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Location & Address</h2>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <!-- Address Line 1 -->
-              <div class="md:col-span-3">
+              <div>
                 <label
                   for="property-address-1"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
                   Address Line 1
                 </label>
@@ -595,16 +538,16 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   id="property-address-1"
                   type="text"
                   formControlName="address_line_1"
-                  placeholder="Street address or physical property location"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  placeholder="Street address or physical location"
+                  class="bm-input"
                 />
               </div>
 
               <!-- Address Line 2 -->
-              <div class="md:col-span-3">
+              <div>
                 <label
                   for="property-address-2"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
                   Address Line 2
                 </label>
@@ -613,15 +556,15 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   type="text"
                   formControlName="address_line_2"
                   placeholder="Area, community, or PO Box (optional)"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input"
                 />
               </div>
 
               <!-- Landmark -->
-              <div class="md:col-span-3">
+              <div>
                 <label
                   for="property-landmark"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
                   Landmark
                 </label>
@@ -630,7 +573,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   type="text"
                   formControlName="landmark"
                   placeholder="e.g. Near Central Park"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input"
                 />
               </div>
 
@@ -638,7 +581,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="property-city"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
                   City
                 </label>
@@ -647,7 +590,7 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   type="text"
                   formControlName="city"
                   placeholder="Dubai"
-                  class="bm-input h-11 w-full text-sm font-medium"
+                  class="bm-input"
                 />
               </div>
 
@@ -655,15 +598,11 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="property-emirate"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
                 >
                   Emirate
                 </label>
-                <select
-                  id="property-emirate"
-                  formControlName="state_or_emirate"
-                  class="bm-input h-11 w-full text-sm font-medium"
-                >
+                <select id="property-emirate" formControlName="state_or_emirate" class="bm-input">
                   <option value="">Select emirate</option>
                   @for (emirate of emirates; track emirate) {
                     <option [value]="emirate">{{ emirate }}</option>
@@ -675,10 +614,10 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
               <div>
                 <label
                   for="property-country"
-                  class="block text-[13px] font-semibold text-slate-800 mb-2 flex items-center justify-between"
+                  class="block text-[11px] font-bold uppercase text-slate-600 mb-1 flex items-center justify-between"
                 >
                   <span>Country</span>
-                  <span class="text-[11px] text-slate-600 font-normal">Fixed (UAE)</span>
+                  <span class="text-[10px] text-slate-500 font-normal normal-case">Fixed (UAE)</span>
                 </label>
                 <input
                   id="property-country"
@@ -686,75 +625,58 @@ import { UAE_EMIRATES } from '../../shared/utils/uae-formatters';
                   formControlName="country_code"
                   placeholder="AE"
                   readonly
-                  class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 text-sm font-semibold tabular-nums cursor-not-allowed select-none focus:outline-none"
+                  class="bm-input bg-slate-50 text-slate-600 font-semibold tabular-nums cursor-not-allowed select-none"
                 />
               </div>
             </div>
           </div>
 
-          <!-- SECTION 5: Notes & Specifications -->
-          <div class="bm-card p-6 lg:p-7">
-            <div class="flex items-center gap-3 pb-4 mb-6 border-b border-slate-100">
+          <!-- SECTION 05: Notes & Specifications -->
+          <div class="bm-card p-5 space-y-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
               <div
-                class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"
+                class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
+                05
               </div>
-              <div>
-                <h3 class="text-lg font-semibold text-slate-900 tracking-tight">
-                  Notes & Specifications
-                </h3>
-                <p class="text-xs text-slate-600 font-normal">
-                  Internal operational notes, specifications, or key details
-                </p>
-              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">Notes & Specifications</h2>
             </div>
 
-            <div>
-              <label for="property-notes" class="sr-only">Notes & Specifications</label>
+            <div class="text-xs">
+              <label
+                for="property-notes"
+                class="block text-[11px] font-bold uppercase text-slate-600 mb-1"
+              >
+                Notes
+              </label>
               <textarea
                 id="property-notes"
                 formControlName="notes"
-                aria-label="Property notes and specifications"
                 rows="3"
                 placeholder="Add any internal property specifications, key handover instructions, or notes..."
-                class="bm-input w-full p-3.5 text-sm font-medium leading-relaxed"
+                class="bm-input resize-y"
               ></textarea>
             </div>
           </div>
 
           <!-- STICKY ACTION BAR -->
           <div
-            class="sticky bottom-4 z-10 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/90 shadow-lg flex items-center justify-between mt-8"
+            class="sticky bottom-3 z-10 bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-slate-200/90 shadow-md flex items-center justify-between mt-6"
           >
             <div class="text-xs text-slate-600 font-medium hidden sm:block">
               <span class="font-semibold">Status:</span>
               {{ isEditMode() ? 'Editing existing property asset' : 'Drafting new property asset' }}
             </div>
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-              <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-sm"> Cancel </a>
+            <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <a routerLink="/app/properties" class="bm-btn bm-btn-secondary text-xs"> Cancel </a>
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
-                class="bm-btn bm-btn-primary text-sm flex items-center gap-2"
+                class="bm-btn bm-btn-primary text-xs flex items-center gap-1.5"
               >
                 @if (isSubmitting()) {
                   <svg
-                    class="animate-spin -ml-1 h-4 w-4 text-white"
+                    class="animate-spin -ml-1 h-3.5 w-3.5 text-white"
                     fill="none"
                     viewBox="0 0 24 24"
                     aria-hidden="true"
@@ -829,6 +751,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
     property_type: ['apartment' as PropertyType, Validators.required],
     building_name: ['', Validators.required],
     area: ['', [Validators.min(0)]],
+    area_unit: ['sqft' as 'sqft' | 'sqm' | ''],
     landmark: [''],
     address_line_1: [''],
     address_line_2: [''],
@@ -957,6 +880,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
             property_type: p.property_type,
             building_name: p.building_name || '',
             area: p.area !== null && p.area !== undefined ? String(p.area) : '',
+            area_unit: p.area_unit || '',
             landmark: p.landmark || '',
             address_line_1: p.address_line_1 || '',
             address_line_2: p.address_line_2 || '',
@@ -1010,6 +934,7 @@ export class PropertyFormComponent implements OnInit, HasUnsavedChanges {
       property_type: val.property_type as PropertyType,
       building_name: val.building_name || null,
       area: areaVal !== null && !Number.isNaN(areaVal) ? areaVal : null,
+      area_unit: val.area_unit || null,
       landmark: val.landmark || null,
       address_line_1: val.address_line_1 || null,
       address_line_2: val.address_line_2 || null,

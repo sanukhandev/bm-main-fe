@@ -931,7 +931,7 @@ export class BmAgreementPrintSheetComponent {
     const representativeIdentity = customer?.representative?.identity_no;
     return representativeIdentity
       ? `${representativeIdentity} (L)`
-      : `${this.display(customer?.identity_no)} (O)`;
+      : `${this.display(customer?.identity_no || customer?.company_registration_no)} (O)`;
   }
 
   ownerRepresentativePhone(): string {

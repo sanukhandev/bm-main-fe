@@ -620,6 +620,14 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(component.depositPaymentMode).toBe('Cash, Cheque');
   });
 
+  it('prints the owner company registration when no personal identity is available', () => {
+    const component = fixture.componentInstance;
+    component.firstParty = {
+      customer: { ...customer, customer_type: 'organization', identity_no: null, company_registration_no: 'LIC-123' },
+    };
+    expect(component.ownerRepresentativeIdentity()).toContain('LIC-123');
+  });
+
   it('aligns party values with the reference column order', () => {
     const component = fixture.componentInstance as any;
     component.agreement = agreement;

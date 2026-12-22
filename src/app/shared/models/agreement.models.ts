@@ -138,6 +138,7 @@ export interface OwnerAgreement {
   cheque_type?: 'dated' | 'undated' | null;
   electricity_account_no?: string | null;
   premise_id?: string | null;
+  parking_no?: string | null;
   purpose?: AgreementPurpose | null;
   furniture_provided?: string | null;
   terms_text?: string | null;
@@ -199,6 +200,7 @@ export interface TenantAgreement {
   cheque_type?: 'dated' | 'undated' | null;
   electricity_account_no?: string | null;
   premise_id?: string | null;
+  parking_no?: string | null;
   purpose?: AgreementPurpose | null;
   furniture_provided?: string | null;
   terms_text?: string | null;

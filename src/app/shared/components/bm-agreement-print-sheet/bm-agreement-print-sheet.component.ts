@@ -156,10 +156,10 @@ const AGREEMENT_PRINT_STYLES = `
               <tr>
                 <th>Owner Name / اسم المالك</th>
                 <th>Leaser Name / اسم المؤجر</th>
-                <th>Address / العنوان</th>
                 <th>License / ID No / رقم<br />الرخصة/الهوية</th>
                 <th>Contact / التواصل</th>
                 <th>Email Id</th>
+                <th>Address / العنوان</th>
               </tr>
             </thead>
             <tbody>
@@ -170,10 +170,10 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>
                   <strong>{{ ownerLeaserName() }}</strong>
                 </td>
-                <td>{{ partyAddress(firstParty, !isOwnerAgreement) }}</td>
                 <td>{{ ownerRepresentativeIdentity() }}</td>
                 <td>{{ ownerRepresentativePhone() }}</td>
                 <td>{{ ownerRepresentativeEmail() }}</td>
+                <td>{{ partyAddress(firstParty, !isOwnerAgreement) }}</td>
               </tr>
             </tbody>
           </table>
@@ -185,9 +185,9 @@ const AGREEMENT_PRINT_STYLES = `
             <thead>
               <tr>
                 <th>Leaser Name / اسم المؤجر</th>
-                <th>Address / العنوان</th>
                 <th>License / ID No / رقم الرخصة/الهوية</th>
                 <th>Contact / التواصل</th>
+                <th>Address / العنوان</th>
               </tr>
             </thead>
             <tbody>
@@ -195,9 +195,9 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>
                   <strong>{{ branchBusinessName() }}</strong>
                 </td>
-                <td>{{ branchBusinessAddress() }}</td>
                 <td>{{ branchBusinessLicense() }}</td>
                 <td>{{ branchBusinessContact() }}</td>
+                <td>{{ branchBusinessAddress() }}</td>
               </tr>
             </tbody>
           </table>
@@ -211,9 +211,9 @@ const AGREEMENT_PRINT_STYLES = `
             <thead>
               <tr>
                 <th>Tenant Name / اسم المستأجر</th>
-                <th>Address / العنوان</th>
                 <th>License / ID No / رقم الرخصة/الهوية</th>
                 <th>Contact / التواصل</th>
+                <th>Address / العنوان</th>
               </tr>
             </thead>
             <tbody>
@@ -221,9 +221,9 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>
                   <strong>{{ branchBusinessName() }}</strong>
                 </td>
-                <td>{{ branchBusinessAddress() }}</td>
                 <td>{{ branchBusinessLicense() }}</td>
                 <td>{{ branchBusinessContact() }}</td>
+                <td>{{ branchBusinessAddress() }}</td>
               </tr>
             </tbody>
           </table>
@@ -257,14 +257,15 @@ const AGREEMENT_PRINT_STYLES = `
         <h2>LEASED PROPERTY / العقار المؤجر</h2>
         <table class="print-table property-table">
           <colgroup>
-            <col style="width: 15%" /><col style="width: 10%" />
+            <col style="width: 15%" /><col span="2" style="width: 10%" />
             <col style="width: 10%" /><col style="width: 10%" /><col style="width: 10%" />
             <col style="width: 10%" /><col style="width: 11%" /><col style="width: 24%" />
           </colgroup>
           <thead>
             <tr>
               <th>Category</th>
-              <th>Number of Units</th>
+              <th>Number of Units / Room</th>
+              <th>Unit No / Makkani No</th>
               <th>PLOT NO:</th>
               <th>{{ isOwnerAgreement ? 'File no' : 'FILE NO' }}</th>
               <th>Usage</th>
@@ -282,6 +283,7 @@ const AGREEMENT_PRINT_STYLES = `
                 <td>
                   {{ propertyUnitsCount(property) }}
                 </td>
+                <td>{{ propertyUnitNumbers(property) }}</td>
                 <td>{{ getPropertyField(property, 'plot_number') }}</td>
                 <td>{{ display(agreement.file_no) }}</td>
                 <td>{{ formatPropertyUsage(getPropertyField(property, 'usage')) }}</td>
@@ -291,7 +293,7 @@ const AGREEMENT_PRINT_STYLES = `
               </tr>
             } @empty {
               <tr class="empty-row">
-                <td colspan="8">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
+                <td colspan="9">No property details recorded / لا توجد تفاصيل عقار مسجلة</td>
               </tr>
             }
           </tbody>
@@ -299,7 +301,7 @@ const AGREEMENT_PRINT_STYLES = `
       </section>
 
       <section class="print-section">
-        <h2>UTILITIES &amp; FURNISHING / الخدمات والأثاث</h2>
+        <h2>UTILITIES, FURNISHING &amp; PARKING / الخدمات والأثاث</h2>
         <table class="print-table">
           <thead>
             <tr>
@@ -307,6 +309,7 @@ const AGREEMENT_PRINT_STYLES = `
               <th>Sewage / الصرف الصحي</th>
               <th>Air Conditioning / التكييف</th>
               <th>Furniture / الأثاث</th>
+              <th>Parking No / رقم الموقف</th>
             </tr>
           </thead>
           <tbody>
@@ -315,11 +318,18 @@ const AGREEMENT_PRINT_STYLES = `
               <td>{{ payerLabel(agreement.sewage_payer) }}</td>
               <td>{{ inclusionLabel(agreement.air_conditioning) }}</td>
               <td>{{ furnishingLabel(agreement.furnishing_status) }}</td>
+              <td>{{ display(agreement.parking_no) }}</td>
             </tr>
-            @if (agreement.electricity_account_no) {
-              <tr><td colspan="4"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }}</td></tr>
+            @if (utilityPayerDetails) {
+              <tr><td colspan="5"><b>Utilities by property / الخدمات حسب العقار:</b> {{ utilityPayerDetails }}</td></tr>
             }
-            <tr><td colspan="4"><b>Premise ID / Account No / رقم الموقع والحساب:</b> {{ premiseIds() }}</td></tr>
+            @if (unitUtilityDetails) {
+              <tr><td colspan="5"><b>Unit utility details / تفاصيل خدمات الوحدات:</b> {{ unitUtilityDetails }}</td></tr>
+            }
+            @if (agreement.electricity_account_no) {
+              <tr><td colspan="5"><b>Electricity &amp; Water A/C No / رقم الحساب:</b> {{ display(agreement.electricity_account_no) }}</td></tr>
+            }
+            <tr><td colspan="5"><b>Premise ID / Account No / رقم الموقع والحساب:</b> {{ premiseIds() }}</td></tr>
           </tbody>
         </table>
       </section>
@@ -382,6 +392,7 @@ const AGREEMENT_PRINT_STYLES = `
               <th>Mode of Pay</th>
               <th>Payment Count / Frequency</th>
               <th>Deposit</th>
+              <th>Mode of Pay</th>
             </tr>
           </thead>
           <tbody>
@@ -390,10 +401,11 @@ const AGREEMENT_PRINT_STYLES = `
               <td>{{ amountInWords(agreement.total_amount) }}</td>
               <td>{{ formatPaymentMode(agreement.payment_mode) }} @if (agreement.payment_mode === 'cheque' && agreement.cheque_type) { · {{ formatStatus(agreement.cheque_type) }} }</td>
               <td>{{ paymentCountFrequency }}</td>
-              <td>{{ depositDisplay }}</td>
+              <td>{{ depositAmount }}</td>
+              <td>{{ depositPaymentMode }}</td>
             </tr>
             <tr>
-              <td colspan="5"><b>REMARKS:</b> {{ agreementTerms }}</td>
+              <td colspan="6"><b>REMARKS:</b> {{ agreementTerms }}</td>
             </tr>
           </tbody>
         </table>
@@ -733,6 +745,20 @@ export class BmAgreementPrintSheetComponent {
     return payers.length === 1 && this.unitGroups.every(group => group.payer === payers[0]) ? payers[0] : '';
   }
 
+  get utilityPayerDetails(): string {
+    if (this.effectiveElectricityPayer) return '';
+    return this.unitGroups.filter(group => group.payer)
+      .map(group => `${group.label}: ${this.payerLabel(group.payer)}`).join(' · ');
+  }
+
+  get unitUtilityDetails(): string {
+    return this.unitGroups.flatMap(group => group.units
+      .map(unit => {
+        const details = unit.extraUtilities || group.sharedUtilities;
+        return details ? `${unit.number}: ${details}` : '';
+      }).filter(Boolean)).join(' · ');
+  }
+
   propertyArea(property: PrintableProperty): string {
     const value = this.propertyValue(property);
     return value.area == null || value.area === '' ? '—' : [value.area, value.area_unit?.toUpperCase()].filter(Boolean).join(' ');
@@ -756,7 +782,7 @@ export class BmAgreementPrintSheetComponent {
         .map((room) => room.details || '')
         .filter(Boolean);
     });
-    return [...roomDetails, this.agreement.premise_id || '', this.agreement.electricity_account_no || '']
+    return [...roomDetails, this.agreement.premise_id || '']
       .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
       .flatMap(value => value.split(',').map(item => item.trim()).filter(Boolean))
       .filter((value, index, values) => values.indexOf(value) === index)
@@ -773,15 +799,14 @@ export class BmAgreementPrintSheetComponent {
   }
 
   get depositAmount(): string {
+    if (!this.agreement.installments && !this.agreement.additional_payments) return '—';
     const total = this.depositLines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
     return total > 0 ? this.money(total.toFixed(2)) : 'NIL';
   }
 
-  get depositDisplay(): string {
-    const mode = this.isOwnerAgreement
-      ? this.depositLines.find((line) => line.payment_mode)?.payment_mode
-      : null;
-    return mode ? `${this.depositAmount} (${this.formatPaymentMode(mode)})` : this.depositAmount;
+  get depositPaymentMode(): string {
+    const modes = [...new Set(this.depositLines.map(line => line.payment_mode).filter((mode): mode is string => !!mode))];
+    return modes.map(mode => this.formatPaymentMode(mode)).join(', ') || '—';
   }
 
   private get depositLines(): Array<{ amount: string | number; payment_mode?: string }> {
@@ -797,6 +822,20 @@ export class BmAgreementPrintSheetComponent {
 
   displayPaymentParticulars(value: string): string {
     return this.display(value.replace(/security deposit/gi, 'Deposit'));
+  }
+
+  propertyUnitNumbers(property: PrintableProperty): string {
+    const value = this.propertyValue(property);
+    const group = buildPrintableUnits([property], this.isOwnerAgreement)[0];
+    const numbers = group.units.map(unit => unit.number).filter(number => number !== '—');
+    const reference = value.unit_number?.trim();
+    if (reference && !numbers.includes(reference)) {
+      const label = value.unit_number_type === 'makkani' ? 'Makkani No' :
+        value.unit_number_type === 'title_deed' ? 'Title Deed No' :
+        value.unit_number_type === 'property' ? 'Property No' : 'Unit No';
+      numbers.push(`${label}: ${reference}`);
+    }
+    return numbers.join(', ') || '—';
   }
 
   propertyUnitsCount(property: PrintableProperty): string {
@@ -859,7 +898,7 @@ export class BmAgreementPrintSheetComponent {
   }
 
   branchBusinessName(): string {
-    return this.branch?.legal_name?.trim() || this.business.name;
+    return this.display(this.branch?.legal_name?.trim() || this.branch?.name);
   }
 
   branchBusinessAddress(): string {
@@ -869,15 +908,15 @@ export class BmAgreementPrintSheetComponent {
       this.branch?.city,
       this.branch?.state_or_emirate,
     ].filter(Boolean).join(', ');
-    return address || this.business.address;
+    return address || '—';
   }
 
   branchBusinessLicense(): string {
-    return this.branch?.license_id?.trim() || this.business.licenseId;
+    return this.display(this.branch?.license_id?.trim());
   }
 
   branchBusinessContact(): string {
-    return this.branch?.phone?.trim() || this.business.contact;
+    return this.display(this.branch?.phone?.trim());
   }
 
   ownerLeaserName(): string {
@@ -892,7 +931,7 @@ export class BmAgreementPrintSheetComponent {
     const representativeIdentity = customer?.representative?.identity_no;
     return representativeIdentity
       ? `${representativeIdentity} (L)`
-      : `${this.display(customer?.identity_no)} (O)`;
+      : `${this.display(customer?.identity_no || customer?.company_registration_no)} (O)`;
   }
 
   ownerRepresentativePhone(): string {

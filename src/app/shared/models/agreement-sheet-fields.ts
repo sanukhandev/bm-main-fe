@@ -79,5 +79,9 @@ export const AGREEMENT_SHEET_INPUTS = [
   {
     "key": "premise_id",
     "label": "Premise ID"
+  },
+  {
+    "key": "parking_no",
+    "label": "Parking number"
   }
 ] as const;

@@ -168,12 +168,12 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).not.toContain('Dubai Branch');
     expect(text).toContain('Baithul Madeena Real Estate Dubai');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
-    expect(fixture.nativeElement.querySelector('.unit-summary')).not.toBeNull();
-    expect(text).toContain('UNITS / الوحدات');
-    expect(text).toContain('Selected unit details unavailable');
+    expect(fixture.nativeElement.querySelector('.property-table')).not.toBeNull();
+    expect(text).toContain('Number of Units / Room');
+    expect(text).toContain('Unit No / Makkani No');
     expect(text).toContain('Business Bay, Dubai, Dubai');
     expect(text).toContain('If the lease contract includes electricity and water');
-    expect(text).toContain('Unit No:');
+    expect(text).toContain('Unit No / Makkani No');
     expect(text).toContain('FILE NO');
     expect(text).toContain('PLOT NO');
     expect(text).toContain('Usage');
@@ -237,7 +237,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('OWNER DETAILS / بيانات المالك');
     expect(text).toContain('Gurpreet Singh Surinder Singh');
     expect(text).toContain('Baithul Madeena Real Estate Dubai');
-    expect(fixture.nativeElement.querySelector('.unit-summary')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.property-table')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.tenant-services-table')).toBeNull();
     expect(text).toContain(
       'The tenant has the right to lease the property without referring to the lessor.',
@@ -306,7 +306,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent;
-    expect(text).toContain('BAITHUL MADEENA REAL ESTATE');
+    expect(text).not.toContain('BAITHUL MADEENA REAL ESTATE');
     expect(text).toContain('Second fallback party');
     expect(text).toContain('—');
   });
@@ -403,7 +403,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(html).toContain('T-20');
     expect(html).not.toContain('Cheques No');
     expect(html).toContain('3 Rooms Villa');
-    expect(html).toContain('UNITS /');
+    expect(html).toContain('Unit No / Makkani No');
     expect(html).toContain('If the lease contract includes electricity and water');
     expect(html).toContain('Lessor Signature / Stamp');
     expect(print).toHaveBeenCalledOnce();
@@ -472,7 +472,7 @@ describe('BmAgreementPrintSheetComponent', () => {
 
     // Leased property follows the eight-column row and includes file no
     expect(text).toContain('Category');
-    expect(text).toContain('Unit No:');
+    expect(text).toContain('Unit No / Makkani No');
     expect(text).toContain('PLOT NO');
     expect(text).toContain('LAND MARK');
     expect(text).toContain('Area / المساحة');
@@ -482,16 +482,15 @@ describe('BmAgreementPrintSheetComponent', () => {
     // Room details and legacy property-level utilities payer for multiple rooms
     expect(text).toContain('E-101, G-101');
     expect(text).toContain('E-102, G-102');
-    const payerText = () => Array.from(fixture.nativeElement.querySelectorAll('.unit-summary') as NodeListOf<HTMLElement>, (el) => el.textContent);
-    expect(payerText()[0]).toContain('Tenant');
-    expect(payerText()[1]).toContain('Owner');
-
+    expect(component.utilityPayerDetails).toContain('Tenant / المستأجر');
+    expect(component.utilityPayerDetails).toContain('Lessor / المؤجر');
+    expect(component.premiseIds()).toContain('Furnished');
+    expect(component.premiseIds()).toContain('Standard');
     fixture.componentRef.setInput('agreement', { ...component.agreement, utilities_paid_by: 'tenant' });
     fixture.detectChanges();
     expect(component.effectiveElectricityPayer).toBe('tenant');
-    expect(payerText()[0]).not.toContain('Utilities paid by');
-    expect(payerText()[1]).not.toContain('Utilities paid by');
-    expect(text).toContain('UNITS / الوحدات');
+    expect(component.utilityPayerDetails).toBe('');
+    expect(text).toContain('Unit No / Makkani No');
   });
 
   it('prints selected units and agreement sheet fields for both agreement types', () => {
@@ -591,13 +590,49 @@ describe('BmAgreementPrintSheetComponent', () => {
     fonts.mockRestore();
   });
 
-  it('retains property notes in the compact unit summary', () => {
+  it('keeps internal property notes off the agreement print', () => {
     const component = fixture.componentInstance as any;
     component.agreement = agreement;
     component.isOwnerAgreement = true;
     component.properties = [{ ...property, notes: 'Property access via reception' }];
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Property access via reception');
+    expect(fixture.nativeElement.textContent).not.toContain('Property access via reception');
+  });
+
+  it('prints parking and deposit payment modes for both agreement types', () => {
+    const component = fixture.componentInstance as any;
+    component.agreement = {
+      ...agreement,
+      parking_no: 'PARK-14',
+      installments: [
+        { category: 'security', amount: 300, payment_mode: 'cash' },
+        { category: 'security', amount: 200, payment_mode: 'cheque' },
+      ],
+      additional_payments: [],
+    };
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('PARK-14');
+    expect(component.depositAmount).toBe('AED 500.00');
+    expect(component.depositPaymentMode).toBe('Cash, Cheque');
+    fixture.componentRef.setInput('isOwnerAgreement', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('PARK-14');
+    expect(component.depositPaymentMode).toBe('Cash, Cheque');
+  });
+
+  it('aligns party values with the reference column order', () => {
+    const component = fixture.componentInstance as any;
+    component.agreement = agreement;
+    component.branch = branch;
+    component.isOwnerAgreement = true;
+    component.firstParty = { name: customer.display_name, customer };
+    fixture.detectChanges();
+    const cells = Array.from(fixture.nativeElement.querySelector('.owner-party-table tbody tr').children) as HTMLElement[];
+    expect(cells[0].textContent).toContain(customer.display_name);
+    expect(cells[2].textContent).toContain(customer.identity_no);
+    expect(cells[3].textContent).toContain(customer.phone);
+    expect(cells[4].textContent).toContain(customer.email);
+    expect(cells[5].textContent).toContain('Faseel');
   });
 
   it('warns before printing when font readiness cannot be confirmed', async () => {

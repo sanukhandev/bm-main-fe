@@ -122,6 +122,22 @@ describe('BmAgreementPrintSheetComponent', () => {
     fixture = TestBed.createComponent(BmAgreementPrintSheetComponent);
   });
 
+  it('allocates space to every property and payment print column', () => {
+    const component = fixture.componentInstance;
+    component.agreement = agreement;
+    component.branch = branch;
+    component.properties = [property];
+    fixture.detectChanges();
+
+    for (const [selector, count] of [['.property-table', 9], ['.payment-table', 6]] as const) {
+      const table = (fixture.nativeElement as HTMLElement).querySelector<HTMLTableElement>(selector)!;
+      const columns = Array.from(table.querySelectorAll<HTMLTableColElement>('colgroup col'));
+      expect(columns).toHaveLength(count);
+      expect(table.querySelectorAll('thead th')).toHaveLength(count);
+      expect(columns.reduce((total, col) => total + parseFloat(col.style.width), 0)).toBe(100);
+    }
+  });
+
   it('renders branch, party, property utility, payment, and notes data for a tenant agreement', () => {
     const component = fixture.componentInstance as any;
     component.agreement = agreement;

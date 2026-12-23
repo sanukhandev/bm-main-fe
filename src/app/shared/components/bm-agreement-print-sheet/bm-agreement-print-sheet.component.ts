@@ -34,7 +34,12 @@ const AGREEMENT_PRINT_STYLES = `
   html, body { margin: 0; padding: 0; background: #fff; color: #000; }
   body { font-family: 'Noto Sans Arabic', Arial, Tahoma, sans-serif; font-size: 8.2pt; line-height: 1.3; }
   .agreement-print-sheet { display: none; background: #fff; color: #000; }
-  body.print-window { width: 210mm; }
+  body.print-window {
+    width: 210mm;
+    --cell-block: 0.75mm;
+    --cell-inline: 1mm;
+    --header-size: 7.2pt;
+  }
   body.print-window .agreement-print-sheet {
     display: flow-root;
     width: 210mm;
@@ -43,15 +48,15 @@ const AGREEMENT_PRINT_STYLES = `
     overflow-wrap: anywhere;
   }
   .print-window.fallback-fonts { font-family: Arial, Tahoma, sans-serif; }
-  .print-window .print-section { margin-top: 1.5mm; }
-  .print-window .print-table th, .print-window .print-table td { padding: 0.8mm 1.2mm; }
+  .print-window .print-section { margin-top: 1.8mm; }
+  .print-window .print-table th, .print-window .print-table td { padding: var(--cell-block) var(--cell-inline); }
   .unit-summary { border: 1px solid #000; padding: 1mm 1.5mm; font-size: 7.6pt; line-height: 1.25; overflow-wrap: anywhere; }
   .unit-summary p { margin: 0; }
   .unit-summary p + p { margin-top: 0.7mm; }
   .unit-summary .unit-detail { white-space: pre-line; }
+  .print-window.compact { --cell-block: 0.5mm; --cell-inline: 0.85mm; }
   .print-window.compact .print-section { margin-top: 1mm; }
   .print-window.compact .print-section h2 { margin-bottom: 0.5mm; }
-  .print-window.compact .print-table th, .print-window.compact .print-table td { padding: 0.5mm 1mm; }
   .print-window.compact .print-signatures { margin-top: 1.5mm; }
   .print-window.compact .unit-summary { padding: 0.6mm 1mm; }
   .print-window.compact .unit-summary p + p { margin-top: 0.4mm; }
@@ -96,20 +101,24 @@ const AGREEMENT_PRINT_STYLES = `
   .print-section h2 { margin: 0 0 1mm; font-size: 8pt; font-weight: 700; text-transform: uppercase; }
   .print-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .print-table th, .print-table td { border: 1px solid #000; padding: 1.25mm 1.5mm; vertical-align: middle; overflow-wrap: anywhere; font-size: 7.6pt; line-height: 1.25; }
+  .print-table th {
+    font-size: var(--header-size, 7.2pt);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
   .capitalize-text { text-transform: capitalize; }
   .room-subtext { font-size: 6.8pt; font-weight: 400; }
   .party-table th, .party-table td { width: 25%; }
-  .owner-party-table th, .owner-party-table td { width: 20%; }
+  .owner-party-table th, .owner-party-table td { width: 16.6667%; }
   .property-table .empty-row td { text-align: center; }
   .services-table th:nth-child(1), .services-table td:nth-child(1) { width: 23%; }
   .services-table th:nth-child(2), .services-table td:nth-child(2) { width: 44%; }
   .services-table th:nth-child(3), .services-table td:nth-child(3) { width: 33%; }
-  .payment-table th:nth-child(1), .payment-table td:nth-child(1) { width: 14%; }
-  .payment-table th:nth-child(2), .payment-table td:nth-child(2) { width: 22%; }
-  .payment-table th:nth-child(3), .payment-table td:nth-child(3) { width: 18%; }
-  .payment-table th:nth-child(4), .payment-table td:nth-child(4) { width: 16%; }
-  .payment-table th:nth-child(5), .payment-table td:nth-child(5) { width: 30%; }
-  .payment-table th, .payment-table td { font-size: 7.3pt; }
+  .payment-table td { font-size: 7.3pt; }
   .terms-table { font-size: 7.1pt; line-height: 1.25; }
   .terms-table td:first-child { width: 3.5%; text-align: center; font-weight: 700; vertical-align: top; }
   .terms-table td:nth-child(2) { width: 48.25%; padding: 1mm 1.3mm; vertical-align: top; text-align: left; line-height: 1.25; }
@@ -122,6 +131,7 @@ const AGREEMENT_PRINT_STYLES = `
     html, body { width: 210mm; height: auto; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
     body.print-window .agreement-print-sheet { width: 210mm; margin: 0; padding: 35mm 8mm 2mm; overflow: visible; }
     .print-controls { display: none !important; }
+    .print-table thead { display: table-header-group; }
     .print-section, .print-table tr, .print-signatures { break-inside: avoid; page-break-inside: avoid; }
   }
 `;
@@ -257,9 +267,15 @@ const AGREEMENT_PRINT_STYLES = `
         <h2>LEASED PROPERTY / العقار المؤجر</h2>
         <table class="print-table property-table">
           <colgroup>
-            <col style="width: 15%" /><col span="2" style="width: 10%" />
-            <col style="width: 10%" /><col style="width: 10%" /><col style="width: 10%" />
-            <col style="width: 10%" /><col style="width: 11%" /><col style="width: 24%" />
+            <col style="width: 11%" />
+            <col style="width: 11%" />
+            <col style="width: 13%" />
+            <col style="width: 8%" />
+            <col style="width: 8%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 8%" />
+            <col style="width: 23%" />
           </colgroup>
           <thead>
             <tr>
@@ -385,6 +401,14 @@ const AGREEMENT_PRINT_STYLES = `
       <section class="print-section">
         <h2>PAYMENT TERMS / شروط الدفع</h2>
         <table class="print-table payment-table">
+          <colgroup>
+            <col style="width: 15%" />
+            <col style="width: 24%" />
+            <col style="width: 15%" />
+            <col style="width: 18%" />
+            <col style="width: 14%" />
+            <col style="width: 14%" />
+          </colgroup>
           <thead>
             <tr>
               <th>Total Rent / إجمالي الإيجار</th>

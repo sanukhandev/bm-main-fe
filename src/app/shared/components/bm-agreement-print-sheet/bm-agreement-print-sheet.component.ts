@@ -825,17 +825,7 @@ export class BmAgreementPrintSheetComponent {
   }
 
   propertyUnitNumbers(property: PrintableProperty): string {
-    const value = this.propertyValue(property);
-    const group = buildPrintableUnits([property], this.isOwnerAgreement)[0];
-    const numbers = group.units.map(unit => unit.number).filter(number => number !== '—');
-    const reference = value.unit_number?.trim();
-    if (reference && !numbers.includes(reference)) {
-      const label = value.unit_number_type === 'makkani' ? 'Makkani No' :
-        value.unit_number_type === 'title_deed' ? 'Title Deed No' :
-        value.unit_number_type === 'property' ? 'Property No' : 'Unit No';
-      numbers.push(`${label}: ${reference}`);
-    }
-    return numbers.join(', ') || '—';
+    return this.propertyValue(property).unit_number?.trim() || '—';
   }
 
   propertyUnitsCount(property: PrintableProperty): string {

@@ -493,7 +493,7 @@ describe('BmAgreementPrintSheetComponent', () => {
     expect(text).toContain('Unit No / Makkani No');
   });
 
-  it('prints selected units and agreement sheet fields for both agreement types', () => {
+  it('prints only the property number and agreement fields for both agreement types', () => {
     const component = fixture.componentInstance as any;
     component.agreement = {
       ...agreement,
@@ -507,6 +507,8 @@ describe('BmAgreementPrintSheetComponent', () => {
     };
     component.properties = [{
       ...property,
+      unit_number: 'MKK-456789',
+      unit_number_type: 'makkani',
       area: 120,
       area_unit: 'sqm',
       rooms: [{ id: 1, room_number: '101' }, { id: 2, room_number: '102' }],
@@ -514,10 +516,11 @@ describe('BmAgreementPrintSheetComponent', () => {
     }];
     component.isOwnerAgreement = false;
     fixture.detectChanges();
-    const row = fixture.nativeElement.querySelector('.property-table tbody').textContent;
-    expect(row).toContain('102');
-    expect(row).not.toContain('101');
-    expect(row).toContain('120 SQM');
+    const numberCell = fixture.nativeElement.querySelector('.property-table tbody td:nth-child(3)').textContent.trim();
+    expect(numberCell).toBe('MKK-456789');
+    expect(numberCell).not.toContain('101');
+    expect(numberCell).not.toContain('102');
+    expect(fixture.nativeElement.querySelector('.property-table tbody').textContent).toContain('120 SQM');
     expect(fixture.nativeElement.textContent).toContain('AC-123');
     expect(fixture.nativeElement.textContent).toContain('P-456');
     expect(fixture.nativeElement.textContent).toContain('Included / شامل');
@@ -525,10 +528,22 @@ describe('BmAgreementPrintSheetComponent', () => {
 
     fixture.componentRef.setInput('isOwnerAgreement', true);
     fixture.detectChanges();
-    const ownerRow = fixture.nativeElement.querySelector('.property-table tbody').textContent;
-    expect(ownerRow).toContain('101');
-    expect(ownerRow).toContain('102');
+    const ownerNumber = fixture.nativeElement.querySelector('.property-table tbody td:nth-child(3)').textContent.trim();
+    expect(ownerNumber).toBe('MKK-456789');
+    expect(ownerNumber).not.toContain('101');
+    expect(ownerNumber).not.toContain('102');
     expect(fixture.nativeElement.textContent).toContain('Furnished / مفروش');
+  });
+
+  it('uses the property input for wrapped properties and displays a dash when it is empty', () => {
+    const component = fixture.componentInstance as any;
+    const wrapped = {
+      property: { ...property, unit_number: 'U-204', unit_number_type: 'unit' },
+      rooms: [{ id: 1, room_number: '101' }],
+    };
+    expect(component.propertyUnitNumbers(wrapped)).toBe('U-204');
+    wrapped.property.unit_number = '   ';
+    expect(component.propertyUnitNumbers(wrapped)).toBe('—');
   });
 
   it('renders formatted purpose and furniture_provided when provided on the agreement', () => {
